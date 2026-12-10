@@ -2,6 +2,7 @@
 (function (root) {
   "use strict";
   const C = root.FarmCrew || require("./crew.js");
+  const P = root.FarmShiftPlan || require("./shift-plan.js");
   const H = root.FarmHusbandry || require("./husbandry.js");
   const N = C.geo;
   const D = root.FarmDock || require("./dock.js");
@@ -141,6 +142,7 @@
       settings: { speed: 1, paused: false, sound: false, routes: false },
     };
     O.init(s);
+    P.init(s);
     return s;
   }
   function price(s, k) {
@@ -355,6 +357,7 @@
     sample.fleetSlots += fleet(s) * dt;
     sample.fleet += s.trips.length * dt;
     while (s.flow.length && s.flow[0].at < s.elapsed - 60) s.flow.shift();
+    P.tick(s, api);
     C.tick(s, dt, api);
     H.tick(s, dt, api);
     if (s.mill.active) {
@@ -500,6 +503,8 @@
   function action(s, verb, k, value) {
     K.open(s);
     O.init(s);
+    const planned = P.action(s, verb, k, value, api);
+    if (planned !== null) return planned;
     const policy = O.action(s, verb, value);
     if (policy !== null) return policy;
     const dock = D.action(s, verb, api);
@@ -551,6 +556,7 @@
   }
   const api = {
     crew: C,
+    shiftPlan: P,
     husbandry: H,
     dock: D,
     costing: K,

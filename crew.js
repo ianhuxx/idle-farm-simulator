@@ -164,11 +164,7 @@
     if (task === "fertilize" && !s.compost && s.cash < 12)
       return "Fertilizer costs $12 or one compost.";
     const inputCost =
-      task === "sow"
-        ? seedBill
-        : task === "fertilize" && !s.compost
-          ? 12
-          : 0;
+      task === "sow" ? seedBill : task === "fertilize" && !s.compost ? 12 : 0;
     if (task === "fertilize" && s.compost) s.compost--;
     if (inputCost) {
       S.ledger(
@@ -205,7 +201,9 @@
     if (verb === "crop" && crops.includes(value)) {
       lot.next = value;
       s.field.next = value;
-      return A.crops[value].name + " seed selected for " + names[c.selected] + ".";
+      return (
+        A.crops[value].name + " seed selected for " + names[c.selected] + "."
+      );
     }
     if (verb === "plot" && c.plots[Number(value)]) {
       c.selected = Number(value);
@@ -386,7 +384,7 @@
       : 1;
   }
   const amount = A.amount;
-  function assign(s, w) {
+  function assign(s, w, S) {
     const opts = [];
     for (const [p, lot] of s.crew.plots.entries()) {
       const o = lot.order;
@@ -416,7 +414,11 @@
       }
     }
     if (opts.length) {
-      const { p, i } = opts.sort((a, b) => a.score - b.score)[0];
+      const { p, i } = opts.sort(
+        (a, b) =>
+          S.shiftPlan.priority(s, b.p) - S.shiftPlan.priority(s, a.p) ||
+          a.score - b.score,
+      )[0];
       w.claim = [p, i];
       w.task = s.crew.plots[p].order.task;
       travel(w, "walk", between(s.crew, w.last, p, i));
@@ -460,10 +462,7 @@
       w.cargo += qty;
       s.harvested += qty;
       sample.harvest += qty;
-      t.soil = Math.min(
-        100,
-        Math.max(15, t.soil + A.crops[t.crop].soil),
-      );
+      t.soil = Math.min(100, Math.max(15, t.soil + A.crops[t.crop].soil));
       t.lastCrop = t.crop;
       t.phase = "empty";
       t.growth = 0;
@@ -504,8 +503,7 @@
         if (t.phase === "growing") {
           t.growth = Math.min(
             1,
-            t.growth +
-              (dt / A.crops[t.crop].seconds) * A.growthRate(s, t, env),
+            t.growth + (dt / A.crops[t.crop].seconds) * A.growthRate(s, t, env),
           );
           if (t.growth === 1) t.phase = "ready";
         }
@@ -520,7 +518,7 @@
         o.total = o.done + o.targets.length;
         if (!o.targets.length) lot.order = null;
       }
-      if (!lot.order && s.levels.field >= 2) {
+      if (!lot.order && s.levels.field >= 2 && !S.shiftPlan.hasWork(s, p)) {
         if (s.levels.field === 3 && lot.tiles.some((t) => t.phase === "ready"))
           order(s, p, "harvest", S);
         else if (lot.tiles.some((t) => t.phase === "empty"))
@@ -533,7 +531,7 @@
         D.requestWorker(s, w);
         continue;
       }
-      if (w.state === "idle") assign(s, w);
+      if (w.state === "idle") assign(s, w, S);
       const timeKey =
         w.state === "return" ? "walk" : w.state === "work" ? "work" : w.state;
       N.sample(s)[timeKey] += dt;
@@ -677,6 +675,7 @@
     sync,
     amount,
     eligible,
+    order,
     bag,
     beds,
     roomPrice,

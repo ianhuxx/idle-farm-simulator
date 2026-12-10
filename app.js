@@ -148,7 +148,7 @@
   const profiles = {};
   const slot = () => (profile === "homestead" ? SAVE : SAVE + "-cooperative");
   function verifySave(v) {
-    const { crew, orderBook, dock, costing, ...base } = S.fresh(),
+    const { crew, orderBook, dock, costing, shiftPlan, ...base } = S.fresh(),
       fkeys = Object.keys(S.facilities),
       goods = S.keys;
     const num = (n, max = Number.MAX_SAFE_INTEGER) =>
@@ -251,12 +251,16 @@
     S.dock.migrate(v);
     if (!S.crew.verify(v.crew) || !S.dock.verify(v))
       throw Error("Invalid farm operations");
+    if (v.shiftPlan === undefined) S.shiftPlan.init(v);
+    if (!S.shiftPlan.verify(v)) throw Error("Invalid shift plan");
     if (v.industry !== undefined && !I.verify(v.industry))
       throw Error("Invalid industrial save");
     I.init(v);
     if (!window.FarmCosting.verify(v))
       throw Error("Invalid production accounts");
     window.FarmCosting.open(v);
+    if (!window.FarmShiftDisplay.verify(v))
+      throw Error("Invalid shift readout");
     return v;
   }
   let state = S.fresh(),
@@ -436,6 +440,7 @@
       previousView = estateView;
     const subview = {
       farm: "map",
+      control: "map",
       orders: "orders",
       agriculture: "agriculture",
       roads: "plan",
@@ -575,27 +580,11 @@
   function isBuilt(k) {
     return !Object.hasOwn(S.crew.buildCosts, k) || state.crew.built[k];
   }
-  function facilityCards() {
-    return Object.entries(S.facilities)
-      .map(
-        ([k, f]) =>
-          '<button class="facility-card" data-facility="' +
-          k +
-          '"><span class="facility-visual">' +
-          sprite(k) +
-          '<span class="level">' +
-          (isBuilt(k) ? "LV " + state.levels[k] : "LOT") +
-          "</span></span><strong>" +
-          f.name +
-          "</strong><small>" +
-          (isBuilt(k) ? tier(k) : "Build · " + fmt(S.crew.buildCosts[k])) +
-          "</small></button>",
-      )
-      .join("");
-  }
   function resetViews() {
     following = null;
     desk.reset();
+    control.reset();
+    shift.reset();
     agriculture.reset();
     works.reset();
   }
@@ -617,9 +606,9 @@
         page === "farm" && (estateView === "orders" || following?.fromOrders),
     };
     zoom = 1;
+    shift.inspect(kind, id);
     pageTo("farm");
-    if (kind === "barn") showModal("facility", "barn");
-    else $("mapcard").scrollIntoView({ block: "nearest" });
+    $("mapcard").scrollIntoView({ block: "nearest" });
   }
   function followPanel() {
     const el = $("map-follow");
@@ -916,15 +905,15 @@
   const briefings = [
     [
       "Plant the first acre",
-      "Choose Sow wheat. Robin walks from the barn and plants each of the twelve tiles. Wheat seed is free.",
+      "Choose Start field routine in Orders. Robin plants wheat, tends the acre and brings ripe grain to the barn. For individual jobs, select the field inspector.",
     ],
     [
       "Watch the return trip",
-      "Water growing wheat or spread compost. When the first tiles ripen, order a harvest. Robin takes full baskets back to the barn.",
+      "Select Robin on the map to see the current job. A full basket travels to a barn bay before its wheat becomes available for sale.",
     ],
     [
       "Make the first sale",
-      "Open Orders and choose when to send wheat. The bakery pays when twelve wheat arrive. Follow a load to the market, then spend the proceeds or open the railhead.",
+      "Enable automatic dispatch to send wheat once it is available. The bakery pays on receipt of twelve wheat. Open the detailed order to follow a load or change the shipment size.",
     ],
   ];
   function tour() {
@@ -1288,7 +1277,7 @@
     const steps = [
       [
         "Your first delivery",
-        "Start by sowing free wheat on Home Acre. Watch your hand work down each row, then water or fertilize. Order a harvest when the wheat ripens. A worker loads their basket and walks to the barn. Dispatch twelve stored wheat to the bakery to get paid.",
+        "Start field routine plants and harvests Home Acre with your first farmer. Enable automatic dispatch to send the wheat to the bakery as it reaches the barn. The receipt pays when all twelve units arrive. Choose Plan for crop, priority, watering and fertilizer settings, or inspect the acre to issue one job at a time.",
       ],
       [
         "Sow, water and fertilize",
@@ -1440,6 +1429,10 @@
     if (modal === "contract") {
       type = "Order book";
       h = contractDetails();
+    }
+    if (modal === "tour") {
+      type = "Field guide";
+      h = tour();
     }
     if (modal === "guide") {
       type = "Clover Creek Farm";
@@ -1683,35 +1676,35 @@
       state.settings.sound ? "Mute sound" : "Enable sound",
     );
     $("sound").title = $("sound").getAttribute("aria-label");
+    $("order-clock").hidden = page === "farm" && estateView === "map";
+    if (!$("order-clock").hidden) {
+      const paused = state.settings.paused;
+      put(
+        $("order-clock"),
+        '<button data-do="pause" aria-label="' +
+          (paused ? "Resume simulation" : "Pause simulation") +
+          '">' +
+          icon(paused ? "play" : "pause") +
+          "</button>" +
+          [1, 2, 4]
+            .map(
+              (speed) =>
+                '<button data-speed="' +
+                speed +
+                '" aria-pressed="' +
+                (!paused && speed === state.settings.speed) +
+                '">' +
+                speed +
+                "×</button>",
+            )
+            .join(""),
+      );
+    }
     if (page === "farm") {
       $("farm-map-view").hidden = estateView !== "map";
       $("farm-extra").hidden = !["plan", "flow"].includes(estateView);
       $("order-desk").hidden = estateView !== "orders";
       $("agriculture-desk").hidden = estateView !== "agriculture";
-      $("order-clock").hidden = !["agriculture", "orders"].includes(estateView);
-      if (!$("order-clock").hidden) {
-        const paused = state.settings.paused;
-        put(
-          $("order-clock"),
-          '<button data-do="pause" aria-label="' +
-            (paused ? "Resume simulation" : "Pause simulation") +
-            '">' +
-            icon(paused ? "play" : "pause") +
-            "</button>" +
-            [1, 2, 4]
-              .map(
-                (speed) =>
-                  '<button data-speed="' +
-                  speed +
-                  '" aria-pressed="' +
-                  (!paused && speed === state.settings.speed) +
-                  '">' +
-                  speed +
-                  "×</button>",
-              )
-              .join(""),
-        );
-      }
       document
         .querySelectorAll("[data-estate]")
         .forEach((b) =>
@@ -1727,33 +1720,9 @@
         renderDialog();
         return;
       }
-      put(
-        $("fielddesk"),
-        '<div class="section-title"><span class="symbol">' +
-          icon("sprout") +
-          "</span><h2>Field orders</h2></div>" +
-          fieldPanel(),
-      );
+      control.render();
+      shift.render();
       followPanel();
-      put($("crewdesk"), crewPanel());
-      put($("fieldnotes"), tour());
-      $("fieldnotes").hidden = state.crew.tour >= 3;
-      $("built-count").textContent =
-        Object.keys(S.facilities).filter(isBuilt).length +
-        " operating · 6 lots";
-      put($("contract"), contractHTML());
-      put($("facilities"), facilityCards());
-      $("runstate").textContent = state.settings.paused
-        ? "Simulation paused"
-        : "Simulation live";
-      document
-        .querySelector(".live")
-        .classList.toggle("paused", state.settings.paused);
-      put($("pause"), icon(state.settings.paused ? "play" : "pause"));
-      $("pause").setAttribute(
-        "aria-label",
-        state.settings.paused ? "Resume simulation" : "Pause simulation",
-      );
       $("routes").setAttribute("aria-pressed", String(state.settings.routes));
       const focused =
         camera === "acre" ||
@@ -1818,15 +1787,15 @@
         break;
       case "tour-next":
         state.crew.tour = Math.min(3, state.crew.tour + 1);
+        if (state.crew.tour === 3) closeModal();
         break;
       case "tour-skip":
         state.crew.tour = 3;
+        closeModal();
         break;
       case "tour-replay":
         state.crew.tour = 0;
-        estateView = "map";
-        closeModal();
-        pageTo("farm");
+        showModal("tour");
         break;
       case "crewshop":
       case "guide":
@@ -1896,6 +1865,14 @@
     save();
   }
   document.addEventListener("click", (e) => {
+    const jump = e.target.closest(".control-jumps a");
+    if (jump) {
+      e.preventDefault();
+      const target = $(jump.hash.slice(1));
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "start" });
+      return;
+    }
     const road = e.target.closest("[data-survey-road]");
     if (road) {
       planner.click("road", road.dataset.surveyRoad);
@@ -1934,10 +1911,19 @@
       pageTo("agriculture");
       return;
     }
-    if (agriculture.click(b) || desk.click(b) || works.click(b)) return;
+    if (
+      control.click(b) ||
+      shift.click(b) ||
+      agriculture.click(b) ||
+      desk.click(b) ||
+      works.click(b)
+    )
+      return;
     if (b.dataset.tab) pageTo(b.dataset.tab);
-    else if (b.dataset.facility) showModal("facility", b.dataset.facility);
-    else if (b.dataset.act)
+    else if (b.dataset.facility) {
+      if (b.closest("#pins")) inspect("plot", state.crew.selected);
+      else showModal("facility", b.dataset.facility);
+    } else if (b.dataset.act)
       perform(b.dataset.act, b.dataset.key, b.dataset.val);
     else if (b.dataset.do) command(b.dataset.do);
     else if (b.dataset.speed) {
@@ -1954,7 +1940,13 @@
       update();
       return;
     }
-    if (agriculture.change?.(b) || desk.change(b) || works.change(b)) return;
+    if (
+      control.change(b) ||
+      agriculture.change?.(b) ||
+      desk.change(b) ||
+      works.change(b)
+    )
+      return;
     if (b.dataset.set) {
       b.blur();
       perform(b.dataset.set, b.dataset.key, b.value);
@@ -1975,8 +1967,8 @@
       return;
     }
     const k = window.FarmWorld?.hit($("world"), e.clientX, e.clientY);
-    if (k?.startsWith("plot-")) perform("plot", "", k.slice(5));
-    else if (k) showModal("facility", k);
+    if (k?.startsWith("plot-")) inspect("plot", Number(k.slice(5)));
+    else if (k) inspect("facility", k);
   });
   $("dialog").addEventListener("close", () => {
     modal = null;
@@ -2060,9 +2052,11 @@
         const step = dt * state.settings.speed;
         const won = state.won,
           completed = state.completed;
+        window.FarmShiftDisplay.observe(state);
         S.tick(state, step);
         const champion = state.industry.champion;
         I.tick(state, step);
+        window.FarmShiftDisplay.observe(state);
         if (!champion && state.industry.champion) {
           chime(true);
           toast("National distributor charter earned!");
@@ -2159,6 +2153,70 @@
     summary,
     gauge,
     fmt,
+  });
+  function inspect(kind, id) {
+    if (
+      kind === "plot" &&
+      Number.isInteger(Number(id)) &&
+      state.crew.plots[id]
+    ) {
+      S.action(state, "plot", "", Number(id));
+      save();
+    }
+    shift.inspect(kind, id);
+    if (page !== "farm" || estateView !== "map") pageTo("farm");
+    else {
+      update();
+      draw();
+    }
+  }
+  const control = window.FarmControl.create({
+    state: () => state,
+    put,
+    btn,
+    select,
+    summary,
+    gauge,
+    fmt,
+    icon,
+    esc,
+    sprite,
+    perform,
+    focus: focusEntity,
+    inspect,
+    open: showModal,
+    pageTo,
+  });
+  const shift = window.FarmShiftDisplay.create({
+    state: () => state,
+    put,
+    btn,
+    button,
+    icon,
+    fmt,
+    esc,
+    gauge,
+    summary,
+    fieldPanel,
+    facilityPanel,
+    crewPanel,
+    crewStatus,
+    open: showModal,
+    pageTo,
+    focus: focusEntity,
+    perform,
+    openOrder: (id) => {
+      desk.selectOrder(id);
+      pageTo("orders");
+    },
+    managePlan: () => {
+      control.showTab("plan");
+      update();
+    },
+    showTab: (tab) => {
+      control.showTab(tab);
+      update();
+    },
   });
   clock = state.elapsed;
   pageTo(

@@ -13,27 +13,31 @@
     />
     <title>Fieldwork · Clover Creek Farm</title>
     <link rel="icon" href="assets/tractor.png" />
-    <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="agriculture.css" />
-    <script defer src="agriculture.js"></script>
-    <script defer src="economy.js"></script>
-    <script defer src="network.js"></script>
-    <link rel="stylesheet" href="orders.css" />
-    <script defer src="costing.js"></script>
-    <script defer src="dock.js"></script>
-    <script defer src="orders.js"></script>
-    <script defer src="husbandry.js"></script>
-    <script defer src="crew.js"></script>
-    <script defer src="sim.js"></script>
-    <script defer src="industry.js"></script>
-    <script defer src="industry-world.js"></script>
-    <script defer src="industry-ui.js"></script>
-    <script defer src="world.js"></script>
-    <script defer src="farm-plan.js"></script>
-    <script defer src="costing-ui.js"></script>
-    <script defer src="order-ui.js"></script>
-    <script defer src="agriculture-ui.js"></script>
-    <script defer src="app.js"></script>
+    <link rel="stylesheet" href="style.css?v=6.0.0" />
+    <link rel="stylesheet" href="agriculture.css?v=6.0.0" />
+    <script defer src="agriculture.js?v=6.0.0"></script>
+    <script defer src="economy.js?v=6.0.0"></script>
+    <script defer src="network.js?v=6.0.0"></script>
+    <link rel="stylesheet" href="orders.css?v=6.0.0" />
+    <link rel="stylesheet" href="control-room.css?v=6.0.0" />
+    <script defer src="costing.js?v=6.0.0"></script>
+    <script defer src="dock.js?v=6.0.0"></script>
+    <script defer src="orders.js?v=6.0.0"></script>
+    <script defer src="husbandry.js?v=6.0.0"></script>
+    <script defer src="crew.js?v=6.0.0"></script>
+    <script defer src="shift-plan.js?v=6.0.0"></script>
+    <script defer src="sim.js?v=6.0.0"></script>
+    <script defer src="industry.js?v=6.0.0"></script>
+    <script defer src="industry-world.js?v=6.0.0"></script>
+    <script defer src="industry-ui.js?v=6.0.0"></script>
+    <script defer src="world.js?v=6.0.0"></script>
+    <script defer src="farm-plan.js?v=6.0.0"></script>
+    <script defer src="costing-ui.js?v=6.0.0"></script>
+    <script defer src="order-ui.js?v=6.0.0"></script>
+    <script defer src="agriculture-ui.js?v=6.0.0"></script>
+    <script defer src="control-room.js?v=6.0.0"></script>
+    <script defer src="shift-display.js?v=6.0.0"></script>
+    <script defer src="app.js?v=6.0.0"></script>
   </head>
   <body>
     <header class="topbar">
@@ -97,6 +101,13 @@
               ><strong id="day">Day 01</strong>
             </div>
           </div>
+          <span
+            id="order-clock"
+            class="order-clock"
+            role="group"
+            aria-label="Simulation controls"
+            hidden
+          ></span>
           <div class="status-item balance">
             <img class="pixel" src="assets/coin.png" alt="" />
             <div>
@@ -112,21 +123,31 @@
           ><button data-estate="orders">Orders</button
           ><button data-estate="plan">Land &amp; roads</button
           ><button data-estate="flow">Flow report</button>
-          <span
-            id="order-clock"
-            class="order-clock"
-            role="group"
-            aria-label="Simulation controls"
-            hidden
-          ></span>
         </nav>
         <div id="farm-map-view">
-          <div class="play-layout">
-            <section class="map-card" id="mapcard" aria-label="Farm map">
+          <section id="shift-strip" aria-label="Current shift"></section>
+          <nav class="control-jumps" aria-label="Farm workspace">
+            <a href="#mapcard">Map</a><a href="#control-content">Controls</a>
+            <a href="#control-inspector">Inspector</a
+            ><a href="#shift-log">Log</a>
+          </nav>
+          <div class="play-layout control-floor">
+            <aside
+              class="control-wing"
+              id="control-content"
+              aria-label="Farm control room"
+              tabindex="-1"
+            ></aside>
+            <section
+              class="map-card"
+              id="mapcard"
+              aria-label="Farm map"
+              tabindex="-1"
+            >
               <div class="map-scene" id="mapscene">
                 <canvas
                   id="world"
-                  aria-label="Interactive pixel-art map of Clover Creek Farm. Select facilities from the list below the map."
+                  aria-label="Interactive pixel-art map of Clover Creek Farm. Inspect people, fields and buildings on the map or use the adjacent controls."
                 ></canvas>
                 <div class="map-top">
                   <span class="map-badge"
@@ -174,48 +195,20 @@
                 </div>
               </div>
               <div id="map-follow" hidden></div>
-              <div class="transport">
-                <div class="live">
-                  <span class="status-light"></span
-                  ><b id="runstate">Simulation live</b>
-                </div>
-                <div class="time-controls">
-                  <button
-                    id="pause"
-                    data-do="pause"
-                    aria-label="Pause simulation"
-                    title="Pause simulation (Space)"
-                  >
-                    <i data-icon="pause"></i>
-                  </button>
-                  <div class="speeds" aria-label="Simulation speed">
-                    <button data-speed="1" class="chosen">1×</button
-                    ><button data-speed="2">2×</button
-                    ><button data-speed="4">4×</button>
-                  </div>
-                </div>
-              </div>
-              <div id="fieldnotes"></div>
             </section>
-            <aside class="sidebar" aria-label="Farm operations and delivery">
-              <section
-                id="fielddesk"
-                class="panel fielddesk"
-                aria-label="Field orders"
-              ></section>
-              <section class="panel crewdesk" id="crewdesk"></section>
-            </aside>
+            <aside
+              class="control-inspector"
+              id="control-inspector"
+              aria-label="Farm inspector"
+              tabindex="-1"
+            ></aside>
           </div>
-          <div class="farm-lower">
-            <section class="facilities-section">
-              <div class="facility-heading">
-                <h2><i data-icon="fence"></i>Farm facilities</h2>
-                <span id="built-count"></span>
-              </div>
-              <div id="facilities"></div>
-            </section>
-            <section class="contract panel" id="contract"></section>
-          </div>
+          <section id="control-fleet" aria-label="Field crew and freight fleet"></section>
+          <section
+            id="shift-log"
+            aria-label="Shift activity"
+            tabindex="-1"
+          ></section>
         </div>
         <div id="farm-extra" hidden></div>
         <div id="order-desk" hidden></div>

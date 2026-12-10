@@ -3582,6 +3582,938 @@ select {
   }
 }
 </style>
+    <style>/* Fieldwork's live workspace. Limit console styles to the farm map. */
+#farm-map-view {
+  --console: #273b32;
+  --console-deep: #1b2a23;
+  --console-light: #344a3b;
+  --edge: #698069;
+  --paper: #26342c;
+  --inset: #1e2c24;
+  --line: #405246;
+  --ink: #f0f0df;
+  --muted: #c1cbb6;
+  --signal: #efd181;
+  --readout: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --floor-height: clamp(455px, calc(100svh - 260px), 760px);
+  --anchor-offset: 84px;
+}
+main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .farm-heading {
+  padding-block: 14px 12px;
+}
+main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) #page-title {
+  font-size: clamp(29px, 2.6vw, 43px);
+}
+#farm-page:has(#farm-map-view:not([hidden])) .estate-nav {
+  margin: 0 0 9px;
+}
+#farm-map-view #shift-strip,
+#farm-map-view .control-jumps,
+#farm-map-view .control-floor,
+#farm-map-view #shift-log {
+  min-width: 0;
+}
+#farm-map-view #shift-strip {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 0;
+  color: #f5f5dc;
+  background: var(--console);
+  border: 1px solid #213527;
+  border-top: 2px solid #829171;
+  border-radius: 7px 7px 0 0;
+  box-shadow: inset 0 -1px #425940;
+  font-variant-numeric: tabular-nums;
+}
+#shift-strip:empty,
+#shift-log:empty {
+  display: none !important;
+}
+#shift-strip .shift-clock {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-width: 103px;
+  padding: 9px 16px;
+  background: var(--console-deep);
+}
+#shift-strip .shift-clock strong {
+  color: var(--signal);
+  font: 700 20px/1.15 var(--readout);
+  letter-spacing: .025em;
+}
+#shift-strip :is(.shift-clock, .shift-kpi) small {
+  color: #cfdbbe;
+  font: 700 10px/1.25 var(--sans);
+  letter-spacing: .07em;
+}
+#shift-strip .shift-transport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 7px 13px;
+}
+#shift-strip .shift-transport button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 31px;
+  padding: 3px 7px;
+  border: 1px solid #63765e;
+  border-radius: 3px;
+  background: #354b39;
+  color: #eff3e0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+#shift-strip .shift-transport button:hover { background: #456149; }
+#shift-strip .shift-transport :is(.chosen, [aria-pressed=true]) {
+  border-color: #aaba91;
+  background: #dce7bf;
+  color: #293d2c;
+}
+#shift-strip .shift-kpis {
+  flex: 1 1 360px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-width: 0;
+}
+#shift-strip .shift-kpi {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px clamp(8px, 1.1vw, 17px);
+  border-left: 1px solid #4d624c;
+}
+#shift-strip .shift-kpi strong {
+  color: #fdf9de;
+  font: 700 16px/1.2 var(--readout);
+  overflow-wrap: anywhere;
+}
+#shift-strip .shift-coverage {
+  align-self: center;
+  max-width: 20ch;
+  padding: 6px 12px;
+  color: #d9e0c6;
+  font-size: 11px;
+}
+#farm-map-view .control-jumps { display: none; }
+#farm-map-view .play-layout.control-floor {
+  display: grid;
+  grid-template-areas: "station map inspector";
+  grid-template-columns: clamp(212px, 17.2vw, 264px) minmax(0, 1fr) clamp(228px, 18vw, 282px);
+  align-items: stretch;
+  gap: 1px;
+  padding: 1px;
+  background: var(--edge);
+  border: 2px solid #3c5240;
+  border-top: 0;
+  border-radius: 0 0 5px 5px;
+  box-shadow: 0 2px 0 #33432e1f;
+}
+.control-floor > .control-wing { grid-area: station; }
+.control-floor > #mapcard { grid-area: map; }
+.control-floor > .control-inspector { grid-area: inspector; }
+.control-floor > :is(.control-wing, .control-inspector) {
+  height: var(--floor-height);
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #6c806a var(--inset);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+  scroll-padding-block: 12px;
+}
+#farm-map-view :is(#mapcard, #control-content, #control-inspector, #shift-log) {
+  scroll-margin-block-start: var(--anchor-offset);
+}
+#farm-map-view .control-floor > #mapcard:not(.expanded) {
+  height: var(--floor-height);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#farm-map-view .control-floor #mapscene {
+  height: auto;
+  min-height: 0;
+  flex: 1 1 0;
+  aspect-ratio: auto;
+}
+#farm-map-view .control-floor #mapcard.expanded {
+  z-index: 8;
+  border: 3px solid #293d2d;
+  border-radius: 5px;
+  height: auto;
+}
+#farm-map-view .map-top,
+#farm-map-view .map-bottom {
+  left: 10px;
+  right: 10px;
+}
+#farm-map-view .map-top { top: 10px; }
+#farm-map-view .map-bottom { bottom: 10px; }
+#farm-map-view :is(.map-badge, .map-control, .zoom-controls, .expand) {
+  border-radius: 4px;
+}
+#farm-map-view:has(#shift-strip .shift-transport button) #mapcard:not(.expanded) > .transport {
+  display: none;
+}
+#farm-map-view .briefing {
+  flex: none;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 9px 11px;
+  background: #f6f1d9;
+  border-top: 2px solid #c3ad70;
+}
+#farm-map-view .briefing p,
+#farm-map-view #map-follow small {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.control-floor :is(.control-wing, .control-inspector) :is(h2, h3, h4, p, dl, ul) {
+  margin: 0;
+}
+.control-floor :is(.control-wing, .control-inspector) :is(button, select, input) {
+  max-width: 100%;
+}
+.control-floor :is(.control-wing, .control-inspector) :is(select, input):not([type=checkbox]) {
+  background-color: #1c2922;
+  color-scheme: dark;
+  border: 1px solid #647965;
+  border-radius: 3px;
+  padding: 5px 6px;
+  color: var(--ink);
+  font-size: 12px;
+}
+.control-floor :is(.control-wing, .control-inspector) select { min-width: 0; }
+.control-floor button:focus-visible,
+#farm-map-view :is(.control-jumps a, #shift-strip button, #shift-log button):focus-visible {
+  outline: 2px solid #e8b959;
+  outline-offset: 1px;
+  position: relative;
+  z-index: 2;
+}
+.control-floor .control-station,
+.control-floor #control-content,
+.control-floor #control-inspector {
+  min-width: 0;
+}
+.control-floor .control-tabs {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 3px;
+  padding: 7px;
+  background: var(--console-light);
+  border-bottom: 1px solid #51694d;
+}
+.control-floor .control-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #72836b;
+  border-radius: 3px;
+  background: #304736;
+  color: #f1f3df;
+  font: 700 12px/1.2 var(--sans);
+}
+.control-floor .control-tab:hover { background: #476348; }
+.control-floor .control-tab:is([aria-selected=true],[aria-pressed=true],.is-active) {
+  color: #293a27;
+  background: #e5deb7;
+  border-color: #e5cf88;
+  box-shadow: inset 0 -2px #c6a55b;
+}
+.control-floor :is(.control-tab, .control-action) i[data-icon] {
+  width: 14px;
+  height: 14px;
+}
+.control-floor .control-body,
+.control-floor .inspector-body {
+  display: grid;
+  gap: 0;
+  align-content: start;
+  min-width: 0;
+}
+.control-floor :is(.control-block, .inspector-section, .inspector-routine, .inspector-flow) {
+  min-width: 0;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.control-floor .control-heading,
+.control-floor .inspector-head {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 2px;
+}
+.control-floor .inspector-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-height: 55px;
+  padding: 9px 12px;
+  color: #faf8e8;
+  background: var(--console-light);
+  border-bottom: 2px solid #8c9c73;
+}
+.control-floor :is(.control-heading, .inspector-head) :is(h2,h3) {
+  font: 400 23px/1.05 var(--serif);
+  letter-spacing: -.035em;
+}
+.control-floor :is(.control-kicker, .inspector-kicker) {
+  color: #c0d09e;
+  font: 700 10px/1.3 var(--sans);
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.control-floor .inspector-head .inspector-kicker { color: #d1dabb; }
+.control-floor .control-summary {
+  padding-block: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.control-floor :is(.control-rows,.control-queue) {
+  display: grid;
+  gap: 0;
+  list-style: none;
+  padding: 0;
+}
+.control-floor .control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.control-floor .control-row > * { min-width: 0; }
+.control-floor .control-row:last-child { border-bottom: 0; }
+.control-floor .control-value,
+.control-floor .inspector-body :is(time,output) {
+  color: #d6e9bc;
+  font: 700 12px/1.3 var(--readout);
+  font-variant-numeric: tabular-nums;
+}
+.control-floor :is(.control-actions,.inspector-actions) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,87px),1fr));
+  gap: 5px;
+  margin-block: 6px 2px;
+}
+.control-floor .control-action,
+.control-floor .inspector-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 5px 6px;
+  border: 1px solid #647c62;
+  border-radius: 3px;
+  background: #354d3b;
+  color: #f1f1dc;
+  font: 700 12px/1.25 var(--sans);
+  text-align: center;
+}
+.control-floor .control-action:not(:disabled):hover,
+.control-floor .inspector-actions > button:not(:disabled):hover {
+  background: #47624b;
+  border-color: #89a27e;
+}
+.control-floor :is(.control-action,.inspector-actions > button):is([aria-pressed=true],.primary) {
+  color: #1e3325;
+  background: #d2e3a7;
+  border-color: #d8e9af;
+}
+.control-floor .control-status {
+  color: #e5e9d1;
+  font-size: 11px;
+  font-weight: 700;
+}
+.control-floor :is(.control-progress, progress.control-progress) {
+  width: 100%;
+  height: 5px;
+  margin-block: 4px;
+  overflow: hidden;
+  background: #18231b;
+  border: 0;
+  border-radius: 2px;
+  accent-color: #758f53;
+}
+.control-floor .control-progress > :is(i,span) {
+  display: block;
+  height: 100%;
+  background: #82965a;
+}
+.control-floor .control-inspector :is(.fielddesk,.panel,.sheet) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.control-floor .control-inspector :is(.dialog-section,.facility-intro) {
+  padding-block: 9px;
+}
+.control-floor .control-inspector .facility-intro img {
+  width: 48px;
+  height: 45px;
+  object-fit: contain;
+  flex: none;
+  image-rendering: pixelated;
+}
+.control-floor .control-inspector .field-buttons button { font-size: 12px; }
+.control-floor .control-inspector .hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+#farm-map-view #shift-log {
+  margin: 10px 0 16px;
+  border: 1px solid #405541;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
+#shift-log .shift-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 12px;
+  background: #304438;
+  border-bottom: 1px solid #53694f;
+}
+#shift-log .shift-log-head h2 {
+  font: 400 21px/1.12 var(--serif);
+  letter-spacing: -.025em;
+}
+#shift-log .shift-log-head button,
+#shift-log .shift-event-link {
+  min-height: 25px;
+  padding: 2px 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ecf2d9;
+  background: #3b503e;
+  border: 1px solid #75896d;
+  border-radius: 3px;
+}
+#shift-log .shift-log-list { margin: 0; padding: 0; list-style: none; }
+#shift-log .shift-event {
+  display: grid;
+  grid-template-columns: minmax(48px,auto) minmax(0,1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 29px;
+  padding: 3px 12px;
+  border-bottom: 1px solid #394c3f;
+  font-size: 12px;
+}
+#shift-log .shift-event:last-child { border-bottom: 0; }
+#shift-log .shift-event time {
+  color: #c2d1ae;
+  font: 11px/1.25 var(--readout);
+  font-variant-numeric: tabular-nums;
+}
+#shift-log .shift-event-text { min-width: 0; overflow-wrap: anywhere; }
+
+/* Keep the console's old facility forms and the newer station controls in one palette. */
+main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) {
+  padding-inline: clamp(10px, 1.55vw, 28px);
+}
+.control-floor :is(.control-wing,.control-inspector) { color-scheme: dark; }
+.control-floor .control-heading { margin-bottom: 5px; }
+.control-floor .control-heading h3 { font-size: 21px; }
+.control-floor .control-row small,
+.control-floor .control-heading small,
+.control-floor .control-block > small,
+.control-floor .control-note,
+.control-floor .control-status span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.control-floor .control-status {
+  display: grid;
+  gap: 2px;
+  margin-top: 9px;
+  padding-left: 7px;
+  border-left: 2px solid #aabf80;
+  font-size: 12px;
+}
+.control-floor .control-status b { color: #e2e8c9; }
+.control-floor .control-block:first-child .control-status:first-of-type {
+  border-left-color: #d7b169;
+}
+.control-floor .control-row .control-actions {
+  flex: 0 1 auto;
+  margin: 0;
+}
+.control-floor .control-queue .control-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+}
+.control-floor .control-select { gap: 5px; margin-block: 6px; font-size: 12px; }
+.control-floor .control-stock {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  color: #e8ecd7;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.control-floor .control-stock :is(td,th) {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 3px;
+  text-align: right;
+}
+.control-floor .control-stock th:first-child { text-align: left; }
+.control-floor .control-stock thead th {
+  color: #c0cbae;
+  font: 600 10px/1.1 var(--sans);
+}
+.control-floor .control-stock td { font-family: var(--readout); }
+.control-floor :is(.control-wing,.control-inspector) :is(.gauge,.control-progress) {
+  height: 5px;
+  border: 0;
+  background: #152219;
+  border-radius: 2px;
+}
+.control-floor :is(.control-wing,.control-inspector) .gauge i {
+  background: #a5bc78;
+}
+.control-floor .control-inspector :is(.summary-line,.field-numbers,.field-foot,.purchase,.person-row) {
+  color: var(--muted);
+  border-color: var(--line);
+  font-size: 12px;
+}
+.control-floor .control-inspector :is(.summary-line,.field-foot) strong {
+  color: #e8edd2;
+  font-variant-numeric: tabular-nums;
+}
+.control-floor .control-inspector :is(.select-line,.order-meter) { margin-block: 6px; }
+.control-floor .control-inspector :is(.eyebrow,.subtle) { color: #c4d3af; }
+.control-floor .control-inspector :is(.section-title,.acre-tabs,.facility-intro,.dialog-section,.summary-line) {
+  border-color: var(--line);
+}
+.control-floor .control-inspector .facility-intro > img { background: #354639; }
+.control-floor .control-inspector .upbox {
+  border: 1px solid #536b50;
+  margin-top: 9px;
+  padding: 8px;
+  border-radius: 3px;
+  background: #304034;
+}
+.control-floor .control-inspector :is(.field-buttons button,.acre-tabs button,.action-group button,.secondary,.primary,.text-button) {
+  min-height: 29px;
+  padding: 4px 6px;
+  border: 1px solid #647b62;
+  border-radius: 3px;
+  background: #354c3c;
+  color: #f1f1da;
+  font-size: 12px;
+}
+.control-floor .control-inspector :is(.action-group button,.secondary,.primary,.acre-tabs button):not(:disabled):hover {
+  background: #486549;
+}
+.control-floor .control-inspector :is(.primary,.acre-tabs [aria-pressed=true],.inspector-actions [aria-pressed=true]) {
+  border-color: #c4d995;
+  background: #cbdca0;
+  color: #243628;
+}
+.control-floor .control-wing button:disabled, .control-floor .control-inspector button:disabled {
+  opacity: 1;
+  border-color: #475b48;
+  background: #2d3b32;
+  color: #a1ae99;
+}
+.control-floor .control-inspector .notice { background: #494631; color: #f2db9e; }
+#farm-map-view #map-follow {
+  border-color: #657b5d;
+  background: #304438;
+  color: #eef1de;
+}
+#farm-map-view #map-follow small { color: #d0dbc2; }
+
+@media (min-width: 866px) and (max-width: 1200px) {
+  #farm-map-view .play-layout.control-floor {
+    grid-template-columns: clamp(176px,18.3vw,210px) minmax(0,1fr) clamp(185px,19.2vw,220px);
+  }
+  .control-floor :is(.control-block,.inspector-section,.inspector-routine,.inspector-flow) { padding-inline: 8px; }
+  #shift-strip .shift-clock { min-width: 86px; padding-inline: 11px; }
+  #shift-strip .shift-transport { padding-inline: 8px; }
+}
+@media (max-width: 865px) {
+  #farm-map-view { --anchor-offset: 88px; }
+  #farm-map-view .control-jumps {
+    display: flex;
+    align-items: stretch;
+    gap: 1px;
+    background: #48604a;
+    border: 1px solid #344a38;
+  }
+  #farm-map-view .control-jumps a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 12px;
+    color: #eaf0d8;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  #farm-map-view .control-jumps a:hover,
+  #farm-map-view .control-jumps a:focus-visible { background: #344b38; }
+  #farm-map-view .play-layout.control-floor {
+    grid-template-areas: "map map" "station inspector";
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  #farm-map-view .control-floor > #mapcard:not(.expanded) {
+    height: clamp(320px,47svh,520px);
+  }
+  .control-floor > :is(.control-wing,.control-inspector) {
+    height: auto;
+    max-height: min(565px,72svh);
+  }
+  .control-floor .control-tabs { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media (max-width: 650px) {
+  #farm-map-view { --anchor-offset: 105px; }
+  main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .farm-heading { padding-block: 9px; }
+  #farm-page:has(#farm-map-view:not([hidden])) .estate-nav {
+    gap: 0;
+    margin-bottom: 6px;
+  }
+  #farm-page:has(#farm-map-view:not([hidden])) .estate-nav > button {
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+  #farm-map-view #shift-strip { border-radius: 5px 5px 0 0; }
+  #shift-strip .shift-clock {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    padding: 6px 8px;
+  }
+  #shift-strip .shift-clock strong { font-size: 17px; }
+  #shift-strip .shift-transport { padding: 4px 6px; }
+  #shift-strip .shift-transport button { min-width: 29px; min-height: 29px; }
+  #shift-strip .shift-kpis {
+    flex: 1 0 100%;
+    border-top: 1px solid #4b604b;
+  }
+  #shift-strip .shift-kpi {
+    padding: 4px 6px 5px;
+    gap: 1px;
+  }
+  #shift-strip .shift-kpi:first-child { border-left: 0; }
+  #shift-strip .shift-kpi small { letter-spacing: 0; }
+  #shift-strip .shift-kpi strong { font-size: 14px; }
+  #shift-strip .shift-coverage { max-width: none; padding: 3px 8px; }
+  #farm-map-view .control-jumps a { flex: 1; min-height: 32px; padding: 4px 3px; }
+  #farm-map-view .play-layout.control-floor {
+    grid-template-areas: "map" "station" "inspector";
+    grid-template-columns: minmax(0,1fr);
+  }
+  #farm-map-view .control-floor > #mapcard:not(.expanded) {
+    height: auto;
+  }
+  #farm-map-view .control-floor #mapcard:not(.expanded) #mapscene {
+    height: clamp(265px, 72vw, 390px);
+    flex: none;
+  }
+  .control-floor > :is(.control-wing,.control-inspector) { max-height: none; overflow: visible; }
+  .control-floor :is(.control-tabs,.inspector-head) { position: static; }
+  .control-floor .control-tab,
+  .control-floor .control-action,
+  .control-floor .inspector-actions > button { min-height: 38px; }
+  #farm-map-view .map-badge { display: none; }
+  #farm-map-view .map-tools { margin-left: auto; }
+  #farm-map-view .map-top { top: 7px; }
+  #farm-map-view .map-bottom { bottom: 7px; }
+  #farm-map-view .briefing { flex-wrap: wrap; }
+  #farm-map-view .brief-actions { margin-left: auto; }
+  #shift-log .shift-event {
+    gap: 5px;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    padding: 4px 7px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #farm-map-view { --anchor-offset: 62px; }
+  #farm-map-view .control-floor > #mapcard:not(.expanded) { min-height: 245px; height: 76svh; }
+  .control-floor > :is(.control-wing,.control-inspector) { max-height: none; }
+  #farm-map-view #shift-strip { position: static; }
+}
+
+/* An uninterrupted dark frame keeps soil, crops and active vehicles in colour. */
+body:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) { background: #202b24; }
+body:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .topbar {
+  background: #1c2e23;
+  border-bottom: 1px solid #647957;
+}
+main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .farm-heading,
+main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) > footer { color: #edf0de; }
+main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .farm-heading :is(small, .title-kicker),
+main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) > footer button { color: #c3cfb6; }
+main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .status-item + .status-item { border-color: #52654f; }
+#farm-page:has(#farm-map-view:not([hidden])) .estate-nav {
+  border-bottom-color: #4a5b4b;
+}
+#farm-page:has(#farm-map-view:not([hidden])) .estate-nav > button {
+  color: #bfccb5;
+}
+#farm-page:has(#farm-map-view:not([hidden])) .estate-nav > button[aria-pressed=true] {
+  border-bottom-color: var(--gold);
+  color: #faf3d8;
+}
+#farm-map-view #control-fleet {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  gap: 6px 14px;
+  align-items: center;
+  margin-top: 7px;
+  padding: 6px 10px;
+  min-width: 0;
+  border: 1px solid #546951;
+  border-radius: 4px;
+  background: #263a2d;
+  color: #edf1dc;
+}
+#farm-map-view #control-fleet:empty { display: none; }
+#control-fleet .fleet-head h2 {
+  margin: 0;
+  font: 400 18px/1.14 var(--serif);
+  letter-spacing: -.02em;
+}
+#control-fleet :is(.fleet-groups,.fleet-group,.fleet-actors) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+#control-fleet .fleet-group { gap: 4px; margin-right: 7px; }
+#control-fleet .fleet-group > :is(span,small,b,strong) {
+  color: #c4d1b1;
+  font-size: 10px;
+  font-weight: 700;
+}
+#control-fleet .fleet-actor {
+  display: inline-grid;
+  grid-template-columns: 6px auto;
+  column-gap: 5px;
+  align-items: center;
+  min-height: 29px;
+  padding: 3px 6px;
+  border: 1px solid #586d57;
+  border-radius: 3px;
+  color: #f0f0db;
+  background: #344937;
+  text-align: left;
+}
+#control-fleet .fleet-actor::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  background: #a7b39d;
+  border-radius: 50%;
+}
+#control-fleet .fleet-actor[data-status=active]::before { background: #bbd880; }
+#control-fleet .fleet-actor[data-status=blocked]::before { background: #edb775; }
+#control-fleet .fleet-actor[aria-pressed=true] { border-color: #e6c67b; }
+#control-fleet .fleet-actor:hover { background: #425c45; }
+#control-fleet :is(.fleet-name,.fleet-state) { grid-column: 2; }
+#control-fleet .fleet-name { font-size: 11px; font-weight: 700; line-height: 1.2; }
+#control-fleet .fleet-state { color: #c8d4bb; font-size: 10px; line-height: 1.15; }
+@media (max-width: 650px) {
+  #farm-map-view #control-fleet { grid-template-columns: minmax(0,1fr); }
+  #control-fleet .fleet-actor { min-height: 34px; }
+}
+
+.control-floor .control-acre-strip {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0;
+}
+.control-floor .control-acre-line {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 1px 5px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 6px;
+  border: 1px solid #4a5d49;
+  border-left: 2px solid #667c5a;
+  border-radius: 2px;
+  color: #e6ebd6;
+  background: #293b2f;
+  text-align: left;
+}
+.control-floor .control-acre-line[aria-pressed=true] {
+  border-left-color: #eac277;
+  background: #354b38;
+}
+.control-floor .control-acre-line strong { grid-column: 1; font-size: 12px; }
+.control-floor .control-acre-line small {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  color: #d1dabb;
+  font: 10px var(--readout);
+}
+.control-floor .control-acre-line span { grid-column: 1/-1; font-size: 11px; }
+.control-floor .control-acre-line .gauge { grid-column: 1/-1; margin: 2px 0; }
+
+.statusbar .order-clock:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #aebba4;
+  border-radius: 5px;
+  background: #eef2e4;
+}
+.statusbar .order-clock button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 29px;
+  min-height: 29px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  color: #334a35;
+  font-size: 12px;
+  font-weight: 700;
+}
+.statusbar .order-clock button[aria-pressed=true] {
+  color: #f4f6e5;
+  background: #45634a;
+}
+@media (max-width: 760px) {
+  .farm-heading:has(.order-clock:not([hidden])) { flex-wrap: wrap; gap: 7px; }
+  .statusbar:has(.order-clock:not([hidden])) { flex-wrap: wrap; gap: 6px 12px; }
+  .statusbar:has(.order-clock:not([hidden])) .status-item { min-width: 0; }
+}
+@media (max-width: 420px) {
+  .farm-heading:has(.order-clock:not([hidden])) .statusbar {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .statusbar:has(.order-clock:not([hidden])) .status-item { gap: 3px; }
+  .statusbar:has(.order-clock:not([hidden])) .balance { padding-left: 0; }
+  .statusbar .order-clock button { min-width: 24px; padding-inline: 3px; }
+}
+
+@media (min-width: 866px) {
+  #farm-map-view { --floor-height: clamp(330px,calc(100svh - 294px),735px); }
+  body:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .topbar { height: 48px; }
+  body:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .top-inner { padding-inline: clamp(17px,1.55vw,28px); }
+  body:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .brand img { height: 31px; width: 34px; }
+  main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .farm-heading { padding-block: 7px 6px; }
+  main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .title-kicker { font-size: 9px; }
+  main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) #page-title { margin-top: 0; font-size: clamp(26px,2.03vw,34px); }
+  #farm-page:has(#farm-map-view:not([hidden])) .estate-nav { margin-bottom: 5px; }
+  #farm-page:has(#farm-map-view:not([hidden])) .estate-nav > button { padding-block: 5px; font-size: 13px; }
+  #shift-strip .shift-clock { padding-block: 5px; }
+  #shift-strip .shift-kpi { padding-block: 4px; }
+  #shift-strip .shift-transport { padding-block: 5px; }
+}
+@media (max-width: 650px) {
+  #farm-page:has(#farm-map-view:not([hidden])) .estate-nav {
+    display: grid;
+    grid-template-columns: .85fr 1.33fr .7fr 1.08fr .86fr;
+  }
+  #farm-page:has(#farm-map-view:not([hidden])) .estate-nav > button {
+    min-height: 33px;
+    padding: 3px 2px;
+    line-height: 1.15;
+  }
+}
+#shift-log .shift-event-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  min-height: 0;
+}
+#shift-log .shift-event-link button {
+  min-height: 24px;
+  padding: 2px 6px;
+  color: #e7edd6;
+  background: #344a3a;
+  border: 1px solid #62785e;
+  border-radius: 3px;
+  font-size: 11px;
+}
+
+/* Four station keys stay above their own scrolling work surface. */
+@media (min-width: 866px) {
+  .control-floor .control-tabs {
+    grid-template-columns: 1fr .85fr 1fr 1.15fr;
+    gap: 2px;
+    padding: 5px 4px;
+  }
+  .control-floor .control-tab {
+    flex-direction: column;
+    min-height: 37px;
+    min-width: 0;
+    gap: 2px;
+    padding: 3px 0;
+    font-size: clamp(10px,.77vw,12px);
+    letter-spacing: -.015em;
+    white-space: nowrap;
+  }
+}
+#farm-map-view .map-badge { display: none; }
+#farm-map-view .map-tools { margin-left: auto; }
+#farm-map-view .control-inspector button:disabled {
+  border-color: #4d5d4b;
+  color: #a1ad98;
+  background: #2a362d;
+}
+@media (max-width: 380px) {
+  #shift-strip .shift-clock {
+    flex: 1 1 70px;
+    display: grid;
+    justify-content: start;
+    align-content: center;
+    gap: 0;
+  }
+  #shift-strip .shift-clock strong { white-space: nowrap; }
+}
+</style>
+    
+    
+    
     
     
     
@@ -3660,6 +4592,13 @@ select {
               ><strong id="day">Day 01</strong>
             </div>
           </div>
+          <span
+            id="order-clock"
+            class="order-clock"
+            role="group"
+            aria-label="Simulation controls"
+            hidden
+          ></span>
           <div class="status-item balance">
             <img class="pixel" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAA2CAYAAAB3Ep8CAAADyklEQVR42u1az2sTQRh9G1pFLOkKHuolNJBDAo2W4kUtelFQQTyUUgJ6KsT/wHr1pv9AoYVcbDGI6EWoBb0UArkFNYHkEEjJKWDAbWkphWI8xElnZ2dnN92Z3aDzQSDZhNl973vfj5kvgDZt2rRp0/bfmhHFTV8vz/XYa78OjmyfX72rG/8MASzgfC7h+M16sQ0RKaoIMcIAzQI20/dhNbY911gvtnF1KgYA2GkeKiHDUAWcB9qv0eTQJBDbaR5KI8GQDV4EnAbWqneQzEw51uCpg4QHTYQsEgzZ4HmeJoBa9Y7v9XjksGqQQUJMFXirsT14teodB/hkalK4Jo+sfC6BH53fUkN2TBV4P4DdSGg198RhYvYf+07qIrCU6QVRgREU/POXea7UvTzsZYQEXjisF9u4nT7Xv6d1EigUYqMA3rx2j6sOss4wuSOSHEDH+VnB0yTUql3PMJmZS9jCIVQCaO/T8e72sObsgueapc0iatWuDbxbUsznElh92xx8fnx9MloF+MnqPBJ40geAmezl0PYlMVne9yX32QWYswuoVbs28KXNoi9yVeSCGCKw+afPBu+3Vt/Yv1u863sdkgdC6wNY7/uVv/XtgzMEjDjQ28fD5Qf2XPD+q+8wqFXamJlLoFZpR6MAkSTN9A07sI01lDbWTi/09oHjn4FzAAH/YinTC6UT9LON5ZEwnwasRrkP3IijtFl0yJ14P0xTlgOsRtmdkN6+a6zzvE+6Ql5bHNlewKv2u9rxAYAjbBU+Ix4fR9Q2pnJxq1FGrdrF/OIjSuafAADx+Hjgeh80AYZXBs9P9F+UzGU0O6QKjAQB5nQW5nTWWfOf5E5rfuFjoF2hqApERoDoAelujzQ8Z/U8nQDp7XBkVWCYjEzA37x1Rar3R7oMshudYcEP433LOgmHgJVCxeANMNhcAADW9y/cXl+G99nEF8mJEPuw1m7VWQb/kiDb+3T2D+L9wASweYCQQFcDL/Bs5Wg193zFPsn+QY/Gh26EVgoVA8BgAJLMTPWPw5p7tq7QnM5yVcEDzZO86CBURuwr6wSt3eoAIA8oqxY/wAFwy56MwciZCPBSAc/ztCLcJC7yOtv2yvA+IGEuQM8C3c4HkqlJYVy7jcF4XidzAACjMRvkDUS9DktETZRI8kGHIEoIEJFAk+HVOdLAeXKX6XXpBBASyHsRGTzQbh5X5XUlBACn53KXJi7YrtOEeIGmk5sqrysjgCUC6E9w6ZE2Pd83zTFHNlf1V5hQCRCR4QY2TNChEuBGRhRgtWnTpk2bNm02+wOYxSFC0N9FjgAAAABJRU5ErkJggg==" alt="" />
             <div>
@@ -3675,21 +4614,31 @@ select {
           ><button data-estate="orders">Orders</button
           ><button data-estate="plan">Land &amp; roads</button
           ><button data-estate="flow">Flow report</button>
-          <span
-            id="order-clock"
-            class="order-clock"
-            role="group"
-            aria-label="Simulation controls"
-            hidden
-          ></span>
         </nav>
         <div id="farm-map-view">
-          <div class="play-layout">
-            <section class="map-card" id="mapcard" aria-label="Farm map">
+          <section id="shift-strip" aria-label="Current shift"></section>
+          <nav class="control-jumps" aria-label="Farm workspace">
+            <a href="#mapcard">Map</a><a href="#control-content">Controls</a>
+            <a href="#control-inspector">Inspector</a
+            ><a href="#shift-log">Log</a>
+          </nav>
+          <div class="play-layout control-floor">
+            <aside
+              class="control-wing"
+              id="control-content"
+              aria-label="Farm control room"
+              tabindex="-1"
+            ></aside>
+            <section
+              class="map-card"
+              id="mapcard"
+              aria-label="Farm map"
+              tabindex="-1"
+            >
               <div class="map-scene" id="mapscene">
                 <canvas
                   id="world"
-                  aria-label="Interactive pixel-art map of Clover Creek Farm. Select facilities from the list below the map."
+                  aria-label="Interactive pixel-art map of Clover Creek Farm. Inspect people, fields and buildings on the map or use the adjacent controls."
                 ></canvas>
                 <div class="map-top">
                   <span class="map-badge"
@@ -3737,48 +4686,20 @@ select {
                 </div>
               </div>
               <div id="map-follow" hidden></div>
-              <div class="transport">
-                <div class="live">
-                  <span class="status-light"></span
-                  ><b id="runstate">Simulation live</b>
-                </div>
-                <div class="time-controls">
-                  <button
-                    id="pause"
-                    data-do="pause"
-                    aria-label="Pause simulation"
-                    title="Pause simulation (Space)"
-                  >
-                    <i data-icon="pause"></i>
-                  </button>
-                  <div class="speeds" aria-label="Simulation speed">
-                    <button data-speed="1" class="chosen">1×</button
-                    ><button data-speed="2">2×</button
-                    ><button data-speed="4">4×</button>
-                  </div>
-                </div>
-              </div>
-              <div id="fieldnotes"></div>
             </section>
-            <aside class="sidebar" aria-label="Farm operations and delivery">
-              <section
-                id="fielddesk"
-                class="panel fielddesk"
-                aria-label="Field orders"
-              ></section>
-              <section class="panel crewdesk" id="crewdesk"></section>
-            </aside>
+            <aside
+              class="control-inspector"
+              id="control-inspector"
+              aria-label="Farm inspector"
+              tabindex="-1"
+            ></aside>
           </div>
-          <div class="farm-lower">
-            <section class="facilities-section">
-              <div class="facility-heading">
-                <h2><i data-icon="fence"></i>Farm facilities</h2>
-                <span id="built-count"></span>
-              </div>
-              <div id="facilities"></div>
-            </section>
-            <section class="contract panel" id="contract"></section>
-          </div>
+          <section id="control-fleet" aria-label="Field crew and freight fleet"></section>
+          <section
+            id="shift-log"
+            aria-label="Shift activity"
+            tabindex="-1"
+          ></section>
         </div>
         <div id="farm-extra" hidden></div>
         <div id="order-desk" hidden></div>
@@ -7230,11 +8151,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     if (task === "fertilize" && !s.compost && s.cash < 12)
       return "Fertilizer costs $12 or one compost.";
     const inputCost =
-      task === "sow"
-        ? seedBill
-        : task === "fertilize" && !s.compost
-          ? 12
-          : 0;
+      task === "sow" ? seedBill : task === "fertilize" && !s.compost ? 12 : 0;
     if (task === "fertilize" && s.compost) s.compost--;
     if (inputCost) {
       S.ledger(
@@ -7271,7 +8188,9 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     if (verb === "crop" && crops.includes(value)) {
       lot.next = value;
       s.field.next = value;
-      return A.crops[value].name + " seed selected for " + names[c.selected] + ".";
+      return (
+        A.crops[value].name + " seed selected for " + names[c.selected] + "."
+      );
     }
     if (verb === "plot" && c.plots[Number(value)]) {
       c.selected = Number(value);
@@ -7452,7 +8371,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       : 1;
   }
   const amount = A.amount;
-  function assign(s, w) {
+  function assign(s, w, S) {
     const opts = [];
     for (const [p, lot] of s.crew.plots.entries()) {
       const o = lot.order;
@@ -7482,7 +8401,11 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       }
     }
     if (opts.length) {
-      const { p, i } = opts.sort((a, b) => a.score - b.score)[0];
+      const { p, i } = opts.sort(
+        (a, b) =>
+          S.shiftPlan.priority(s, b.p) - S.shiftPlan.priority(s, a.p) ||
+          a.score - b.score,
+      )[0];
       w.claim = [p, i];
       w.task = s.crew.plots[p].order.task;
       travel(w, "walk", between(s.crew, w.last, p, i));
@@ -7526,10 +8449,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       w.cargo += qty;
       s.harvested += qty;
       sample.harvest += qty;
-      t.soil = Math.min(
-        100,
-        Math.max(15, t.soil + A.crops[t.crop].soil),
-      );
+      t.soil = Math.min(100, Math.max(15, t.soil + A.crops[t.crop].soil));
       t.lastCrop = t.crop;
       t.phase = "empty";
       t.growth = 0;
@@ -7570,8 +8490,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         if (t.phase === "growing") {
           t.growth = Math.min(
             1,
-            t.growth +
-              (dt / A.crops[t.crop].seconds) * A.growthRate(s, t, env),
+            t.growth + (dt / A.crops[t.crop].seconds) * A.growthRate(s, t, env),
           );
           if (t.growth === 1) t.phase = "ready";
         }
@@ -7586,7 +8505,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         o.total = o.done + o.targets.length;
         if (!o.targets.length) lot.order = null;
       }
-      if (!lot.order && s.levels.field >= 2) {
+      if (!lot.order && s.levels.field >= 2 && !S.shiftPlan.hasWork(s, p)) {
         if (s.levels.field === 3 && lot.tiles.some((t) => t.phase === "ready"))
           order(s, p, "harvest", S);
         else if (lot.tiles.some((t) => t.phase === "empty"))
@@ -7599,7 +8518,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         D.requestWorker(s, w);
         continue;
       }
-      if (w.state === "idle") assign(s, w);
+      if (w.state === "idle") assign(s, w, S);
       const timeKey =
         w.state === "return" ? "walk" : w.state === "work" ? "work" : w.state;
       N.sample(s)[timeKey] += dt;
@@ -7743,6 +8662,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     sync,
     amount,
     eligible,
+    order,
     bag,
     beds,
     roomPrice,
@@ -7761,10 +8681,601 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
 
+/* Per-acre instructions are issued through the same crew orders as hand work. */
+(function (root) {
+  "use strict";
+  const limit = 12;
+  const historyLimit = 48;
+  const priorities = { low: 0, normal: 1, high: 2 };
+  const tasks = ["sow", "water", "fertilize", "harvest"];
+  const newPlot = () => ({
+    priority: "normal",
+    jobs: [],
+    active: null,
+    routine: null,
+  });
+  const whole = (n, lo, hi) => Number.isSafeInteger(n) && n >= lo && n <= hi;
+  const number = (v) =>
+    typeof v === "number" || (typeof v === "string" && /^\d+$/.test(v))
+      ? Number(v)
+      : NaN;
+  function init(s) {
+    if (s.shiftPlan === undefined)
+      s.shiftPlan = { version: 1, nextId: 1, plots: [], history: [] };
+    const plan = s.shiftPlan;
+    while (plan.plots.length < s.crew.plots.length) plan.plots.push(newPlot());
+    return plan;
+  }
+  function hasWork(s, p) {
+    const row = s.shiftPlan?.plots[p];
+    return !!(row && (row.active || row.jobs.length || row.routine));
+  }
+  function priority(s, p) {
+    return priorities[s.shiftPlan?.plots[p]?.priority || "normal"];
+  }
+  const job = (s, task, crop = null) => ({
+    id: s.shiftPlan.nextId++,
+    task,
+    crop,
+    queuedAt: s.elapsed,
+    observed: false,
+  });
+  function remember(s, p, j, status, reason, done = 0) {
+    s.shiftPlan.history.unshift({
+      id: j.id,
+      plot: p,
+      task: j.task,
+      crop: j.crop,
+      origin: j.routineId ? "routine" : "queue",
+      status,
+      reason,
+      queuedAt: j.queuedAt,
+      startedAt: j.startedAt ?? null,
+      endedAt: s.elapsed,
+      done,
+      total: j.targets?.length || 0,
+    });
+    if (s.shiftPlan.history.length > historyLimit)
+      s.shiftPlan.history.length = historyLimit;
+  }
+  const waiting = (reason) => ({ status: "waiting", reason });
+  const ready = { status: "queued", reason: "Ready for the crew." };
+  function assess(s, p, j, S, floor = 0) {
+    const lot = s.crew.plots[p],
+      tiles = lot.tiles;
+    if (lot.order) return waiting("Waiting for the current field order.");
+    const standing = tiles.some((t) => t.phase !== "empty");
+    if (j.task === "sow") {
+      if (standing)
+        return waiting("Clear the standing crop before sowing this acre.");
+      const cost = S.agriculture.seedCost(j.crop, tiles.length);
+      return cost && s.cash - cost < floor
+        ? waiting("Seed needs $" + cost + " with $" + floor + " kept in cash.")
+        : ready;
+    }
+    if (j.task === "fertilize") {
+      if (!tiles.some((t) => S.crew.eligible(t, "fertilize")))
+        return {
+          status: "completed",
+          reason: "All tiles are already at full fertility.",
+        };
+      return !s.compost && s.cash - 12 < floor
+        ? waiting(
+            "Fertilizer needs one compost or $12 with $" +
+              floor +
+              " kept for seed and cash reserves.",
+          )
+        : ready;
+    }
+    if (!standing)
+      return j.observed
+        ? {
+            status: "missed",
+            reason: "The observed crop has already left this acre.",
+          }
+        : waiting("Waiting for a standing crop.");
+    if (j.task === "harvest")
+      return tiles.some((t) => t.phase === "ready")
+        ? ready
+        : waiting("Waiting for the crop to ripen.");
+    if (tiles.some((t) => S.crew.eligible(t, "water"))) return ready;
+    if (tiles.every((t) => t.phase === "empty" || t.watered))
+      return {
+        status: "completed",
+        reason: "All standing tiles are already watered.",
+      };
+    return {
+      status: "missed",
+      reason: "The watering window closed as the crop ripened.",
+    };
+  }
+  function progress(s, p, S) {
+    const lot = s.crew.plots[p],
+      order = lot.order;
+    if (!order)
+      return { status: "running", reason: "Finishing the field order." };
+    if (s.crew.workers.some((w) => w.claim?.[0] === p))
+      return {
+        status: "running",
+        reason: "A farmhand is walking to or working on an assigned tile.",
+      };
+    if (
+      order.task === "harvest" &&
+      order.targets.every((i) => lot.tiles[i].phase === "growing")
+    )
+      return waiting("The remaining tiles are still ripening.");
+    if (
+      s.crew.workers.every((w) => w.cargo > 0) &&
+      S.total(s.stock) + S.inbound(s) >= S.capacity(s)
+    )
+      return waiting(
+        "The barn is full. Ship stock so the crew can unload their baskets.",
+      );
+    if (s.crew.workers.some((w) => w.cargo > 0))
+      return waiting(
+        "Waiting for a farmhand to return from the barn with an empty basket.",
+      );
+    return waiting("Waiting for an available farmhand.");
+  }
+  function routineStep(s, p, S) {
+    const row = s.shiftPlan.plots[p],
+      r = row.routine,
+      lot = s.crew.plots[p];
+    if (!r) return null;
+    if (!r.enabled)
+      return {
+        status: "paused",
+        reason:
+          row.active?.routineId === r.id
+            ? "Paused after the current field order finishes."
+            : "Paused. Resume to start the next job.",
+        next: null,
+      };
+    if (row.active?.routineId === r.id && lot.order?.planId === row.active.id)
+      return { ...progress(s, p, S), next: row.active.task };
+    if (row.jobs.length || row.active)
+      return {
+        status: "waiting",
+        reason: "One-off jobs and work already started finish first.",
+        next: null,
+      };
+    if (lot.order)
+      return {
+        status: "waiting",
+        reason: "Waiting for the current field order.",
+        next: null,
+      };
+    const standing = lot.tiles.filter((t) => t.phase !== "empty");
+    let next = "sow",
+      floor = r.reserve;
+    if (
+      !standing.length &&
+      r.fertilize &&
+      !r.treated &&
+      lot.tiles.some((t) => S.crew.eligible(t, "fertilize"))
+    ) {
+      next = "fertilize";
+      floor += S.agriculture.seedCost(r.crop, lot.tiles.length);
+    } else if (standing.length) {
+      next =
+        r.water && standing.some((t) => S.crew.eligible(t, "water"))
+          ? "water"
+          : "harvest";
+    }
+    return { ...assess(s, p, { task: next, crop: r.crop }, S, floor), next };
+  }
+  function start(s, p, j, S) {
+    const lot = s.crew.plots[p],
+      row = s.shiftPlan.plots[p];
+    const previous = lot.next;
+    if (j.task === "sow") lot.next = j.crop;
+    const result = S.crew.order(s, p, j.task, S);
+    if (!lot.order) {
+      lot.next = previous;
+      return result;
+    }
+    if (p === s.crew.selected && j.task === "sow") s.field.next = j.crop;
+    lot.order.planId = j.id;
+    j.targets = [...lot.order.targets];
+    j.startedAt = s.elapsed;
+    if (!j.crop && (j.task === "water" || j.task === "harvest")) {
+      const types = new Set(j.targets.map((i) => lot.tiles[i].crop));
+      if (types.size === 1) j.crop = [...types][0];
+    }
+    row.active = j;
+    return null;
+  }
+  function finished(s, p) {
+    const row = s.shiftPlan.plots[p],
+      j = row.active,
+      lot = s.crew.plots[p];
+    if (!j || lot.order?.planId === j.id) return;
+    const done =
+      j.task === "water"
+        ? j.targets.filter((i) => lot.tiles[i].watered).length
+        : j.targets.length;
+    const partial = done < j.targets.length;
+    remember(
+      s,
+      p,
+      j,
+      partial ? "missed" : "completed",
+      partial
+        ? "Some tiles ripened before they could be watered."
+        : "Field order completed.",
+      done,
+    );
+    if (row.routine) {
+      if (j.task === "sow") row.routine.sown = j.routineId === row.routine.id;
+      if (j.task === "fertilize") row.routine.treated = true;
+      if (j.task === "harvest") {
+        if (j.routineId === row.routine.id && row.routine.sown)
+          row.routine.cycles++;
+        row.routine.treated = false;
+        row.routine.sown = false;
+      }
+    }
+    row.active = null;
+  }
+  function sellOverflow(s, S, plan) {
+    if (s.levels.market === 3 && s.tradeAuto) return;
+    const crops = [
+      ...new Set(
+        plan.plots
+          .filter((p) => p.routine?.enabled && p.routine.overflow)
+          .map((p) => p.routine.crop),
+      ),
+    ];
+    if (!crops.length || S.total(s.stock) * 5 < S.capacity(s) * 4) return;
+    const last = crops.indexOf(plan.lastOverflow);
+    const freight = [...s.trips, ...s.waiting];
+    for (let i = 1; i <= crops.length; i++) {
+      const crop = crops[(last + i) % crops.length];
+      if (freight.some((t) => t.purpose === "sale" && t.item === crop))
+        continue;
+      const demand = s.contract.accepted ? S.needed(s, crop) : 0;
+      const qty = Math.min(S.load(s), s.stock[crop] - demand - 4);
+      if (qty <= 0) continue;
+      S.action(s, "sell", crop, qty);
+      plan.lastOverflow = crop;
+      return;
+    }
+  }
+  function tick(s, S) {
+    const plan = init(s);
+    sellOverflow(s, S, plan);
+    const order = plan.plots
+      .map((_, p) => p)
+      .sort((a, b) => priority(s, b) - priority(s, a) || a - b);
+    for (const p of order) {
+      const row = plan.plots[p],
+        lot = s.crew.plots[p];
+      if (!hasWork(s, p)) continue;
+      finished(s, p);
+      if (lot.tiles.some((t) => t.phase !== "empty")) {
+        for (const j of row.jobs) {
+          if (j.task === "sow") break;
+          if (j.task === "harvest" || j.task === "water") j.observed = true;
+        }
+      }
+      if (row.active || lot.order) continue;
+      const j = row.jobs[0];
+      if (j) {
+        const state = assess(s, p, j, S);
+        if (state.status === "waiting") continue;
+        if (state.status === "queued") {
+          if (start(s, p, j, S) === null) row.jobs.shift();
+        } else {
+          row.jobs.shift();
+          remember(s, p, j, state.status, state.reason);
+        }
+      } else if (row.routine?.enabled) {
+        const state = routineStep(s, p, S);
+        if (state?.status === "queued") {
+          const next = job(
+            s,
+            state.next,
+            state.next === "sow" ? row.routine.crop : null,
+          );
+          next.routineId = row.routine.id;
+          start(s, p, next, S);
+        }
+      }
+    }
+  }
+  function action(s, verb, key, value, S) {
+    if (
+      ![
+        "planAdd",
+        "planMove",
+        "planCrop",
+        "planCancel",
+        "planPriority",
+        "planRoutine",
+        "planRoutineWater",
+        "planRoutineFertilize",
+        "planRoutineOverflow",
+        "planRoutineState",
+        "planRoutineReserve",
+      ].includes(verb)
+    )
+      return null;
+    const plan = init(s),
+      keyNum = number(key);
+    if (["planMove", "planCrop", "planCancel"].includes(verb)) {
+      for (const [p, row] of plan.plots.entries()) {
+        if (row.active?.id === keyNum)
+          return "This job has started. The crew will finish the issued order.";
+        const i = row.jobs.findIndex((j) => j.id === keyNum);
+        if (i < 0) continue;
+        const j = row.jobs[i];
+        if (verb === "planCancel") {
+          row.jobs.splice(i, 1);
+          remember(s, p, j, "cancelled", "Removed by the farmer.");
+          return "Queued job cancelled.";
+        }
+        if (verb === "planCrop") {
+          if (j.task !== "sow" || !Object.hasOwn(S.crops, value))
+            return "Choose a valid crop for a queued sowing.";
+          j.crop = value;
+          return "Queued seed choice updated.";
+        }
+        const dest = value === "up" ? i - 1 : value === "down" ? i + 1 : -1;
+        if (dest < 0 || dest >= row.jobs.length)
+          return "This job cannot move farther in that direction.";
+        [row.jobs[i], row.jobs[dest]] = [row.jobs[dest], row.jobs[i]];
+        return "Field queue reordered.";
+      }
+      return "That job is no longer in the queue.";
+    }
+    const row = plan.plots[keyNum];
+    if (!row) return "Choose an owned acre.";
+    if (verb === "planAdd") {
+      if (
+        row.jobs.length + (row.active?.routineId ? 0 : Number(!!row.active)) >=
+        limit
+      )
+        return "This acre already has twelve one-off jobs.";
+      const [task, seed, ...extra] = String(value).split(":");
+      const crop = task === "sow" ? seed || s.crew.plots[keyNum].next : null;
+      if (
+        !tasks.includes(task) ||
+        extra.length ||
+        (task === "sow" ? !Object.hasOwn(S.crops, crop) : seed !== undefined)
+      )
+        return "Choose an available field job and seed.";
+      row.jobs.push(job(s, task, crop));
+      return "Job queued on " + S.crew.names[keyNum] + ".";
+    }
+    if (verb === "planPriority") {
+      if (!Object.hasOwn(priorities, value)) return "Choose an acre priority.";
+      row.priority = value;
+      return "Acre priority updated.";
+    }
+    if (verb === "planRoutine") {
+      if (!Object.hasOwn(S.crops, value))
+        return "Choose a crop for this routine.";
+      row.routine ??= {
+        id: plan.nextId++,
+        enabled: true,
+        crop: value,
+        water: false,
+        fertilize: false,
+        overflow: false,
+        reserve: 0,
+        cycles: 0,
+        treated: false,
+        sown: false,
+      };
+      row.routine.enabled = true;
+      row.routine.crop = value;
+      return (
+        "Field routine started with " + S.items[value].name.toLowerCase() + "."
+      );
+    }
+    const r = row.routine;
+    if (!r) return "Start a field routine on this acre first.";
+    if (verb === "planRoutineState") {
+      if (value === "clear") {
+        row.routine = null;
+        return "Routine removed. Standard field controls restored.";
+      }
+      if (!["pause", "resume"].includes(value))
+        return "Choose pause, resume or clear.";
+      r.enabled = value === "resume";
+      return r.enabled
+        ? "Field routine resumed."
+        : "Routine paused after any current order.";
+    }
+    if (verb === "planRoutineReserve") {
+      const dollars = number(value);
+      if (!whole(dollars, 0, 1000000))
+        return "Enter a whole-dollar reserve of $0 to $1,000,000.";
+      r.reserve = dollars;
+      return "Routine cash reserve updated.";
+    }
+    if (!["on", "off"].includes(value)) return "Choose on or off.";
+    if (verb === "planRoutineOverflow") {
+      r.overflow = value === "on";
+      return r.overflow
+        ? "Surplus crop may ship at 80% barn capacity."
+        : "Surplus crop will stay in the barn.";
+    }
+    r[verb === "planRoutineWater" ? "water" : "fertilize"] = value === "on";
+    return "Routine care updated.";
+  }
+  function view(s, S) {
+    const plan = init(s);
+    const plots = plan.plots.map((row, p) => {
+      const active = row.active,
+        o = s.crew.plots[p].order;
+      const jobs = row.jobs.map((j, i) => ({
+        id: j.id,
+        task: j.task,
+        crop: j.crop,
+        origin: "queue",
+        queuedAt: j.queuedAt,
+        startedAt: null,
+        done: 0,
+        total: 0,
+        ...(i || active
+          ? { status: "queued", reason: "Behind earlier work on this acre." }
+          : assess(s, p, j, S)),
+      }));
+      if (active)
+        jobs.unshift({
+          id: active.id,
+          task: active.task,
+          crop: active.crop,
+          origin: active.routineId ? "routine" : "queue",
+          status: "working",
+          reason: progress(s, p, S).reason,
+          queuedAt: active.queuedAt,
+          startedAt: active.startedAt,
+          done: o?.planId === active.id ? o.done : active.targets.length,
+          total: active.targets.length,
+        });
+      return {
+        index: p,
+        name: S.crew.names[p],
+        priority: row.priority,
+        capacity: limit,
+        jobs,
+        routine: row.routine
+          ? { overflow: false, ...row.routine, ...routineStep(s, p, S) }
+          : null,
+      };
+    });
+    return { plots, history: plan.history.map((h) => ({ ...h })), limit };
+  }
+  function verify(s) {
+    const plan = s.shiftPlan,
+      plots = s.crew?.plots;
+    if (
+      !plan ||
+      plan.version !== 1 ||
+      !Array.isArray(plots) ||
+      !Array.isArray(plan.plots) ||
+      plan.plots.length > plots.length ||
+      !Array.isArray(plan.history) ||
+      plan.history.length > historyLimit ||
+      !whole(plan.nextId, 1, Number.MAX_SAFE_INTEGER - 1)
+    )
+      return false;
+    const S =
+      root.FarmSim ||
+      (typeof require === "function" ? require("./sim.js") : null);
+    const knownCrop = (c) => typeof c === "string" && Object.hasOwn(S.crops, c);
+    if (plan.lastOverflow !== undefined && !knownCrop(plan.lastOverflow))
+      return false;
+    const time = (t) => Number.isFinite(t) && t >= 0 && t <= s.elapsed;
+    const seen = new Set();
+    const validId = (id) => whole(id, 1, plan.nextId - 1);
+    function takeId(id) {
+      if (!validId(id) || seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    }
+    const validJob = (j) =>
+      j &&
+      tasks.includes(j.task) &&
+      (j.task === "sow"
+        ? knownCrop(j.crop)
+        : j.crop === null || knownCrop(j.crop)) &&
+      time(j.queuedAt);
+    for (const [p, row] of plan.plots.entries()) {
+      if (
+        !row ||
+        !Object.hasOwn(priorities, row.priority) ||
+        !Array.isArray(row.jobs) ||
+        row.jobs.length + (row.active && !row.active.routineId ? 1 : 0) > limit
+      )
+        return false;
+      const { routine: r, active: a } = row;
+      if (
+        r !== null &&
+        (!r ||
+          !knownCrop(r.crop) ||
+          !takeId(r.id) ||
+          !["enabled", "water", "fertilize", "sown", "treated"].every(
+            (k) => typeof r[k] === "boolean",
+          ) ||
+          (r.overflow !== undefined && typeof r.overflow !== "boolean") ||
+          !whole(r.reserve, 0, 1000000) ||
+          !whole(r.cycles, 0, Number.MAX_SAFE_INTEGER))
+      )
+        return false;
+      for (const j of row.jobs)
+        if (
+          !validJob(j) ||
+          !takeId(j.id) ||
+          typeof j.observed !== "boolean" ||
+          j.startedAt !== undefined ||
+          j.routineId !== undefined ||
+          j.targets !== undefined
+        )
+          return false;
+      const lot = plots[p];
+      if (a !== null) {
+        if (
+          !validJob(a) ||
+          !takeId(a.id) ||
+          typeof a.observed !== "boolean" ||
+          !time(a.startedAt) ||
+          a.startedAt < a.queuedAt ||
+          !Array.isArray(a.targets) ||
+          !a.targets.length ||
+          a.targets.length > lot.tiles.length ||
+          new Set(a.targets).size !== a.targets.length ||
+          !a.targets.every((i) => whole(i, 0, lot.tiles.length - 1)) ||
+          (a.routineId !== undefined &&
+            (!validId(a.routineId) || a.routineId >= a.id))
+        )
+          return false;
+      }
+      if (
+        lot.order?.planId !== undefined &&
+        (!a ||
+          lot.order.planId !== a.id ||
+          lot.order.task !== a.task ||
+          !lot.order.targets.every((i) => a.targets.includes(i)))
+      )
+        return false;
+    }
+    for (const l of plots.slice(plan.plots.length))
+      if (l.order?.planId !== undefined) return false;
+    for (const h of plan.history) {
+      if (
+        !validJob(h) ||
+        !takeId(h.id) ||
+        !whole(h.plot, 0, plots.length - 1) ||
+        !["queue", "routine"].includes(h.origin) ||
+        !["completed", "missed", "cancelled"].includes(h.status) ||
+        typeof h.reason !== "string" ||
+        h.reason.length > 200 ||
+        !time(h.endedAt) ||
+        h.endedAt < h.queuedAt ||
+        (h.startedAt !== null &&
+          (!time(h.startedAt) ||
+            h.startedAt < h.queuedAt ||
+            h.startedAt > h.endedAt)) ||
+        !whole(h.total, 0, 30) ||
+        !whole(h.done, 0, h.total)
+      )
+        return false;
+    }
+    return true;
+  }
+  const api = { init, verify, view, action, tick, hasWork, priority };
+  root.FarmShiftPlan = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
 /* Fieldwork's simulation is independent of its clock, canvas and browser UI. */
 (function (root) {
   "use strict";
   const C = root.FarmCrew || require("./crew.js");
+  const P = root.FarmShiftPlan || require("./shift-plan.js");
   const H = root.FarmHusbandry || require("./husbandry.js");
   const N = C.geo;
   const D = root.FarmDock || require("./dock.js");
@@ -7904,6 +9415,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       settings: { speed: 1, paused: false, sound: false, routes: false },
     };
     O.init(s);
+    P.init(s);
     return s;
   }
   function price(s, k) {
@@ -8118,6 +9630,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     sample.fleetSlots += fleet(s) * dt;
     sample.fleet += s.trips.length * dt;
     while (s.flow.length && s.flow[0].at < s.elapsed - 60) s.flow.shift();
+    P.tick(s, api);
     C.tick(s, dt, api);
     H.tick(s, dt, api);
     if (s.mill.active) {
@@ -8263,6 +9776,8 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
   function action(s, verb, k, value) {
     K.open(s);
     O.init(s);
+    const planned = P.action(s, verb, k, value, api);
+    if (planned !== null) return planned;
     const policy = O.action(s, verb, value);
     if (policy !== null) return policy;
     const dock = D.action(s, verb, api);
@@ -8314,6 +9829,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
   }
   const api = {
     crew: C,
+    shiftPlan: P,
     husbandry: H,
     dock: D,
     costing: K,
@@ -15820,42 +17336,105 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     if (hat) rect(x - 3, y - 11, 7, 1, "#b58f53");
   }
   function tractor(x, y, dir, t, autonomous = false, parked = false) {
-    const r = (dx, dy, w, h, c) =>
-      rect(x + (dir > 0 ? dx : -dx - w), y + dy, w, h, c);
-    ellipse(x + 1, y + 1, 10, 2, "#9b9560");
-    r(-8, -5, 17, 4, "#4c6655");
-    r(-7, -6, 8, 3, "#799453");
-    r(0, -7, 7, 4, "#83a663");
-    r(1, -7, 5, 1, "#b0bd7b");
-    r(4, -9, 1, 3, "#627567");
-    r(6, -6, 2, 2, "#e6d394");
+    const g = localSprite(x, y, dir),
+      paint = autonomous ? "#507d73" : "#567a50";
+    const highlight = autonomous ? "#91bca9" : "#a4b878";
+    // Oblique chassis, tire sidewalls and their contact shadow keep the machine on the lane.
+    ellipse(x + 2, y + 2, 11, 2, "rgba(52,65,47,.22)");
+    g.oval(-4, -4, 4, 4, "#3c4c41");
+    g.oval(7, -3, 2, 3, "#3b4e44");
+    g.shape(
+      [
+        [-10, -6],
+        [-7, -9],
+        [7, -8],
+        [10, -5],
+        [8, -2],
+        [-9, -3],
+      ],
+      "#475d4c",
+    );
+    g.stroke(-7, -5, 7, -4, "#72816a", 2);
+    g.shape(
+      [
+        [0, -5],
+        [0, -10],
+        [6, -10],
+        [9, -8],
+        [9, -5],
+      ],
+      paint,
+    );
+    g.shape(
+      [
+        [0, -10],
+        [2, -11],
+        [7, -11],
+        [9, -9],
+        [4, -8],
+      ],
+      highlight,
+    );
+    g.box(7, -8, 3, 3, "#485e50");
+    g.box(7, -8, 2, 1, "#eddb9b");
+    g.box(7, -6, 2, 1, "#97a58e");
     if (autonomous) {
-      r(-6, -13, 6, 7, "#68877e");
-      r(-5, -12, 4, 3, "#b8d0bc");
-      r(-7, -14, 8, 2, "#71935c");
-      r(
-        -3,
-        -16,
-        2,
-        2,
-        !parked && Math.sin(t * 4) > 0.45 ? "#f4cb70" : "#ab925b",
+      g.shape(
+        [
+          [-8, -7],
+          [-7, -14],
+          [-4, -16],
+          [0, -14],
+          [1, -7],
+        ],
+        "#49665e",
       );
-    } else if (parked) {
-      r(-5, -8, 4, 2, "#4c6657");
-      r(-1, -9, 1, 3, "#5b7161");
+      g.shape(
+        [
+          [-6, -13],
+          [-3, -14],
+          [-1, -12],
+          [-1, -9],
+          [-6, -10],
+        ],
+        "#94b4a7",
+      );
+      g.stroke(-5, -12, -3, -13, "#c4d5bc");
+      g.box(-6, -9, 5, 2, "#718d78");
+      g.box(-7, -15, 8, 2, "#5c806c");
+      g.box(-5, -16, 6, 1, "#a8bc98");
+      g.box(-4, -18, 4, 2, "#476865");
+      g.box(-3, -18, 2, 1, "#b3d2c2");
+      g.box(-5, -14, 1, 1, parked ? "#778c72" : "#dec17a");
     } else {
-      r(-5, -10, 4, 5, "#718675");
-      r(-4, -12, 3, 3, "#d5b18c");
-      r(-5, -13, 4, 1, "#dbc078");
+      g.box(-6, -8, 4, 2, "#544f3b");
+      g.stroke(-1, -7, 0, -10, "#5d6b58");
+      g.stroke(-1, -10, 1, -10, "#7b8068");
+      if (!parked) {
+        g.box(-5, -11, 4, 4, "#975e41");
+        g.stroke(-3, -10, 0, -9, "#d9b187");
+        g.box(-5, -14, 4, 3, "#d8aa7c");
+        g.box(-6, -15, 4, 1, "#cfab69");
+        g.box(-6, -14, 6, 1, "#edcc80");
+      }
+      g.stroke(-8, -6, -8, -14, "#657862");
+      g.box(-9, -15, 4, 1, "#9ca88a");
+      g.box(3, -13, 1, 4, "#596655");
+      g.box(3, -13, 2, 1, "#b0af8b");
     }
-    for (const [dx, rad] of [
-      [-5, 3],
-      [5, 2],
+    for (const [u, r] of [
+      [-6, 4],
+      [6, 3],
     ]) {
-      ellipse(x + dx * dir, y - 1, rad, rad, "#46564c");
-      ellipse(x + dx * dir, y - 1, rad - 1, rad - 1, "#b59c5c");
-      rect(x + dx * dir, y - 1, 1, 1, "#d1bc76");
+      g.oval(u, -1, r, r, "#36493f");
+      g.oval(u - 1, -2, r - 1, r - 1, "#526452");
+      g.oval(u, -1, r - 2, r - 2, autonomous ? "#99ad91" : "#c3a567");
+      g.box(u, -1, 1, 1, "#e6cd92");
+      g.box(u - 2, -1 - r, 2, 1, "#74806a");
+      g.box(u + r - 1, 0, 1, 1, "#68745e");
     }
+    g.stroke(-10, -5, -7, -7, highlight);
+    g.box(-7, -7, 5, 2, paint);
   }
   function pathPoint(path, pct) {
     const lens = path
@@ -15958,66 +17537,466 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       rect(x + dir * dx - 1, y - 2, 2, 2, tier === 2 ? "#b79a66" : "#9bad97");
     }
   }
-  function crewMember(worker, level, t, capacity) {
-    const { x, y, state, task } = worker;
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-    const dir = worker.dir < 0 ? -1 : 1,
-      moving = ["walk", "haul", "return"].includes(state);
-    const progress = Math.max(0, Math.min(1, Number(worker.progress) || 0));
-    const operator = worker.id === 0 && level >= 2;
-    const machine = operator && state !== "idle";
-    if (machine) tractor(x, y, dir, t, level >= 3);
-    else {
-      if (operator) tractor(x - dir * 11, y - 2, dir, t, level >= 3, true);
-      const motion = moving ? t * 1.35 : 0;
-      farmer(x, y, dir, motion, worker.role !== "carrier");
-      const shirt =
-        {
-          grower: "#739261",
-          reaper: "#ad774d",
-          carrier: "#698f92",
-          hand: "#b96e49",
-        }[worker.role] || "#b96e49";
-      rect(x - 2, y - 8, 5, 2, shirt);
-      if (state === "work") {
-        const swing = Math.round(Math.sin(progress * Math.PI * 4) * 2);
-        if (task === "sow" || task === "fertilize") {
-          rect(x - 2 * dir, y - 5, 3, 3, "#a58659");
-          line(x + dir, y - 6, x + 4 * dir, y - 6 + swing, "#bd986e");
-          for (let d = 0; d < 3; d++)
-            rect(
-              x + (3 + d) * dir,
-              y - 4 + ((d + swing + 2) % 3),
-              1,
-              1,
-              task === "sow" ? "#e4c177" : "#805f43",
-            );
-        } else if (task === "water") {
-          rect(x + dir * 3 - 1, y - 5, 4, 3, "#86a6a0");
-          line(x + dir * 4, y - 3, x + dir * 7, y - 4, "#9dbbb0");
-          rect(x + dir * 7, y - 3 + swing, 1, 2, "#8fc0bf");
-          rect(x + dir * 8, y + 1, 2, 1, "#9bc7c3");
-        } else if (task === "harvest") {
-          line(x + dir * 2, y - 6, x + dir * 6, y - 3 + swing, "#926f48");
-          line(
-            x + dir * 6,
-            y - 3 + swing,
-            x + dir * 7,
-            y - 6 + swing,
-            "#b6b9a3",
-          );
-          rect(x + dir * 6, y - 7 + swing, 2, 1, "#ddd8b8");
+  const motionPreference = window.matchMedia?.(
+    "(prefers-reduced-motion: reduce)",
+  );
+  const tau = Math.PI * 2;
+  const crewClothes = {
+    hand: ["#a45038", "#d88352", "#dfb66a"],
+    grower: ["#4f684e", "#82a06b", "#d8ba73"],
+    reaper: ["#8a563d", "#bd8051", "#b99865"],
+    carrier: ["#476b78", "#77a3a1", "#738995"],
+  };
+  const cropBundle = {
+    wheat: ["#ad8746", "#f2cf76"],
+    corn: ["#65804e", "#e8ba50"],
+    clover: ["#618052", "#b892a3"],
+    oats: ["#a48c62", "#eadbad"],
+    barley: ["#a6804e", "#e0b76a"],
+    peas: ["#527b4c", "#9fbe6a"],
+    potatoes: ["#91684b", "#dfb38b"],
+    sunflower: ["#716344", "#e4b54f"],
+  };
+  const clamp01 = (n) => Math.max(0, Math.min(1, n));
+  const motionStep = (p, start, end) => clamp01((p - start) / (end - start));
+  // A work order lasts one real tile service. Its poses go from anticipation through
+  // contact to follow-through, with the hands and implement sharing one coordinate frame.
+  const poses = {
+    sow: [
+      [0, 0, 1, -7],
+      [0.23, 0.95, 0, -5],
+      [0.47, 0.25, 3, -10],
+      [0.68, 0.26, 8, -9],
+      [1, 0.05, 2, -6],
+    ],
+    water: [
+      [0, 0.02, 3, -6],
+      [0.22, 0.25, 4, -8],
+      [0.42, 0.57, 6, -7],
+      [0.79, 0.58, 6, -7],
+      [1, 0.04, 3, -6],
+    ],
+    fertilize: [
+      [0, 0.04, 3, -6],
+      [0.23, 1, 3, -3],
+      [0.45, 0.72, 4, -5],
+      [0.68, 0.25, 7, -9],
+      [1, 0.09, 2, -6],
+    ],
+    harvest: [
+      [0, 0.1, 3, -6],
+      [0.2, 0.65, 7, -5],
+      [0.43, 1, 5, -3],
+      [0.6, 0.96, 1, -2],
+      [0.78, 0.88, 5, -3],
+      [1, 0.1, 0, -7],
+    ],
+    unload: [
+      [0, 0.03, 1, -7],
+      [0.22, 0.65, 3, -5],
+      [0.45, 0.18, 5, -10],
+      [0.7, 0.4, 8, -8],
+      [1, 0.1, 3, -6],
+    ],
+  };
+  function workPose(task, p) {
+    const keys = poses[task];
+    if (!keys) return [0, 2, -7];
+    const i = keys.findIndex((key, j) => j > 0 && p <= key[0]);
+    const a = keys[i < 0 ? keys.length - 2 : i - 1],
+      b = keys[i < 0 ? keys.length - 1 : i];
+    const f = motionStep(p, a[0], b[0]);
+    return [1, 2, 3].map((k) => a[k] + (b[k] - a[k]) * f);
+  }
+  // World pixels are mirrored at the feet so opposite headings keep tools in hand.
+  function localSprite(x, y, dir) {
+    const pt = (u, v) => [x + dir * u, y + v];
+    return {
+      pt,
+      box: (u, v, w, h, c) =>
+        rect(x + (dir > 0 ? u : -u - w + 1), y + v, w, h, c),
+      stroke: (a, b, c, d, col, width = 1) =>
+        line(...pt(a, b), ...pt(c, d), col, width),
+      shape: (points, col) =>
+        poly(
+          points.map((v) => pt(...v)),
+          col,
+        ),
+      oval: (u, v, w, h, c) => ellipse(...pt(u, v), w, h, c),
+    };
+  }
+  function castMaterial(g, progress, compost, reduced) {
+    const release = motionStep(progress, 0.46, 0.91);
+    if (release === 0 || release === 1) return;
+    const count = compost ? 7 : 5;
+    for (let i = 0; i < count; i++) {
+      const f = clamp01((release - i * 0.038) / (1 - i * 0.038));
+      if (!f) continue;
+      const u = 5 + (4 + (i % 3) * 2) * f,
+        v = -8 + (8 + (i % 2)) * f - 3.6 * Math.sin(Math.PI * f);
+      g.box(
+        u,
+        v,
+        compost && i % 2 === 0 ? 2 : 1,
+        1,
+        compost
+          ? i % 2
+            ? "#a0754e"
+            : "#6c543e"
+          : i % 2
+            ? "#f3da8e"
+            : "#b3874b",
+      );
+      if (reduced && i === 2) break;
+    }
+  }
+  function cropInHand(g, u, v, item) {
+    const [base, tip] = cropBundle[item] || cropBundle.wheat;
+    for (let i = 0; i < 3; i++) {
+      g.stroke(u, v, u + i * 2 - 1, v - 3 - (i % 2), base);
+      g.box(u + i * 2 - 2, v - 5 - (i % 2), 2, 2, tip);
+    }
+    g.box(u - 1, v - 1, 3, 1, "#aa8451");
+  }
+  function filledBasket(g, u, v, fill, item, tilted = false) {
+    const [base, tip] = cropBundle[item] || cropBundle.wheat;
+    const rise = tilted ? 2 : 0;
+    g.shape(
+      [
+        [u - 4, v - 3],
+        [u + 3, v - 3 - rise],
+        [u + 3, v + 1 - rise],
+        [u - 2, v + 2],
+      ],
+      "#725437",
+    );
+    g.shape(
+      [
+        [u - 3, v - 2],
+        [u + 2, v - 2 - rise],
+        [u + 2, v - rise],
+        [u - 2, v + 1],
+      ],
+      "#aa7b4d",
+    );
+    g.stroke(u - 3, v - 3, u + 3, v - 3 - rise, "#dfb677");
+    for (let i = 0; i < 3; i++)
+      g.box(u - 2 + i * 2, v - 1 - (tilted && i > 0 ? 1 : 0), 1, 2, "#c59b62");
+    const amount = Math.ceil(8 * clamp01(fill));
+    const pile = [
+      [-2, -4],
+      [0, -4],
+      [2, -4],
+      [-1, -5],
+      [1, -5],
+      [-2, -6],
+      [1, -6],
+      [0, -7],
+    ];
+    for (let i = 0; i < amount; i++) {
+      const [dx, dy] = pile[i];
+      g.box(
+        u + dx,
+        v + dy - (tilted && dx > 0 ? 1 : 0),
+        2,
+        i % 3 === 0 ? 2 : 1,
+        i % 3 === 0 ? base : tip,
+      );
+    }
+    g.stroke(u - 3, v - 4, u - 2, v - 7, "#765d41");
+    g.stroke(u - 2, v - 7, u + 1, v - 8 - rise, "#c99d65");
+    g.stroke(u + 1, v - 8 - rise, u + 3, v - 4 - rise, "#95744b");
+  }
+  function handTool(g, task, p, hand, item, reduced) {
+    const [u, v] = hand;
+    if (task === "water") {
+      const tilt = Math.sin(Math.PI * motionStep(p, 0.15, 0.91));
+      g.oval(u + 2, v + 1, 2, 2, "#516e6a");
+      g.box(u, v, 5, 3, "#83aaa4");
+      g.box(u + 1, v, 3, 1, "#b7cfc1");
+      g.stroke(u - 1, v, u, v - 2, "#546f69");
+      g.stroke(u, v - 2, u + 2, v - 2, "#7b9c94");
+      const spout = [u + 7, v - 2 + 3 * tilt];
+      g.stroke(u + 4, v + 1, ...spout, "#7fa69b", 2);
+      g.box(spout[0], spout[1], 2, 1, "#d2dbc2");
+      if (p > 0.22 && p < 0.86) {
+        for (let i = 0; i < 5; i++) {
+          const f = ((reduced ? 0.4 : p * 3) + i * 0.21) % 1;
+          const x = spout[0] + 2 + 2 * f,
+            y = spout[1] + 2 + f * f * 6;
+          g.box(x, y, 1, 1 + (i % 2), i % 2 ? "#8bbdbf" : "#d0e2d3");
         }
+        g.stroke(u + 8, 0, u + 11, 0, "#9dbeb2");
+      }
+    } else if (task === "fertilize") {
+      const lift = Math.sin(p * Math.PI * 2);
+      g.stroke(u - 2, v - 1, u + 3, v + 2 + 2 * lift, "#846347", 2);
+      g.shape(
+        [
+          [u + 2, v + 2 + 2 * lift],
+          [u + 5, v + 1 + 2 * lift],
+          [u + 6, v + 4 + 2 * lift],
+          [u + 4, v + 5 + 2 * lift],
+        ],
+        "#8f9d89",
+      );
+      castMaterial(g, p, true, reduced);
+    } else if (task === "sow") {
+      g.box(-3, -6, 3, 4, "#9c7048");
+      g.box(-3, -6, 3, 1, "#d9b173");
+      castMaterial(g, p, false, reduced);
+    } else if (task === "harvest") {
+      const swing = Math.sin(motionStep(p, 0.08, 0.68) * Math.PI);
+      const blade = u + 3,
+        edge = v + 1 - swing;
+      g.stroke(u, v, blade, edge, "#8e6846", 2);
+      g.stroke(blade, edge, blade + 3, edge - 1, "#c8cbbc");
+      g.stroke(blade + 3, edge - 1, blade + 4, edge - 4, "#a6b6a4");
+      g.box(blade + 3, edge - 5, 2, 1, "#e6e4cc");
+      if (p > 0.64) cropInHand(g, u - 2, v + 1, item);
+    }
+  }
+  function farmhand(
+    w,
+    g,
+    heading,
+    phase,
+    progress,
+    task,
+    capacity,
+    job,
+    reduced,
+    item,
+  ) {
+    const moving = ["walk", "return", "haul"].includes(w.state),
+      working = !!task;
+    const cargo = w.cargo || 0,
+      stride = moving && !reduced ? Math.sin(phase) : 0;
+    const p = working && reduced ? 0.59 : progress;
+    const [bend, hx, hy] = workPose(task, p),
+      bob = moving && !reduced ? Math.abs(Math.cos(phase)) * 0.85 : 0;
+    const hip = [bend * 0.8, -5 + bend],
+      shoulder = [bend * 3, -11 + bend * 4.5 + bob];
+    const [dark, shirt, hat] = crewClothes[w.role] || crewClothes.hand;
+    const away = moving && heading[1] < -0.52;
+    const shadow = "rgba(51,61,44,.24)";
+    ellipse(w.x + 2, w.y + 1, 5, 1.6, shadow);
+    poly(
+      [
+        [w.x - 1, w.y],
+        [w.x + 3, w.y + 1],
+        [w.x + 6, w.y + 3],
+        [w.x + 3, w.y + 3],
+      ],
+      "rgba(59,62,43,.18)",
+    );
+    const step = (back) => {
+      const dir = back ? -1 : 1,
+        foot = dir * stride,
+        spread = (0.65 + Math.abs(heading[0]) * 0.35) * 2.6;
+      const u = dir * 1.25 + foot * spread,
+        v = foot * heading[1] * 1.45 - Math.max(0, -foot) * 0.8;
+      const knee = [(hip[0] + u) / 2 + Math.max(0, -foot) * 1.5, -2.9 + bend];
+      g.stroke(hip[0] + dir, hip[1], ...knee, back ? "#40564e" : "#536d60", 2);
+      g.stroke(...knee, u, v - 1, back ? "#40564e" : "#627967", 2);
+      g.box(u, v, 3, 1, back ? "#4e4c3d" : "#66553e");
+    };
+    step(true);
+    step(false);
+    const elbow = [
+      shoulder[0] + 2 + (working ? hx * 0.17 : stride),
+      shoulder[1] + 3,
+    ];
+    const palm = working
+      ? [hx, hy]
+      : cargo
+        ? [2, -7 + bob]
+        : [1 - stride * 2.8, -6 + bob];
+    // Distant sleeve is partly hidden by the torso, giving the turn a clear silhouette.
+    g.stroke(
+      shoulder[0] - 2,
+      shoulder[1] + 1,
+      -2 + stride * 2,
+      -7 + bob,
+      dark,
+      2,
+    );
+    g.box(-2 + stride * 2, -6 + bob, 2, 2, "#c89a73");
+    g.shape(
+      [
+        [hip[0] - 2, hip[1] + 1],
+        [hip[0] + 2, hip[1] + 1],
+        [shoulder[0] + 3, shoulder[1]],
+        [shoulder[0] - 2, shoulder[1]],
+      ],
+      dark,
+    );
+    g.stroke(shoulder[0] - 1, shoulder[1], hip[0] - 1, hip[1] - 1, shirt, 2);
+    g.box(hip[0] - 1, hip[1] - 2, 3, 3, "#627b6b");
+    g.box(hip[0] + 1, hip[1] - 2, 1, 1, "#ccaf77");
+    const head = [shoulder[0] + 0.7, shoulder[1] - 3];
+    g.box(head[0] - 2, head[1] - 1, 4, 4, "#805b43");
+    g.box(head[0], head[1] - 1, 3, 3, away ? "#947457" : "#dfad80");
+    if (!away) {
+      g.box(head[0] + 2, head[1], 2, 1, "#eed0a0");
+      g.box(head[0] + 2, head[1] - 1, 1, 1, "#665442");
+    }
+    g.box(head[0] - 2, head[1] - 3, 4, 2, hat);
+    g.box(head[0] - 2, head[1] - 2, 5, 1, "#a58155");
+    g.box(head[0] - 3, head[1] - 1, w.role === "carrier" ? 6 : 8, 1, hat);
+    g.box(head[0] - 1, head[1] - 3, 2, 1, "#ead0a0");
+    if (task === "harvest" && !cargo) filledBasket(g, -4, 0, 0, item);
+    if (cargo && task !== "unload")
+      filledBasket(g, -3, -4 + bob, cargo / capacity, w.item);
+    if (task === "unload") {
+      const transfer = motionStep(p, 0.46, 0.88);
+      const fill =
+        Math.max(0, cargo - (job?.units || cargo) * transfer) / capacity;
+      filledBasket(g, hx + 1, hy + 5, fill, w.item, p > 0.53 && p < 0.9);
+      if (transfer > 0 && transfer < 1)
+        cropInHand(g, hx + 3 + transfer * 3, hy + 2 + transfer * 3, w.item);
+    } else if (working) handTool(g, task, p, palm, item, reduced);
+    g.stroke(...shoulder, ...elbow, shirt, 2);
+    g.stroke(...elbow, ...palm, "#c99d73", 2);
+    g.box(...palm, 2, 2, "#edc39a");
+  }
+  function tractorImplement(g, task, p, t, autonomous, reduced, item) {
+    const reach = autonomous ? 14 : 12;
+    if (task === "harvest") {
+      const offset = reduced ? 0 : Math.round(Math.sin(p * tau * 2));
+      g.stroke(6, -3, reach, -4, "#657665", 2);
+      g.stroke(reach - 1, -5, reach + 3, -3, "#b69052", 2);
+      for (let i = 0; i < 4; i++)
+        g.stroke(
+          reach - 3 + i * 2,
+          -4,
+          reach - 3 + i * 2 + offset,
+          -1,
+          "#d7c78a",
+        );
+      if (p > 0.48 && p < 0.85) cropInHand(g, reach - 3, -5, item);
+    } else if (task === "water") {
+      g.stroke(-6, -5, -reach - 1, -5, "#738f84", 2);
+      g.box(-reach - 1, -5, 3, 2, "#a8c0ac");
+      for (let i = 0; i < 4; i++)
+        g.box(
+          -reach + i * 2,
+          -2 + (reduced ? i % 2 : (p * 8 + i) % 3),
+          1,
+          1,
+          "#abd3cf",
+        );
+    } else if (task === "sow" || task === "fertilize") {
+      g.stroke(-6, -4, -reach, -3, "#657462", 2);
+      g.shape(
+        [
+          [-reach - 1, -7],
+          [-7, -7],
+          [-8, -4],
+          [-reach, -4],
+        ],
+        task === "sow" ? "#c7a86e" : "#9a7e57",
+      );
+      for (let i = 0; i < 3; i++) {
+        g.stroke(-reach + i * 2, -4, -reach - 1 + i * 2, -1, "#728374");
+        if (p > 0.2 && p < 0.9)
+          g.box(
+            -reach - 1 + i * 2,
+            (reduced ? 0.6 : (p * 4 + i * 0.3) % 1) * 3 - 2,
+            1,
+            1,
+            task === "sow" ? "#ebc77d" : "#805e42",
+          );
       }
     }
-    const cargo = Math.max(0, Number(worker.cargo) || 0);
-    if (cargo) {
-      const packX = machine ? x - dir * 9 : x - dir * 4,
-        packY = machine ? y - 2 : y - 4;
-      block(packX, packY, 3, 3, 3, "#d7ba82", "#b58e60", "#967953");
-      if (cargo >= 4) rect(packX - 2, packY - 5, 4, 2, "#d1ae71");
+    if (autonomous && task) {
+      g.box(-4, -17, 4, 1, "#486a6c");
+      g.box(-3, -18, 2, 1, "#bbd9c9");
+      g.box(7, -5, 2, 1, "#c2e7d4");
+      if (!reduced)
+        g.box(-4, -16, 1, 1, Math.sin(t * 3) > 0.3 ? "#f0cc74" : "#b6a569");
     }
-    const height = machine ? 21 : 17;
+  }
+  function crewMember(worker, level, t, capacity, job, reduced, item) {
+    const { x, y, state } = worker;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    const next = worker.path?.[0],
+      dx = next ? next[0] - x : worker.dir,
+      dy = next ? next[1] - y : 0;
+    const length = Math.hypot(dx, dy) || 1,
+      heading = [dx / length, dy / length];
+    const dir =
+      Math.abs(heading[0]) > 0.1
+        ? Math.sign(heading[0])
+        : worker.dir < 0
+          ? -1
+          : 1;
+    const progress = clamp01(worker.progress || 0),
+      moving = ["walk", "haul", "return"].includes(state);
+    const phase =
+      ((worker.duration || 0) - (worker.distance || 0)) * 0.48 +
+      worker.id * 1.1;
+    const task =
+      state === "work" ? worker.task : state === "unload" ? "unload" : "";
+    const operator = worker.id === 0 && level >= 2,
+      machine = operator && state !== "idle";
+    const g = localSprite(x, y, dir),
+      cargo = worker.cargo || 0;
+    if (machine) {
+      const mechanicalTime = reduced ? 0 : t;
+      tractor(x, y, dir, mechanicalTime, level >= 3);
+      if (moving && !reduced) {
+        for (const [u, rad] of [
+          [-5, 2],
+          [5, 1],
+        ]) {
+          const a = phase / rad;
+          g.box(u + Math.cos(a) * rad, -1 + Math.sin(a) * rad, 1, 1, "#dfc689");
+        }
+      }
+      tractorImplement(
+        g,
+        task,
+        reduced ? 0.55 : progress,
+        mechanicalTime,
+        level >= 3,
+        reduced,
+        item,
+      );
+      if (cargo) {
+        g.stroke(-6, -2, -10, -2, "#64745c");
+        g.oval(-11, 0, 2, 2, "#4c5a4c");
+        const left =
+          state === "unload"
+            ? Math.max(0, cargo - (job?.units || cargo) * progress)
+            : cargo;
+        filledBasket(
+          g,
+          -10,
+          -2,
+          left / capacity,
+          worker.item,
+          state === "unload" && progress > 0.4,
+        );
+        if (state === "unload" && progress > 0.25 && progress < 0.9)
+          cropInHand(g, -10 + progress * 4, -5 - progress * 2, worker.item);
+      }
+    } else {
+      if (operator) tractor(x - dir * 12, y - 2, dir, 0, level >= 3, true);
+      farmhand(
+        worker,
+        g,
+        heading,
+        phase,
+        progress,
+        task,
+        capacity,
+        job,
+        reduced,
+        item,
+      );
+    }
+    const height = machine ? 22 : 21;
     if (state !== "idle") {
       const status =
         state === "blocked"
@@ -16088,6 +18067,25 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
             : "#8dc6ac";
       rect(x + 6, y - 6, 3, 4, "#657568");
       rect(x + 7, y - 5, 1, 2, colour);
+      if (job?.state === "service") {
+        // Soft light below the active bay's lamp; stationary while simulation is paused.
+        ellipse(
+          x + 5,
+          y - 1,
+          4,
+          1.5,
+          job.mode === "load"
+            ? "rgba(234,187,99,.22)"
+            : "rgba(151,202,167,.26)",
+        );
+        line(
+          x + 3,
+          y,
+          x + 6,
+          y - 1,
+          job.mode === "load" ? "#cfb27c" : "#acc6a0",
+        );
+      }
     }
   }
   function dockTransfer(job, item, hasCargo) {
@@ -16157,7 +18155,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         x,
         y,
         r: worker.id === 0 && level >= 2 ? 11 : 5,
-        h: worker.id === 0 && level >= 2 ? 22 : 17,
+        h: worker.id === 0 && level >= 2 ? 25 : 24,
         selected: sameId(opt.focusWorker, worker.id),
         label:
           (window.FarmCrew?.people?.[worker.id] ||
@@ -16165,8 +18163,19 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
           " · " +
           status,
         paint: () => {
-          crewMember(state, level, t, capacity);
-          if (job) dockTransfer(job, worker.item, worker.cargo > 0);
+          const claim = worker.claim;
+          const item = claim
+            ? crew.plots[claim[0]]?.tiles[claim[1]]?.crop
+            : worker.item;
+          crewMember(
+            state,
+            level,
+            t,
+            capacity,
+            job,
+            !!motionPreference?.matches,
+            item,
+          );
         },
       });
     }
@@ -16338,7 +18347,8 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         for (let i = 3; i < length; i += 7) {
           const x = a[0] + ((b[0] - a[0]) * i) / length,
             y = a[1] + ((b[1] - a[1]) * i) / length;
-          rect(x, y, 2, 1, edge.type === "upgrade" ? "#6c9565" : "#718e76");
+          rect(x, y + 1, 3, 1, "rgba(73,86,65,.26)");
+          rect(x, y, 2, 1, edge.type === "upgrade" ? "#b5c991" : "#9eb49b");
         }
       }
     }
@@ -19597,6 +21607,1646 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
   root.AgricultureUI = { create };
 })(typeof window !== "undefined" ? window : globalThis);
 
+/* Farm control station. Commands use the same simulation entry points as the desks. */
+(function (root) {
+  "use strict";
+  const tabs = [
+    ["orders", "Orders", "contract"],
+    ["plan", "Plan", "route"],
+    ["supply", "Supply", "box"],
+    ["company", "Company", "ledger"],
+  ];
+  const jobs = {
+    sow: "Sow",
+    water: "Water",
+    fertilize: "Fertilize",
+    harvest: "Harvest",
+  };
+  const policies = [
+    ["manual", "Manual"],
+    ["available", "Any available goods"],
+    ["minimum", "Minimum lot"],
+    ["full-cart", "Full cart"],
+    ["full-order", "Complete order"],
+  ];
+  function create(ctx) {
+    const S = root.FarmSim,
+      C = S.crew;
+    const {
+      state,
+      put,
+      btn,
+      select,
+      gauge,
+      fmt,
+      icon,
+      esc,
+      inspect,
+      focus,
+      open,
+      pageTo,
+    } = ctx;
+    let current = "orders",
+      planPlot = null,
+      draftTask = "sow",
+      draftCrop = "",
+      draftRoutineCrop = "",
+      supplyAll = false,
+      selectedRole = "hand";
+    const item = (k) => S.items[k].name;
+    const name = (k) => S.facilities[k].name;
+    const unit = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+    const small = (t) => `<small>${esc(t)}</small>`;
+    const clock = (t) =>
+      Math.floor(Math.max(0, t) / 60) +
+      "m " +
+      Math.floor(Math.max(0, t) % 60) +
+      "s";
+    const act = (
+      verb,
+      text,
+      k = "",
+      v = "",
+      disabled = false,
+      primary = false,
+    ) =>
+      btn(
+        verb,
+        esc(text),
+        k,
+        v,
+        primary
+          ? "primary compact control-action"
+          : "secondary compact control-action",
+        disabled,
+      );
+    const link = (kind, ref, label) =>
+      `<button type="button" class="secondary compact control-action" data-control="${kind}" data-ref="${esc(ref)}">${esc(label)}</button>`;
+    const jump = (page, label) => link("page", page, label);
+    const entity = (kind, id, label) => link("inspect-" + kind, id, label);
+    const row = (title, detail, actions = "") =>
+      `<li class="control-row"><div><strong>${esc(title)}</strong>${detail ? small(detail) : ""}</div>${actions ? `<div class="control-actions">${actions}</div>` : ""}</li>`;
+    const rows = (html) => `<ul class="control-rows">${html}</ul>`;
+    const heading = (title, aside = "") =>
+      `<div class="control-heading"><h3>${esc(title)}</h3>${aside ? small(aside) : ""}</div>`;
+    const section = (title, content, aside = "") =>
+      `<section class="control-block">${heading(title, aside)}${content}</section>`;
+    const note = (t) => `<p class="control-note">${esc(t)}</p>`;
+    const buttons = (html) => `<div class="control-actions">${html}</div>`;
+    const status = (t, v) =>
+      `<div class="control-status"><b>${esc(t)}</b><span>${esc(v)}</span></div>`;
+    const choice = (key, label, opts, current) =>
+      `<label class="select-line control-select"><span>${esc(label)}</span><select aria-label="${esc(label)}" data-control-select="${key}">${opts.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(current) ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+    const plots = (s) => (S.shiftPlan || root.FarmShiftPlan).view(s, S);
+    const cropList = () =>
+      Object.entries(S.crops).map(([key]) => [key, item(key)]);
+    const fullPlan = (p) =>
+      p.jobs.filter((j) => j.origin !== "routine").length >= p.capacity;
+    function choosePlot(key) {
+      planPlot = Number(key);
+      draftCrop = "";
+      draftRoutineCrop = "";
+    }
+    function showTab(key) {
+      if (tabs.some(([id]) => id === key)) current = key;
+    }
+    function reset() {
+      current = "orders";
+      planPlot = null;
+      draftTask = "sow";
+      draftCrop = "";
+      draftRoutineCrop = "";
+      supplyAll = false;
+      selectedRole = "hand";
+    }
+    function planLink(index, label = "Open field plan") {
+      return link("plot-plan", index, label);
+    }
+    function liveWorker(s, w) {
+      const role = C.roles[w.role][0];
+      if (w.state === "work" || w.state === "walk") {
+        const where = w.claim
+          ? C.names[w.claim[0]] + " · tile " + (w.claim[1] + 1)
+          : "Field";
+        return (
+          (w.state === "work" ? C.tasks[w.task] || "Working" : "Walking") +
+          " · " +
+          where
+        );
+      }
+      const cargo = w.cargo ? w.cargo + " " + item(w.item).toLowerCase() : "";
+      return (
+        {
+          idle: cargo || role + " available",
+          return: "Returning to barn",
+          haul: "Carrying " + cargo,
+          dockWait: "Waiting for a bay",
+          blocked: "Barn storage full",
+          unload: "Unloading " + cargo,
+        }[w.state] || role
+      );
+    }
+    function routineStart(s, p, crop) {
+      const r = p.routine;
+      if (!r)
+        return act(
+          "planRoutine",
+          "Start field routine",
+          p.index,
+          crop,
+          false,
+          true,
+        );
+      if (!r.enabled)
+        return act(
+          "planRoutineState",
+          "Resume field routine",
+          p.index,
+          "resume",
+          false,
+          true,
+        );
+      return planLink(p.index, "Edit field routine");
+    }
+    function cropConstraint(s, plan, key) {
+      const lots = s.crew.plots;
+      const ripe = lots.findIndex((l) =>
+        l.tiles.some((t) => t.crop === key && t.phase === "ready"),
+      );
+      const growing = lots.findIndex(
+        (l) =>
+          l.tiles.some((t) => t.crop === key && t.phase === "growing") ||
+          (l.order?.task === "sow" && l.order.crop === key),
+      );
+      const bare = lots.findIndex((l) =>
+        l.tiles.every((t) => t.phase === "empty"),
+      );
+      const p = ripe >= 0 ? ripe : growing >= 0 ? growing : bare;
+      if (p < 0)
+        return [
+          "Find space for " + item(key).toLowerCase(),
+          "The available acres are planted with other crops.",
+          jump("roads", "Inspect land"),
+        ];
+      const plot = plan.plots[p],
+        lot = lots[p],
+        place = C.names[p],
+        lower = item(key).toLowerCase();
+      const choice = ripe >= 0 || growing >= 0 ? "harvest" : "sow";
+      const task = plot.jobs.find(
+        (j) => j.task === choice && (choice !== "sow" || j.crop === key),
+      );
+      const covered =
+        !!task ||
+        (plot.routine?.enabled && plot.routine.crop === key) ||
+        (lot.order?.task === choice &&
+          (choice !== "sow" || lot.order.crop === key));
+      const action = covered
+        ? planLink(p, "View field plan")
+        : act(
+            "planAdd",
+            choice === "sow" ? "Queue " + lower + " sowing" : "Queue harvest",
+            p,
+            choice === "sow" ? "sow:" + key : "harvest",
+            fullPlan(plot),
+          );
+      const where = entity("plot", p, "Inspect acre");
+      if (ripe >= 0)
+        return [
+          "Harvest " + lower,
+          place +
+            " has " +
+            unit(
+              lot.tiles.filter((t) => t.crop === key && t.phase === "ready")
+                .length,
+              "ripe tile",
+            ) +
+            ".",
+          action + where,
+        ];
+      if (growing >= 0)
+        return [
+          item(key) + " is growing",
+          place + " · harvest starts when eligible tiles ripen.",
+          action + where,
+        ];
+      return [
+        "Sow " + lower + " on " + place,
+        unit(lot.tiles.filter((t) => t.phase === "empty").length, "bare tile") +
+          " available for the next sowing.",
+        action + where,
+      ];
+    }
+    function producerConstraint(s, plan, key) {
+      if (S.crops[key]) return cropConstraint(s, plan, key);
+      const pens = ["dairy", "coop"].map((y) => S.husbandry.view(s, y));
+      for (const pen of pens) {
+        const species = pen.species.find((a) => a.item === key);
+        if (!species) continue;
+        const yard = pen.yard,
+          visit = entity("facility", yard, "Inspect yard");
+        if (!pen.built)
+          return [
+            "Open " + name(yard).toLowerCase(),
+            "This yard supplies " + item(key).toLowerCase() + ".",
+            act(
+              "build",
+              "Build · " + fmt(C.buildCosts[yard]),
+              yard,
+              "",
+              s.cash < C.buildCosts[yard],
+            ) + visit,
+          ];
+        if (!species.count)
+          return [
+            "Stock " + species.name.toLowerCase(),
+            unit(pen.capacity - pen.occupied, "group space") +
+              " free in the yard.",
+            act(
+              "stockAnimal",
+              "Stock group · " + fmt(species.price),
+              species.key,
+              "",
+              !species.canStock,
+            ) + visit,
+          ];
+        if (species.ready)
+          return [
+            "Collect " + item(key).toLowerCase(),
+            species.ready + " ready at " + name(yard) + ".",
+            act(
+              "collect",
+              "Collect " + item(key).toLowerCase(),
+              species.key,
+              "",
+              !species.canCollect,
+            ) + visit,
+          ];
+        if (species.feed < species.feedPerCycle)
+          return [
+            "Feed " + species.name.toLowerCase(),
+            unit(species.feed, "portion") +
+              " available for a cycle requiring " +
+              species.feedPerCycle +
+              ".",
+            act("feed", species.feedLabel, species.key, "", !species.canFeed) +
+              visit,
+          ];
+        return [
+          species.name + " · " + species.status,
+          Math.round(species.progress * 100) +
+            "% of the next production cycle.",
+          visit,
+        ];
+      }
+      if (key === "flour") {
+        const visit = entity("facility", "mill", "Inspect mill");
+        if (!s.crew.built.mill)
+          return [
+            "Build a flour mill",
+            "Each batch consumes wheat from the barn.",
+            act(
+              "build",
+              "Build · " + fmt(C.buildCosts.mill),
+              "mill",
+              "",
+              s.cash < C.buildCosts.mill,
+            ) + visit,
+          ];
+        if (s.mill.active)
+          return [
+            "Milling flour",
+            Math.round(s.mill.progress * 100) + "% of this batch complete.",
+            visit,
+          ];
+        if (s.stock.wheat < 2)
+          return [
+            "Bring wheat to the mill",
+            "Two stored wheat make one flour.",
+            planLink(s.crew.selected) + visit,
+          ];
+        return [
+          "Start the flour mill",
+          s.stock.wheat + " wheat available in the barn.",
+          act("mill", "Start milling", "mill") + visit,
+        ];
+      }
+      return [
+        "Supply " + item(key).toLowerCase(),
+        "Inspect sources and committed loads in the county order.",
+        jump("orders", "Inspect order"),
+      ];
+    }
+    function constraint(s, v, plan) {
+      const t = v.totals;
+      if (!v.accepted)
+        return [
+          "County order available",
+          "Accept to open the delivery and start its bonus clock.",
+          act("accept", "Accept order", "", "", false, true),
+        ];
+      if (t.barn > 0 && v.policy === "manual")
+        return [
+          "Release goods from the barn",
+          unit(t.barn, "requested unit") + " available to ship.",
+          act("dispatch", "Dispatch available", "", "", false, true) +
+            entity("facility", "barn", "Inspect barn"),
+        ];
+      if (t.barn && (v.policy === "minimum" || v.policy === "full-cart"))
+        return [
+          "Building a shipping lot",
+          unit(t.barn, "unit") +
+            " in the barn. The current rule batches each commodity separately.",
+          act("dispatch", "Ship available now") +
+            jump("orders", "Inspect dispatch"),
+        ];
+      if (t.transit + t.delivered === t.required) {
+        const load = v.loads.find((l) => l.stage === "transit" && l.tripId);
+        if (load)
+          return [
+            "Follow " + load.id,
+            load.qty +
+              " " +
+              item(load.item).toLowerCase() +
+              " on the road to market.",
+            entity("trip", load.tripId, "Inspect cart"),
+          ];
+      }
+      const carrier = s.crew.workers.find(
+        (w) => w.cargo && v.goods.some((g) => g.item === w.item && g.carry),
+      );
+      if (carrier)
+        return [
+          carrier.state === "blocked"
+            ? "Clear space in the barn"
+            : "Receive " + item(carrier.item).toLowerCase(),
+          C.people[carrier.id] + " · " + liveWorker(s, carrier),
+          entity("worker", carrier.id, "Inspect hand") +
+            entity("facility", "barn", "Inspect barn"),
+        ];
+      if (t.carry) {
+        const trip = s.trips.find(
+          (t) =>
+            t.purpose === "pickup" &&
+            t.phase !== "collect" &&
+            v.goods.some((g) => g.item === t.item && g.carry),
+        );
+        return [
+          "Receive the incoming pickup",
+          unit(t.carry, "unit") + " headed for the hauling barn.",
+          trip
+            ? entity("trip", trip.id, "Inspect cart")
+            : entity("facility", "barn", "Inspect barn"),
+        ];
+      }
+      const good =
+        v.goods.find((g) => g.field) || v.goods.find((g) => g.missing);
+      if (good) {
+        const source = s.trips.find(
+          (t) =>
+            t.purpose === "pickup" &&
+            t.item === good.item &&
+            t.phase === "collect",
+        );
+        if (source)
+          return [
+            "Collect from " + name(source.to),
+            unit(source.qty, "unit") +
+              " assigned to cart " +
+              (source.cartId + 1) +
+              ".",
+            entity("trip", source.id, "Inspect cart"),
+          ];
+        const staged = S.producers.find((p) => s.queued[p][good.item] > 0);
+        if (staged)
+          return [
+            "Pickup at " + name(staged),
+            s.queued[staged][good.item] +
+              " " +
+              item(good.item).toLowerCase() +
+              " waiting at the source.",
+            entity("facility", staged, "Inspect source") +
+              entity("facility", "barn", "Inspect barn"),
+          ];
+        return producerConstraint(s, plan, good.item);
+      }
+      return [
+        t.reserved ? "Load reserved goods" : "Dispatch from the barn",
+        unit(t.reserved || t.barn, "unit") +
+          " awaiting the next loading or dispatch cycle.",
+        entity("facility", "barn", "Inspect dock"),
+      ];
+    }
+    function orders(s) {
+      const v = S.orders.view(s),
+        plan = plots(s),
+        [title, detail, action] = constraint(s, v, plan);
+      const orderGoods = v.goods
+        .map((g) => item(g.item) + " " + g.delivered + "/" + g.required)
+        .join(" · ");
+      const acre = s.crew.selected,
+        p = plan.plots[acre],
+        crop =
+          v.goods.find((g) => S.crops[g.item] && g.missing)?.item ||
+          s.crew.plots[acre].next;
+      const rule = p.routine,
+        routineText = rule
+          ? rule.enabled
+            ? item(rule.crop) + " · " + rule.status
+            : "Field routine paused"
+          : "Repeat " +
+            item(crop).toLowerCase() +
+            " sowing and harvest on " +
+            p.name;
+      const auto = v.policy !== "manual",
+        dispatch = auto
+          ? jump("orders", "Dispatch rules")
+          : act(
+              "orderPolicy",
+              "Enable automatic dispatch",
+              "",
+              "available",
+              !v.accepted,
+            );
+      const due = v.dueAt - s.elapsed;
+      let html = section(
+        v.name,
+        `<span class="control-kicker">${esc(v.id)} · ${fmt(v.reward)}${v.accepted ? (due >= 0 ? " · bonus " + clock(due) : " · bonus elapsed") : " · offered"}</span>` +
+          gauge(
+            v.totals.delivered / Math.max(1, v.totals.required),
+            "County units delivered",
+          ) +
+          small(orderGoods) +
+          status(title, detail) +
+          buttons(action),
+      );
+      html += section(
+        "Automatic work",
+        status("Field routine", routineText) +
+          buttons(routineStart(s, p, crop)) +
+          status(
+            "Dispatch for this order",
+            auto
+              ? policies.find(([k]) => k === v.policy)?.[1] || v.policy
+              : "Manual release from the barn",
+          ) +
+          buttons(dispatch),
+      );
+      const offers = S.economy
+        .offers(s)
+        .map((o) => {
+          const qty = Math.min(o.remaining, s.stock[o.item]),
+            total = o.unit * qty;
+          return row(
+            o.name,
+            `${item(o.item)} · ${o.booked}/${o.limit} booked · ${fmt(o.unit)} each`,
+            qty
+              ? act("buyerOffer", "Book " + qty + " · " + fmt(total), "", o.id)
+              : "",
+          );
+        })
+        .join("");
+      html += section(
+        "Local buyers",
+        rows(offers) +
+          buttons(
+            jump("market", "Market board") +
+              jump("orders", "County order book"),
+          ),
+        "Day " + S.day(s),
+      );
+      return html;
+    }
+    function plan(s) {
+      const book = plots(s),
+        index =
+          planPlot === null
+            ? s.crew.selected
+            : Math.min(planPlot, book.plots.length - 1);
+      const p = book.plots[index],
+        lot = s.crew.plots[index],
+        crop = draftCrop || lot.next,
+        routineCrop = draftRoutineCrop || p.routine?.crop || lot.next;
+      const strip = book.plots
+        .map((a) => {
+          const o = s.crew.plots[a.index].order,
+            queued = a.jobs.filter((j) => j.startedAt == null);
+          const next = queued[0],
+            r = a.routine;
+          const display = o
+            ? C.tasks[o.task] + " · " + o.done + "/" + o.total + " tiles"
+            : next
+              ? (jobs[next.task] || next.task) + " · " + next.status
+              : r
+                ? (r.next ? (jobs[r.next] || r.next) + " · " : "") + r.status
+                : "Idle";
+          const fraction = o
+            ? gauge(o.done / Math.max(1, o.total), a.name + " active tiles")
+            : "";
+          return `<button type="button" class="control-acre-line" data-control="plot-plan" data-ref="${a.index}" aria-pressed="${a.index === index}"><strong>${esc(a.name)}</strong><span>${esc(display)}</span><small>${queued.length} queued</small>${fraction}</button>`;
+        })
+        .join("");
+      const priority = select(
+        "planPriority",
+        index,
+        "Crew priority",
+        [
+          ["high", "High"],
+          ["normal", "Normal"],
+          ["low", "Low"],
+        ],
+        p.priority,
+      );
+      const active = lot.order
+        ? C.tasks[lot.order.task] +
+          " · " +
+          lot.order.done +
+          "/" +
+          lot.order.total +
+          " tiles"
+        : "No field work in progress";
+      let html = section(
+        "Acre schedule",
+        `<div class="control-acre-strip">${strip}</div>`,
+        unit(book.plots.length, "acre"),
+      );
+      html += section(
+        p.name,
+        priority +
+          small(active) +
+          buttons(entity("plot", index, "Inspect acre")),
+        unit(p.jobs.length, "job"),
+      );
+      const queue = p.jobs
+        .map((j, i) => {
+          const locked = j.status === "working" || j.startedAt != null,
+            blocked = j.reason || j.status;
+          const label =
+            (jobs[j.task] || j.task) +
+            (j.task === "sow" ? " " + item(j.crop).toLowerCase() : "");
+          const progress = locked
+            ? " · " + j.done + "/" + j.total + " tiles"
+            : "";
+          const previous = p.jobs[i - 1],
+            lockPrev =
+              previous?.status === "working" || previous?.startedAt != null;
+          const controls = locked
+            ? ""
+            : act("planMove", "Up", j.id, "up", !i || lockPrev) +
+              act("planMove", "Down", j.id, "down", i === p.jobs.length - 1) +
+              act("planCancel", "Cancel", j.id);
+          const variant =
+            j.task === "sow" && !locked
+              ? select("planCrop", j.id, "Queued seed", cropList(), j.crop)
+              : "";
+          return `<li class="control-row"><div><strong>${i + 1}. ${esc(label)}</strong>${small(blocked + progress)}</div>${variant}${controls ? buttons(controls) : ""}</li>`;
+        })
+        .join("");
+      const taskInputs =
+        choice("task", "Next task", Object.entries(jobs), draftTask) +
+        (draftTask === "sow" ? choice("crop", "Seed", cropList(), crop) : "");
+      const key = draftTask === "sow" ? "sow:" + crop : draftTask;
+      html += section(
+        "Job queue",
+        queue
+          ? `<ol class="control-queue control-rows">${queue}</ol>`
+          : note("No jobs queued for this acre."),
+      );
+      html += section(
+        "Add a job",
+        taskInputs +
+          buttons(act("planAdd", "Queue job", index, key, fullPlan(p), true)),
+      );
+      const r = p.routine;
+      const seedChoice = choice(
+        "routineCrop",
+        "Routine seed",
+        cropList(),
+        routineCrop,
+      );
+      if (!r)
+        html += section(
+          "Field routine",
+          seedChoice +
+            note(
+              "A hired hand sows and harvests between queued jobs. A full barn holds loaded baskets until stock leaves.",
+            ) +
+            buttons(routineStart(s, p, routineCrop)),
+        );
+      else {
+        const switchers =
+          select(
+            "planRoutineWater",
+            index,
+            "Water each crop",
+            [
+              ["off", "Off"],
+              ["on", "On"],
+            ],
+            r.water ? "on" : "off",
+          ) +
+          select(
+            "planRoutineFertilize",
+            index,
+            "Fertilize each crop",
+            [
+              ["off", "Off"],
+              ["on", "On"],
+            ],
+            r.fertilize ? "on" : "off",
+          ) +
+          select(
+            "planRoutineOverflow",
+            index,
+            "Sell overflow",
+            [
+              ["off", "Off"],
+              ["on", "On"],
+            ],
+            r.overflow ? "on" : "off",
+          );
+        const floors = [
+          ...new Set([0, 50, 100, 250, 500, 1000, r.reserve]),
+        ].sort((a, b) => a - b);
+        const floor = select(
+          "planRoutineReserve",
+          index,
+          "Keep cash",
+          floors.map((n) => [n, fmt(n)]),
+          r.reserve,
+        );
+        const detail = [
+          r.status,
+          r.reason,
+          r.next ? "Next " + (jobs[r.next] || r.next).toLowerCase() : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        html += section(
+          "Field routine",
+          status(item(r.crop) + " · " + unit(r.cycles, "cycle"), detail) +
+            seedChoice +
+            switchers +
+            floor +
+            buttons(
+              (routineCrop !== r.crop
+                ? act("planRoutine", "Apply seed", index, routineCrop)
+                : "") +
+                act(
+                  "planRoutineState",
+                  r.enabled ? "Pause routine" : "Resume routine",
+                  index,
+                  r.enabled ? "pause" : "resume",
+                ) +
+                act("planRoutineState", "Clear routine", index, "clear"),
+            ) +
+            note(
+              r.overflow
+                ? "At 80% barn capacity, this routine sells surplus by the cartload and keeps the outstanding county requirement plus four units of this crop."
+                : "Field hands wait with loaded baskets when the barn is full. Sell, dispatch or extend storage to resume.",
+            ),
+        );
+      }
+      const history = book.history.filter((j) => j.plot === index).slice(0, 3);
+      if (history.length)
+        html += section(
+          "Recent work",
+          rows(
+            history
+              .map((j) =>
+                row(
+                  (jobs[j.task] || j.task) + " · " + j.status,
+                  j.reason || unit(j.done, "tile") + " worked",
+                ),
+              )
+              .join(""),
+          ),
+        );
+      return html;
+    }
+    function supply(s) {
+      const outbound = (t) => t.purpose === "contract" || t.purpose === "sale";
+      const reserved = [
+        ...s.waiting,
+        ...s.trips.filter((t) => t.dockCleared !== "load"),
+      ].filter(outbound);
+      const shipped = s.trips
+        .filter((t) => outbound(t) && t.dockCleared === "load")
+        .reduce((n, t) => n + t.qty, 0);
+      const stockRows = S.keys
+        .map((key) => {
+          const fromCrew = s.crew.workers
+            .filter((w) => w.item === key)
+            .reduce((n, w) => n + w.cargo, 0);
+          const inLoad =
+            fromCrew +
+            s.trips
+              .filter(
+                (t) =>
+                  t.purpose === "pickup" &&
+                  t.item === key &&
+                  t.phase !== "collect",
+              )
+              .reduce((n, t) => n + t.qty, 0);
+          const held = reserved
+            .filter((t) => t.item === key)
+            .reduce((n, t) => n + t.qty, 0);
+          if (
+            !supplyAll &&
+            !s.stock[key] &&
+            !inLoad &&
+            !held &&
+            !S.order(s).goods[key]
+          )
+            return "";
+          return `<tr><th scope="row">${esc(item(key))}</th><td>${s.stock[key]}</td><td>${inLoad}</td><td>${held}</td></tr>`;
+        })
+        .join("");
+      let html = section(
+        "Barn inventory",
+        `<table class="control-stock"><thead><tr><th>Goods</th><th>Barn</th><th>Inbound</th><th>Held</th></tr></thead><tbody>${stockRows}</tbody></table>` +
+          note(
+            "Held goods await outbound loading. " +
+              unit(shipped, "unit") +
+              " on the road to market.",
+          ) +
+          buttons(
+            link(
+              "stock",
+              "",
+              "Show " + (supplyAll ? "active" : "all") + " goods",
+            ) + entity("facility", "barn", "Inspect barn"),
+          ),
+        S.total(s.stock) + "/" + S.capacity(s) + " stored",
+      );
+      const needs = [];
+      for (const k of ["dairy", "coop"]) {
+        const v = S.husbandry.view(s, k);
+        if (!v.built) continue;
+        for (const a of v.species.filter((a) => a.count)) {
+          const hungry = a.feed < a.feedPerCycle;
+          needs.push(
+            row(
+              a.name,
+              (hungry ? "Needs feed" : a.status) +
+                " · " +
+                a.feed +
+                "/" +
+                a.feedMax +
+                " portions · " +
+                a.ready +
+                " ready",
+              (a.feed < a.feedMax
+                ? act("feed", a.feedLabel, a.key, "", !a.canFeed)
+                : "") +
+                (a.canCollect
+                  ? act(
+                      "collect",
+                      "Collect " + item(a.item).toLowerCase(),
+                      a.key,
+                    )
+                  : "") +
+                entity("facility", k, "Inspect yard"),
+            ),
+          );
+        }
+      }
+      html += section(
+        "Livestock supplies",
+        needs.length
+          ? rows(needs.join(""))
+          : note("No livestock yards operating.") +
+              buttons(jump("agriculture", "Crops & livestock")),
+      );
+      const wear = Object.entries(s.wear)
+        .filter(
+          ([k, w]) =>
+            w < 99 && (!Object.hasOwn(C.buildCosts, k) || s.crew.built[k]),
+        )
+        .sort((a, b) => a[1] - b[1]);
+      html += section(
+        "Field inputs & service",
+        status(
+          "Compost",
+          unit(s.compost, "application") +
+            (s.compost ? " in stock" : " · fertilizer costs $12 per order"),
+        ) +
+          (wear.length
+            ? rows(
+                wear
+                  .map(([k, w]) => {
+                    const cost = Math.ceil((100 - w) * 0.55);
+                    return row(
+                      name(k),
+                      Math.round(w) + "% condition",
+                      act(
+                        "repair",
+                        "Service · " + fmt(cost),
+                        k,
+                        "",
+                        s.cash < cost,
+                      ),
+                    );
+                  })
+                  .join(""),
+              )
+            : note("Working equipment is in good condition.")) +
+          buttons(
+            jump("agriculture", "Crops & livestock") +
+              link("fertilizer-plan", s.crew.selected, "Schedule fertilizer"),
+          ),
+      );
+      return html;
+    }
+    function company(s) {
+      const c = s.crew,
+        beds = C.beds(c),
+        [role, cost] = C.roles[selectedRole];
+      const staff = rows(
+        c.workers
+          .map((w) =>
+            row(
+              C.people[w.id],
+              liveWorker(s, w),
+              link("focus-worker", w.id, "Locate"),
+            ),
+          )
+          .join(""),
+      );
+      let html = section(
+        "Field crew",
+        staff +
+          choice(
+            "role",
+            "New hire",
+            Object.entries(C.roles).map(([k, [label, price]]) => [
+              k,
+              label + " · " + fmt(price),
+            ]),
+            selectedRole,
+          ) +
+          buttons(
+            act(
+              "hire",
+              "Hire " + role.toLowerCase(),
+              "",
+              selectedRole,
+              c.workers.length >= beds || s.cash < cost,
+            ) +
+              (c.rooms < 4 && c.workers.length >= beds
+                ? act(
+                    "room",
+                    "Add quarters · " + fmt(C.roomPrice(c)),
+                    "",
+                    "",
+                    s.cash < C.roomPrice(c),
+                  )
+                : "") +
+              link("open", "crewshop", "Crew & land"),
+          ),
+        c.workers.length + "/" + beds + " beds",
+      );
+      const tiles = c.plots.reduce((n, p) => n + p.tiles.length, 0);
+      const assets = rows(
+        row("Operating cash", fmt(s.cash)) +
+          row(
+            "Farm land",
+            unit(c.plots.length, "acre") + " · " + unit(tiles, "tile"),
+          ) +
+          row(
+            "Field equipment",
+            S.facilities.field.tiers[s.levels.field - 1],
+            entity("facility", "field", "Inspect"),
+          ) +
+          row(
+            "Hauling fleet",
+            unit(S.fleet(s), "cart") + " · " + S.load(s) + " units per load",
+            entity("facility", "barn", "Inspect"),
+          ),
+      );
+      html += section(
+        "Farm capital",
+        assets +
+          buttons(
+            jump("roads", "Land & roads") + jump("ledger", "Farm ledger"),
+          ),
+      );
+      const ind = s.industry,
+        offices = root.FactorySim.offices;
+      if (ind)
+        html += section(
+          "District company",
+          rows(
+            row(
+              "Headquarters",
+              "Level " +
+                ind.headquarters +
+                " · " +
+                unit(ind.freightOrders, "freight order") +
+                " fulfilled",
+            ) +
+              row(
+                "Offices staffed",
+                Object.keys(offices).filter((k) => ind.offices[k] > 0).length +
+                  " / " +
+                  Object.keys(offices).length +
+                  " · loans " +
+                  fmt(ind.debt),
+              ),
+          ) + buttons(jump("industry", "Industrial districts")),
+        );
+      return html;
+    }
+    function render() {
+      const mount = document.getElementById("control-content");
+      if (!mount) return;
+      const s = state(),
+        body = { orders, plan, supply, company }[current](s);
+      const navigation = tabs
+        .map(
+          ([key, label, symbol]) =>
+            `<button type="button" class="control-tab${key === current ? " is-active" : ""}" aria-pressed="${key === current}" data-control="tab" data-ref="${key}">${icon(symbol)}<span>${label}</span></button>`,
+        )
+        .join("");
+      put(
+        mount,
+        `<section class="control-station"><nav class="control-tabs" aria-label="Control room stations">${navigation}</nav><div class="control-body">${body}</div></section>`,
+      );
+    }
+    function click(b) {
+      const kind = b.dataset.control;
+      if (!kind) return false;
+      const ref = b.dataset.ref;
+      if (kind === "page") {
+        pageTo(ref);
+        return true;
+      }
+      if (kind === "open") {
+        open(ref);
+        return true;
+      }
+      if (kind.startsWith("inspect-")) {
+        const type = kind.slice(8);
+        inspect(type, type === "worker" || type === "plot" ? Number(ref) : ref);
+        return true;
+      }
+      if (kind === "focus-worker") {
+        focus("worker", Number(ref));
+        return true;
+      }
+      if (kind === "plot-plan" || kind === "fertilizer-plan") {
+        choosePlot(ref);
+        showTab("plan");
+      }
+      if (kind === "fertilizer-plan") draftTask = "fertilize";
+      if (kind === "tab") showTab(ref);
+      if (kind === "stock") supplyAll = !supplyAll;
+      render();
+      return true;
+    }
+    function change(el) {
+      const key = el.dataset.controlSelect;
+      if (!key) return false;
+      if (key === "crop") draftCrop = el.value;
+      if (key === "routineCrop") draftRoutineCrop = el.value;
+      if (key === "role") selectedRole = el.value;
+      if (key === "task") draftTask = el.value;
+      el.blur();
+      render();
+      return true;
+    }
+    return { render, click, change, reset, showTab };
+  }
+  root.FarmControl = { create };
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* Live farm controls and shift accounting. Observe on either side of a complete
+   farm + district tick so crossings of the 180-second day survive save/resume. */
+(function (root) {
+  "use strict";
+  const length = 180;
+  const dayOf = (at) => Math.floor(at / length) + 1;
+  const whole = (v) => Number.isSafeInteger(v) && v >= 0;
+  const sum = (rows, f) => rows.reduce((n, r) => n + f(r), 0);
+  const clock = (seconds) => {
+    const t = Math.floor(Math.max(0, seconds));
+    return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+  };
+  // Enterprise output includes both sites. District output increments at the
+  // very same batch completion so subtract its change, including migrated games
+  // where these two historical series may have different opening balances.
+  function counters(s) {
+    return {
+      output: sum(
+        Object.values(s.costing?.enterprise?.rows || {}),
+        (r) => r.output,
+      ),
+      regional: sum(s.industry?.regions || [], (r) => r.output),
+      orders: s.completed,
+      shipped: s.shipped,
+    };
+  }
+  function open(s, last, from) {
+    s.shiftReadout = {
+      version: 1,
+      day: dayOf(s.elapsed),
+      from,
+      at: s.elapsed,
+      last,
+      totals: { made: 0, orders: 0, shipped: 0 },
+    };
+    return s.shiftReadout;
+  }
+  function verify(s) {
+    if (s.shiftReadout === undefined) return true;
+    const r = s.shiftReadout;
+    if (
+      !r ||
+      r.version !== 1 ||
+      !r.last ||
+      !r.totals ||
+      !whole(r.day) ||
+      !Number.isFinite(r.from) ||
+      !Number.isFinite(r.at) ||
+      r.from < 0 ||
+      r.from > r.at ||
+      r.at > s.elapsed ||
+      dayOf(r.from) !== r.day ||
+      dayOf(r.at) !== r.day
+    )
+      return false;
+    const current = counters(s);
+    return (
+      Object.keys(current).every(
+        (k) => whole(r.last[k]) && r.last[k] <= current[k],
+      ) &&
+      ["made", "orders", "shipped"].every(
+        (k) =>
+          whole(r.totals[k]) &&
+          r.totals[k] <= r.last[k === "made" ? "output" : k],
+      )
+    );
+  }
+  function observe(s) {
+    const now = s.elapsed,
+      day = dayOf(now),
+      last = counters(s);
+    let r = s.shiftReadout;
+    if (!r || now < r.at) return open(s, last, now);
+    const old = r.last;
+    const made = last.output - old.output - (last.regional - old.regional);
+    if (made < 0 || Object.keys(last).some((k) => last[k] < old[k]))
+      return open(s, last, now);
+    if (day !== r.day) {
+      // Larger jumps can be imported/manually advanced snapshots. Their events
+      // cannot be assigned to one side of midnight from cumulative counters.
+      if (day !== r.day + 1 || now - r.at > 2) return open(s, last, now);
+      r = open(s, last, (day - 1) * length);
+    }
+    r.totals.made += made;
+    r.totals.orders += last.orders - old.orders;
+    r.totals.shipped += last.shipped - old.shipped;
+    r.at = now;
+    r.last = last;
+    return r;
+  }
+  function create(ctx) {
+    const S = root.FarmSim,
+      C = S.crew,
+      esc = ctx.esc;
+    let selection = { kind: "plot" };
+    const item = (k) => S.items[k]?.name || k || "goods";
+    const site = (k) => S.facilities[k]?.name || k;
+    const money = (n) => (n <= -0.5 ? "−" : "") + ctx.fmt(Math.abs(n));
+    const name = (id) => C.people[id] || "Farmhand";
+    const action = (key, label, id = "") =>
+      '<button class="secondary compact" data-shift-action="' +
+      key +
+      '" data-shift-id="' +
+      esc(String(id)) +
+      '">' +
+      esc(label) +
+      "</button>";
+    const nav = (page, label) => action("page", label, page);
+    const row = (label, val) => ctx.summary(esc(label), esc(String(val)));
+    const customer = (id) =>
+      id ? action("order", id, id) : nav("orders", "Orders");
+    const section = (label, body, css = "") =>
+      '<section class="inspector-section ' +
+      css +
+      '"><h3>' +
+      esc(label) +
+      "</h3>" +
+      body +
+      "</section>";
+    function strip(s) {
+      const r = observe(s),
+        start = (r.day - 1) * length,
+        partial = r.from > start + 0.001;
+      const kpi = (label, value, hint) =>
+        '<div class="shift-kpi" title="' +
+        esc(hint) +
+        '"><small>' +
+        esc(label) +
+        "</small><strong>" +
+        esc(String(value)) +
+        "</strong></div>";
+      const profit = S.costing.report(s).shifts[0]?.profit || 0;
+      const farmWindow = partial
+        ? "Farm counts since " + clock(r.from - start)
+        : "Today";
+      const profitStart = Math.max(start, s.costing.openedAt);
+      return (
+        '<div class="shift-clock"><small>Farm day ' +
+        r.day +
+        "</small><strong>" +
+        clock(s.elapsed - start) +
+        " <small>/ 3:00</small></strong></div>" +
+        '<div class="shift-transport compact" role="group" aria-label="Simulation speed">' +
+        '<button class="compact" data-do="pause" aria-label="' +
+        (s.settings.paused ? "Resume" : "Pause") +
+        ' simulation" aria-pressed="' +
+        s.settings.paused +
+        '">' +
+        (s.settings.paused ? "Resume" : "Pause") +
+        "</button>" +
+        [1, 2, 4]
+          .map(
+            (n) =>
+              '<button class="compact" data-speed="' +
+              n +
+              '" aria-label="' +
+              n +
+              ' times speed" aria-pressed="' +
+              (!s.settings.paused && s.settings.speed === n) +
+              '">' +
+              n +
+              "×</button>",
+          )
+          .join("") +
+        '</div><div class="shift-kpis">' +
+        kpi(
+          "Company profit",
+          money(profit),
+          "Company-wide accrued profit since " +
+            clock(profitStart - start) +
+            " this day, including depreciation.",
+        ) +
+        kpi(
+          "County orders",
+          r.totals.orders,
+          farmWindow + " · county contracts completed and paid.",
+        ) +
+        kpi(
+          "Farm output",
+          r.totals.made,
+          farmWindow +
+            " · units harvested, produced by animals or milled on the farm.",
+        ) +
+        kpi(
+          "Farm shipped",
+          r.totals.shipped,
+          farmWindow + " · units delivered to the market or county orders.",
+        ) +
+        "</div>" +
+        (partial
+          ? '<small class="shift-coverage">' + farmWindow + "</small>"
+          : "")
+      );
+    }
+    function plot(s) {
+      const p = s.crew.selected,
+        lot = s.crew.plots[p],
+        plan = S.shiftPlan.view(s, S).plots[p];
+      const routine = plan.routine;
+      const state = routine
+        ? item(routine.crop) + " · " + routine.status
+        : "Manual orders";
+      const control = routine
+        ? ctx.btn(
+            "planRoutineState",
+            routine.enabled ? "Pause routine" : "Resume routine",
+            p,
+            routine.enabled ? "pause" : "resume",
+            "secondary compact",
+          )
+        : ctx.btn(
+            "planRoutine",
+            "Start field routine",
+            p,
+            lot.next,
+            "primary compact",
+          );
+      const next = routine?.next
+        ? "Next: " + (C.tasks[routine.next] || routine.next)
+        : "";
+      const details = routine
+        ? '<p class="hint">' +
+          esc([routine.reason, next].filter(Boolean).join(" · ")) +
+          "</p>"
+        : "";
+      return (
+        section(
+          "Field routine",
+          row("Schedule", state) +
+            details +
+            '<div class="inspector-actions">' +
+            control +
+            action("plan", "Manage plan") +
+            "</div>",
+          "inspector-routine",
+        ) +
+        section("Field work", ctx.fieldPanel()) +
+        '<div class="inspector-actions">' +
+        action("facility", "Field upgrades", "field") +
+        "</div>"
+      );
+    }
+    function bay(s, actor, id) {
+      const slot = s.dock?.slots.findIndex(
+        (e) => e?.actor === actor && e.id === id,
+      );
+      if (slot >= 0) return "Bay " + (slot + 1) + " · in service";
+      const queue = s.dock?.queue.findIndex(
+        (e) => e.actor === actor && e.id === id,
+      );
+      return queue >= 0 ? "Queue position " + (queue + 1) : "";
+    }
+    function worker(s, id) {
+      const w = s.crew.workers.find((w) => w.id === Number(id));
+      if (!w)
+        return section("Farmhand", "<p>This farmhand is off the roster.</p>");
+      const load = w.cargo ? w.cargo + " " + item(w.item) : "Empty";
+      const status = ctx.crewStatus(w) || "Available",
+        loc = bay(s, "worker", w.id);
+      return section(
+        name(w.id),
+        row("Role", C.roles[w.role][0]) +
+          row("Assignment", status) +
+          (w.claim ? row("Acre", C.names[w.claim[0]]) : "") +
+          (w.state === "work" ? ctx.gauge(w.progress, "Tile work") : "") +
+          row("Basket", load + " / " + C.bag(s, w)) +
+          (loc ? row("Barn dock", loc) : "") +
+          '<div class="inspector-actions">' +
+          ctx.button("crewshop", "Hire & equip", "secondary compact") +
+          action("plan", "Work plan") +
+          "</div>",
+        "inspector-flow",
+      );
+    }
+    function laneTitle(t) {
+      if (t.purpose === "return") return "Returning empty";
+      if (t.phase === "collect") return "Outbound pickup";
+      return t.purpose === "contract"
+        ? "County order"
+        : t.purpose === "pickup"
+          ? "Farm pickup"
+          : "Market sale";
+    }
+    function loadPanel(s, choice) {
+      const isCart = choice.kind === "cart",
+        id = choice.id;
+      const t = s.trips.find((t) =>
+        isCart ? t.cartId === Number(id) : t.id === id,
+      );
+      const staged = !t && !isCart && s.waiting.find((t) => t.id === id);
+      if (!t && !staged) {
+        const record =
+          !isCart &&
+          [s.orderBook.active, ...s.orderBook.history]
+            .flatMap((o) => o.loads)
+            .find((l) => l.id === id);
+        const heading = isCart ? "Cart " + (Number(id) + 1) : id || "Load";
+        return section(
+          heading,
+          row(
+            "Status",
+            isCart ? "Parked at barn" : record?.stage || "Off the active board",
+          ) +
+            (record
+              ? row("Manifest", record.qty + " " + item(record.item))
+              : "") +
+            (isCart ? row("Capacity", S.load(s) + " units") : "") +
+            '<div class="inspector-actions">' +
+            customer(record?.orderId) +
+            action("select", "Hauling barn", "barn") +
+            "</div>",
+          "inspector-flow",
+        );
+      }
+      const trip = t || staged;
+      const heading = t ? "Cart " + (t.cartId + 1) + " · " + t.id : trip.id;
+      const status = t
+        ? bay(s, "cart", t.cartId) || laneTitle(t)
+        : "Staged at barn";
+      return section(
+        heading,
+        row("Status", status) +
+          row(
+            "Route",
+            site(trip.from || "barn") + " → " + site(trip.to || "market"),
+          ) +
+          row(
+            trip.phase === "collect" ? "Pickup manifest" : "Cargo",
+            trip.qty ? trip.qty + " " + item(trip.item) : "Empty",
+          ) +
+          (trip.orderId ? row("County order", trip.orderId) : "") +
+          (t && !bay(s, "cart", t.cartId) && t.duration
+            ? ctx.gauge(Math.min(1, t.time / t.duration), "Road leg")
+            : "") +
+          '<div class="inspector-actions">' +
+          customer(trip.orderId) +
+          action("select", "Hauling barn", "barn") +
+          "</div>",
+        "inspector-flow",
+      );
+    }
+    function inspector(s) {
+      const { kind, id } = selection;
+      const titles = {
+        plot: "Field orders",
+        facility: "Facility controls",
+        worker: "Crew assignment",
+        crew: "Farm crew",
+        cart: "Fleet dispatch",
+        load: "Freight dispatch",
+      };
+      let body;
+      if (kind === "facility") body = ctx.facilityPanel(id);
+      else if (kind === "worker") body = worker(s, id);
+      else if (kind === "crew") body = ctx.crewPanel();
+      else if (kind === "load" || kind === "cart")
+        body = loadPanel(s, selection);
+      else body = plot(s);
+      return (
+        '<header class="inspector-head"><small class="inspector-kicker">Inspector</small><h2>' +
+        titles[kind] +
+        '</h2></header><div class="inspector-body">' +
+        body +
+        "</div>"
+      );
+    }
+    function fleet(s) {
+      const actor = (kind, id, title, status, flag) =>
+        '<button class="fleet-actor" data-shift-actor="' +
+        kind +
+        '" data-shift-id="' +
+        id +
+        '" data-status="' +
+        flag +
+        '" aria-pressed="' +
+        ((selection.kind === kind && Number(selection.id) === id) ||
+          (kind === "cart" &&
+            selection.kind === "load" &&
+            s.trips.some((t) => t.cartId === id && t.id === selection.id))) +
+        '"><span class="fleet-name">' +
+        esc(title) +
+        '</span><small class="fleet-state">' +
+        esc(status) +
+        "</small></button>";
+      const workers = s.crew.workers.map((w) =>
+        actor(
+          "worker",
+          w.id,
+          name(w.id),
+          ctx.crewStatus(w) || "Available",
+          w.state === "blocked"
+            ? "blocked"
+            : w.state === "idle"
+              ? "idle"
+              : "active",
+        ),
+      );
+      const carts = Array.from({ length: S.fleet(s) }, (_, i) => {
+        const t = s.trips.find((t) => t.cartId === i);
+        const status = t
+          ? (bay(s, "cart", i) || laneTitle(t)) +
+            (t.qty && t.phase === "loaded"
+              ? " · " + t.qty + "/" + S.load(s)
+              : "")
+          : "Parked";
+        return actor(
+          "cart",
+          i,
+          "Cart " + (i + 1),
+          status,
+          t ? "active" : "idle",
+        );
+      });
+      const group = (title, buttons) =>
+        '<div class="fleet-group"><small>' +
+        title +
+        '</small><div class="fleet-actors">' +
+        buttons.join("") +
+        "</div></div>";
+      return (
+        '<header class="fleet-head"><h2>Farm fleet</h2></header><div class="fleet-groups">' +
+        group("Field crew", workers) +
+        group("Freight", carts) +
+        "</div>"
+      );
+    }
+    function eventLog(s) {
+      const events = [];
+      const push = (at, text, link, rank) =>
+        events.push({ at, text, link, rank });
+      for (const order of [
+        s.orderBook.active,
+        ...s.orderBook.history.slice(0, 2),
+      ]) {
+        const id = order.id || "F-" + String(order.index + 1).padStart(4, "0");
+        for (const e of [
+          ...order.events.slice(0, 6),
+          ...(order.supply || []).slice(0, 6),
+        ]) {
+          const what = e.qty + " " + item(e.item);
+          const verbs = {
+            reserved: "Reserved",
+            departed: "Dispatched",
+            delivered: "Delivered",
+            harvest: "Harvested",
+            unload: "Unloaded",
+            production: "Produced",
+            collected: "Collected",
+            received: "Received",
+          };
+          const who = e.workerId !== undefined ? name(e.workerId) + " · " : "";
+          const place = Number.isInteger(e.plot)
+            ? " on " + C.names[e.plot]
+            : e.facility
+              ? " at " + site(e.facility)
+              : "";
+          const desc = verbs[e.type]
+            ? who + verbs[e.type] + " " + what + place
+            : e.type === "paid"
+              ? "Order paid · " + money(e.amount)
+              : e.type === "accepted"
+                ? "County order accepted"
+                : e.type === "restored"
+                  ? "County order restored"
+                  : "";
+          if (desc)
+            push(
+              e.at,
+              desc + " · " + id,
+              e.loadId ? action("load", e.loadId, e.loadId) : customer(id),
+              0,
+            );
+        }
+      }
+      for (const t of s.transactions.slice(0, 6))
+        push(t.at, t.why + " · " + money(t.amount), nav("ledger", "Ledger"), 1);
+      for (const e of s.shiftPlan?.history.slice(0, 6) || [])
+        push(
+          e.endedAt,
+          C.names[e.plot] +
+            " · " +
+            C.tasks[e.task] +
+            " " +
+            e.status +
+            " · " +
+            e.done +
+            "/" +
+            e.total +
+            " tiles",
+          action("plot", "Acre", e.plot),
+          1,
+        );
+      for (const f of s.flow.slice(-6).reverse())
+        push(
+          f.at,
+          f.qty + " units · " + site(f.from) + " → " + site(f.to),
+          nav("flow", "Flow"),
+          2,
+        );
+      for (const j of s.journal.slice(0, 6))
+        push(j.at, j.message, nav("ledger", "Journal"), 3);
+      const ordered = events.sort((a, b) => b.at - a.at || a.rank - b.rank);
+      const seen = new Set(),
+        top = [];
+      for (const e of ordered) {
+        const key = e.at + "|" + e.text;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        top.push(
+          '<div class="shift-event"><time>D' +
+            dayOf(e.at) +
+            " · " +
+            clock(e.at % length) +
+            '</time><span class="shift-event-text">' +
+            esc(e.text) +
+            '</span><span class="shift-event-link">' +
+            e.link +
+            "</span></div>",
+        );
+        if (top.length === 6) break;
+      }
+      return (
+        '<header class="shift-log-head"><h2>Operations log</h2>' +
+        nav("ledger", "Open ledger") +
+        '</header><div class="shift-log-list">' +
+        (top.join("") || '<p class="hint">No operations recorded yet.</p>') +
+        "</div>"
+      );
+    }
+    function render() {
+      const s = ctx.state();
+      for (const [id, html] of [
+        ["shift-strip", strip],
+        ["control-inspector", inspector],
+        ["control-fleet", fleet],
+        ["shift-log", eventLog],
+      ]) {
+        const el = document.getElementById(id);
+        if (el) ctx.put(el, html(s));
+      }
+    }
+    function inspect(kind, id) {
+      const s = ctx.state();
+      if (kind === "field" || (kind === "facility" && id === "field"))
+        kind = "plot";
+      if (Object.hasOwn(S.facilities, kind) && kind !== "field") {
+        id = kind;
+        kind = "facility";
+      }
+      if (kind === "trip") kind = typeof id === "number" ? "cart" : "load";
+      if (kind === "facility" && !Object.hasOwn(S.facilities, id))
+        kind = "plot";
+      if (kind === "cart" && (!whole(Number(id)) || Number(id) >= S.fleet(s)))
+        kind = "plot";
+      if (
+        !["plot", "facility", "crew", "worker", "load", "cart"].includes(kind)
+      )
+        kind = "plot";
+      if (
+        kind === "plot" &&
+        id !== undefined &&
+        whole(Number(id)) &&
+        s.crew.plots[Number(id)] &&
+        s.crew.selected !== Number(id)
+      )
+        S.action(s, "plot", "", Number(id));
+      selection = { kind, id };
+    }
+    function click(b) {
+      const d = b.dataset;
+      if (d.shiftActor) {
+        const id = Number(d.shiftId);
+        if (d.shiftActor === "worker") ctx.focus("worker", id);
+        else {
+          const trip = ctx.state().trips.find((t) => t.cartId === id);
+          if (trip) ctx.focus("trip", trip.id);
+          else {
+            inspect("cart", id);
+            render();
+          }
+        }
+        return true;
+      }
+      if (!d.shiftAction) return false;
+      switch (d.shiftAction) {
+        case "page":
+          ctx.pageTo(d.shiftId);
+          break;
+        case "order":
+          ctx.openOrder ? ctx.openOrder(d.shiftId) : ctx.pageTo("orders");
+          break;
+        case "plan":
+          ctx.managePlan();
+          break;
+        case "facility":
+          ctx.open("facility", d.shiftId);
+          break;
+        case "select":
+          inspect("facility", d.shiftId);
+          render();
+          break;
+        case "load":
+          inspect("load", d.shiftId);
+          render();
+          break;
+        case "plot":
+          ctx.focus("plot", Number(d.shiftId));
+          break;
+        default:
+          return false;
+      }
+      return true;
+    }
+    return {
+      render,
+      inspect,
+      click,
+      reset() {
+        selection = { kind: "plot" };
+      },
+    };
+  }
+  const api = { create, observe, verify };
+  root.FarmShiftDisplay = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
 (() => {
   "use strict";
   const S = window.FarmSim;
@@ -19747,7 +23397,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
   const profiles = {};
   const slot = () => (profile === "homestead" ? SAVE : SAVE + "-cooperative");
   function verifySave(v) {
-    const { crew, orderBook, dock, costing, ...base } = S.fresh(),
+    const { crew, orderBook, dock, costing, shiftPlan, ...base } = S.fresh(),
       fkeys = Object.keys(S.facilities),
       goods = S.keys;
     const num = (n, max = Number.MAX_SAFE_INTEGER) =>
@@ -19850,12 +23500,16 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     S.dock.migrate(v);
     if (!S.crew.verify(v.crew) || !S.dock.verify(v))
       throw Error("Invalid farm operations");
+    if (v.shiftPlan === undefined) S.shiftPlan.init(v);
+    if (!S.shiftPlan.verify(v)) throw Error("Invalid shift plan");
     if (v.industry !== undefined && !I.verify(v.industry))
       throw Error("Invalid industrial save");
     I.init(v);
     if (!window.FarmCosting.verify(v))
       throw Error("Invalid production accounts");
     window.FarmCosting.open(v);
+    if (!window.FarmShiftDisplay.verify(v))
+      throw Error("Invalid shift readout");
     return v;
   }
   let state = S.fresh(),
@@ -20035,6 +23689,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       previousView = estateView;
     const subview = {
       farm: "map",
+      control: "map",
       orders: "orders",
       agriculture: "agriculture",
       roads: "plan",
@@ -20174,27 +23829,11 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
   function isBuilt(k) {
     return !Object.hasOwn(S.crew.buildCosts, k) || state.crew.built[k];
   }
-  function facilityCards() {
-    return Object.entries(S.facilities)
-      .map(
-        ([k, f]) =>
-          '<button class="facility-card" data-facility="' +
-          k +
-          '"><span class="facility-visual">' +
-          sprite(k) +
-          '<span class="level">' +
-          (isBuilt(k) ? "LV " + state.levels[k] : "LOT") +
-          "</span></span><strong>" +
-          f.name +
-          "</strong><small>" +
-          (isBuilt(k) ? tier(k) : "Build · " + fmt(S.crew.buildCosts[k])) +
-          "</small></button>",
-      )
-      .join("");
-  }
   function resetViews() {
     following = null;
     desk.reset();
+    control.reset();
+    shift.reset();
     agriculture.reset();
     works.reset();
   }
@@ -20216,9 +23855,9 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         page === "farm" && (estateView === "orders" || following?.fromOrders),
     };
     zoom = 1;
+    shift.inspect(kind, id);
     pageTo("farm");
-    if (kind === "barn") showModal("facility", "barn");
-    else $("mapcard").scrollIntoView({ block: "nearest" });
+    $("mapcard").scrollIntoView({ block: "nearest" });
   }
   function followPanel() {
     const el = $("map-follow");
@@ -20515,15 +24154,15 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
   const briefings = [
     [
       "Plant the first acre",
-      "Choose Sow wheat. Robin walks from the barn and plants each of the twelve tiles. Wheat seed is free.",
+      "Choose Start field routine in Orders. Robin plants wheat, tends the acre and brings ripe grain to the barn. For individual jobs, select the field inspector.",
     ],
     [
       "Watch the return trip",
-      "Water growing wheat or spread compost. When the first tiles ripen, order a harvest. Robin takes full baskets back to the barn.",
+      "Select Robin on the map to see the current job. A full basket travels to a barn bay before its wheat becomes available for sale.",
     ],
     [
       "Make the first sale",
-      "Open Orders and choose when to send wheat. The bakery pays when twelve wheat arrive. Follow a load to the market, then spend the proceeds or open the railhead.",
+      "Enable automatic dispatch to send wheat once it is available. The bakery pays on receipt of twelve wheat. Open the detailed order to follow a load or change the shipment size.",
     ],
   ];
   function tour() {
@@ -20887,7 +24526,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     const steps = [
       [
         "Your first delivery",
-        "Start by sowing free wheat on Home Acre. Watch your hand work down each row, then water or fertilize. Order a harvest when the wheat ripens. A worker loads their basket and walks to the barn. Dispatch twelve stored wheat to the bakery to get paid.",
+        "Start field routine plants and harvests Home Acre with your first farmer. Enable automatic dispatch to send the wheat to the bakery as it reaches the barn. The receipt pays when all twelve units arrive. Choose Plan for crop, priority, watering and fertilizer settings, or inspect the acre to issue one job at a time.",
       ],
       [
         "Sow, water and fertilize",
@@ -21039,6 +24678,10 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     if (modal === "contract") {
       type = "Order book";
       h = contractDetails();
+    }
+    if (modal === "tour") {
+      type = "Field guide";
+      h = tour();
     }
     if (modal === "guide") {
       type = "Clover Creek Farm";
@@ -21282,35 +24925,35 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       state.settings.sound ? "Mute sound" : "Enable sound",
     );
     $("sound").title = $("sound").getAttribute("aria-label");
+    $("order-clock").hidden = page === "farm" && estateView === "map";
+    if (!$("order-clock").hidden) {
+      const paused = state.settings.paused;
+      put(
+        $("order-clock"),
+        '<button data-do="pause" aria-label="' +
+          (paused ? "Resume simulation" : "Pause simulation") +
+          '">' +
+          icon(paused ? "play" : "pause") +
+          "</button>" +
+          [1, 2, 4]
+            .map(
+              (speed) =>
+                '<button data-speed="' +
+                speed +
+                '" aria-pressed="' +
+                (!paused && speed === state.settings.speed) +
+                '">' +
+                speed +
+                "×</button>",
+            )
+            .join(""),
+      );
+    }
     if (page === "farm") {
       $("farm-map-view").hidden = estateView !== "map";
       $("farm-extra").hidden = !["plan", "flow"].includes(estateView);
       $("order-desk").hidden = estateView !== "orders";
       $("agriculture-desk").hidden = estateView !== "agriculture";
-      $("order-clock").hidden = !["agriculture", "orders"].includes(estateView);
-      if (!$("order-clock").hidden) {
-        const paused = state.settings.paused;
-        put(
-          $("order-clock"),
-          '<button data-do="pause" aria-label="' +
-            (paused ? "Resume simulation" : "Pause simulation") +
-            '">' +
-            icon(paused ? "play" : "pause") +
-            "</button>" +
-            [1, 2, 4]
-              .map(
-                (speed) =>
-                  '<button data-speed="' +
-                  speed +
-                  '" aria-pressed="' +
-                  (!paused && speed === state.settings.speed) +
-                  '">' +
-                  speed +
-                  "×</button>",
-              )
-              .join(""),
-        );
-      }
       document
         .querySelectorAll("[data-estate]")
         .forEach((b) =>
@@ -21326,33 +24969,9 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         renderDialog();
         return;
       }
-      put(
-        $("fielddesk"),
-        '<div class="section-title"><span class="symbol">' +
-          icon("sprout") +
-          "</span><h2>Field orders</h2></div>" +
-          fieldPanel(),
-      );
+      control.render();
+      shift.render();
       followPanel();
-      put($("crewdesk"), crewPanel());
-      put($("fieldnotes"), tour());
-      $("fieldnotes").hidden = state.crew.tour >= 3;
-      $("built-count").textContent =
-        Object.keys(S.facilities).filter(isBuilt).length +
-        " operating · 6 lots";
-      put($("contract"), contractHTML());
-      put($("facilities"), facilityCards());
-      $("runstate").textContent = state.settings.paused
-        ? "Simulation paused"
-        : "Simulation live";
-      document
-        .querySelector(".live")
-        .classList.toggle("paused", state.settings.paused);
-      put($("pause"), icon(state.settings.paused ? "play" : "pause"));
-      $("pause").setAttribute(
-        "aria-label",
-        state.settings.paused ? "Resume simulation" : "Pause simulation",
-      );
       $("routes").setAttribute("aria-pressed", String(state.settings.routes));
       const focused =
         camera === "acre" ||
@@ -21417,15 +25036,15 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         break;
       case "tour-next":
         state.crew.tour = Math.min(3, state.crew.tour + 1);
+        if (state.crew.tour === 3) closeModal();
         break;
       case "tour-skip":
         state.crew.tour = 3;
+        closeModal();
         break;
       case "tour-replay":
         state.crew.tour = 0;
-        estateView = "map";
-        closeModal();
-        pageTo("farm");
+        showModal("tour");
         break;
       case "crewshop":
       case "guide":
@@ -21495,6 +25114,14 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     save();
   }
   document.addEventListener("click", (e) => {
+    const jump = e.target.closest(".control-jumps a");
+    if (jump) {
+      e.preventDefault();
+      const target = $(jump.hash.slice(1));
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "start" });
+      return;
+    }
     const road = e.target.closest("[data-survey-road]");
     if (road) {
       planner.click("road", road.dataset.surveyRoad);
@@ -21533,10 +25160,19 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       pageTo("agriculture");
       return;
     }
-    if (agriculture.click(b) || desk.click(b) || works.click(b)) return;
+    if (
+      control.click(b) ||
+      shift.click(b) ||
+      agriculture.click(b) ||
+      desk.click(b) ||
+      works.click(b)
+    )
+      return;
     if (b.dataset.tab) pageTo(b.dataset.tab);
-    else if (b.dataset.facility) showModal("facility", b.dataset.facility);
-    else if (b.dataset.act)
+    else if (b.dataset.facility) {
+      if (b.closest("#pins")) inspect("plot", state.crew.selected);
+      else showModal("facility", b.dataset.facility);
+    } else if (b.dataset.act)
       perform(b.dataset.act, b.dataset.key, b.dataset.val);
     else if (b.dataset.do) command(b.dataset.do);
     else if (b.dataset.speed) {
@@ -21553,7 +25189,13 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       update();
       return;
     }
-    if (agriculture.change?.(b) || desk.change(b) || works.change(b)) return;
+    if (
+      control.change(b) ||
+      agriculture.change?.(b) ||
+      desk.change(b) ||
+      works.change(b)
+    )
+      return;
     if (b.dataset.set) {
       b.blur();
       perform(b.dataset.set, b.dataset.key, b.value);
@@ -21574,8 +25216,8 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       return;
     }
     const k = window.FarmWorld?.hit($("world"), e.clientX, e.clientY);
-    if (k?.startsWith("plot-")) perform("plot", "", k.slice(5));
-    else if (k) showModal("facility", k);
+    if (k?.startsWith("plot-")) inspect("plot", Number(k.slice(5)));
+    else if (k) inspect("facility", k);
   });
   $("dialog").addEventListener("close", () => {
     modal = null;
@@ -21659,9 +25301,11 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         const step = dt * state.settings.speed;
         const won = state.won,
           completed = state.completed;
+        window.FarmShiftDisplay.observe(state);
         S.tick(state, step);
         const champion = state.industry.champion;
         I.tick(state, step);
+        window.FarmShiftDisplay.observe(state);
         if (!champion && state.industry.champion) {
           chime(true);
           toast("National distributor charter earned!");
@@ -21758,6 +25402,70 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     summary,
     gauge,
     fmt,
+  });
+  function inspect(kind, id) {
+    if (
+      kind === "plot" &&
+      Number.isInteger(Number(id)) &&
+      state.crew.plots[id]
+    ) {
+      S.action(state, "plot", "", Number(id));
+      save();
+    }
+    shift.inspect(kind, id);
+    if (page !== "farm" || estateView !== "map") pageTo("farm");
+    else {
+      update();
+      draw();
+    }
+  }
+  const control = window.FarmControl.create({
+    state: () => state,
+    put,
+    btn,
+    select,
+    summary,
+    gauge,
+    fmt,
+    icon,
+    esc,
+    sprite,
+    perform,
+    focus: focusEntity,
+    inspect,
+    open: showModal,
+    pageTo,
+  });
+  const shift = window.FarmShiftDisplay.create({
+    state: () => state,
+    put,
+    btn,
+    button,
+    icon,
+    fmt,
+    esc,
+    gauge,
+    summary,
+    fieldPanel,
+    facilityPanel,
+    crewPanel,
+    crewStatus,
+    open: showModal,
+    pageTo,
+    focus: focusEntity,
+    perform,
+    openOrder: (id) => {
+      desk.selectOrder(id);
+      pageTo("orders");
+    },
+    managePlan: () => {
+      control.showTab("plan");
+      update();
+    },
+    showTab: (tab) => {
+      control.showTab(tab);
+      update();
+    },
   });
   clock = state.elapsed;
   pageTo(
