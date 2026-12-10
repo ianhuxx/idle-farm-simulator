@@ -122,7 +122,9 @@
   const select = (verb, k, title, options, selected) =>
     '<label class="select-line"><span>' +
     title +
-    '</span><select data-set="' +
+    '</span><select aria-label="' +
+    esc(title) +
+    '" data-set="' +
     verb +
     '" data-key="' +
     k +
@@ -162,24 +164,40 @@
       if (typeof b === "number") return num(a);
       return typeof a === typeof b;
     }
+    if (v && !Object.hasOwn(v, "crew") && v.field && v.version === 1)
+      S.crew.migrate(v);
     const stock = (o) =>
       o &&
       Object.keys(o).every((k) => goods.includes(k)) &&
       Object.values(o).every((n) => num(n) && Number.isInteger(n));
     const trip = (t) =>
       t &&
+      (!t.path ||
+        (Array.isArray(t.path) &&
+          t.path.length >= 2 &&
+          t.path.length <= 50 &&
+          t.path.every(
+            (p) =>
+              Array.isArray(p) &&
+              p.length === 2 &&
+              p.every((n) => Number.isFinite(n) && Math.abs(n) < 1000),
+          ) &&
+          Array.isArray(t.weights) &&
+          t.weights.length === t.path.length - 1 &&
+          t.weights.every((n) => num(n, 1000) && n > 0))) &&
       fkeys.includes(t.from) &&
       fkeys.includes(t.to) &&
       goods.includes(t.item) &&
-      ["sale", "contract", "pickup"].includes(t.purpose) &&
+      ["sale", "contract", "pickup", "return"].includes(t.purpose) &&
       num(t.qty, 10000) &&
-      t.qty > 0 &&
+      (t.purpose === "return" ? t.qty === 0 : t.qty > 0) &&
       Number.isInteger(t.qty) &&
       (t.purpose !== "sale" || num(t.unit, 1000));
     if (
       !v ||
       v.version !== 1 ||
       !shape(v, base) ||
+      !S.crew.verify(v.crew) ||
       !Object.values(v.levels).every((n) => [1, 2, 3].includes(n)) ||
       !Object.hasOwn(S.crops, v.field.crop) ||
       !Object.hasOwn(S.crops, v.field.next) ||
@@ -238,7 +256,7 @@
       : localStorage.getItem(SAVE + "-profile") === "cooperative"
         ? "cooperative"
         : "homestead";
-    if (profile === "cooperative") state = I.established();
+    if (profile === "cooperative") state = I.openShift();
     const raw = localStorage.getItem(slot());
     if (raw) state = verifySave(JSON.parse(raw));
   } catch {
@@ -249,6 +267,8 @@
     modal = null,
     modalKey = null,
     zoom = 1,
+    camera = "auto",
+    estateView = "map",
     toastTimer,
     feedback = "",
     clock = 0,
@@ -330,6 +350,9 @@
       return;
     save();
     profiles[profile] = state;
+    camera = "auto";
+    zoom = 1;
+    estateView = "map";
     profile = next;
     try {
       const url = new URL(location.href);
@@ -345,7 +368,7 @@
         if (raw) restored = verifySave(JSON.parse(raw));
       } catch {}
     }
-    state = restored || (next === "cooperative" ? I.established() : S.fresh());
+    state = restored || (next === "cooperative" ? I.openShift() : S.fresh());
     I.init(state);
     closeModal();
     works.reset();
@@ -380,6 +403,8 @@
     } catch {}
   }
   function pageTo(p) {
+    if (["farm", "roads", "flow"].includes(p))
+      estateView = p === "roads" ? "plan" : p === "flow" ? "flow" : "map";
     page = ["market", "ledger", "industry"].includes(p) ? p : "farm";
     ["farm", "market", "ledger", "industry"].forEach(
       (k) => ($(k + "-page").hidden = k !== page),
@@ -394,9 +419,15 @@
       market: "Farm market",
       ledger: "Farm ledger",
     }[page];
-    if (location.hash !== "#" + page) {
+    const fragment =
+      page === "farm" && estateView !== "map"
+        ? estateView === "plan"
+          ? "roads"
+          : "flow"
+        : page;
+    if (location.hash !== "#" + fragment) {
       try {
-        history.replaceState(null, "", "#" + page);
+        history.replaceState(null, "", "#" + fragment);
       } catch {
         /* Embedded hosts may disable URL changes. */
       }
@@ -429,23 +460,6 @@
           ? "Laying eggs"
           : "Producing milk"
         : "Needs feed";
-  }
-  function op(k, ico, name, desc, css) {
-    return (
-      '<button class="op-row" data-facility="' +
-      k +
-      '"><span class="op-icon ' +
-      css +
-      '">' +
-      icon(ico) +
-      '</span><span class="op-copy"><b>' +
-      name +
-      "</b><small>" +
-      desc +
-      "</small></span>" +
-      icon("chev") +
-      "</button>"
-    );
   }
   function contractHTML(detailed = false) {
     const c = S.order(state),
@@ -515,6 +529,9 @@
           ))
     );
   }
+  function isBuilt(k) {
+    return !Object.hasOwn(S.crew.buildCosts, k) || state.crew.built[k];
+  }
   function facilityCards() {
     return Object.entries(S.facilities)
       .map(
@@ -523,12 +540,12 @@
           k +
           '"><span class="facility-visual">' +
           sprite(k) +
-          '<span class="level">LV ' +
-          state.levels[k] +
+          '<span class="level">' +
+          (isBuilt(k) ? "LV " + state.levels[k] : "LOT") +
           "</span></span><strong>" +
           f.name +
           "</strong><small>" +
-          tier(k) +
+          (isBuilt(k) ? tier(k) : "Build · " + fmt(S.crew.buildCosts[k])) +
           "</small></button>",
       )
       .join("");
@@ -538,30 +555,35 @@
       works.draw(clock);
       return;
     }
-    if (page !== "farm" || !window.FarmWorld) return;
+    if (page !== "farm" || estateView !== "map" || !window.FarmWorld) return;
     window.FarmWorld.draw($("world"), {
       time: clock,
       zoom,
       routes: state.settings.routes,
       levels: state.levels,
       paused: state.settings.paused,
-      field: state.field,
-      ready: { field: state.field.phase === "ready" },
+      crew: state.crew,
+      milling: state.mill.active,
+      focus:
+        camera === "acre" ||
+        (camera === "auto" &&
+          state.crew.plots.length === 1 &&
+          !Object.values(state.crew.built).some(Boolean)),
       hauls: state.trips.map((t) => ({
         from: t.from,
         to: t.to,
-        progress: t.time / t.duration,
+        path: t.path,
+        progress: C.geo.legAt(t)?.fraction ?? t.time / t.duration,
+        loaded: t.phase !== "collect" && t.purpose !== "return",
       })),
     });
     const pins = window.FarmWorld.anchors($("world")),
       p = pins.field;
     if (!p) return;
+    const lot = state.crew.plots[state.crew.selected];
     const label =
-      state.field.phase === "ready"
-        ? "Harvest ready"
-        : state.field.phase === "empty"
-          ? "Sow field"
-          : S.items[state.field.crop].name + " · " + S.stage(state);
+      C.names[state.crew.selected] +
+      (lot.order ? " · " + C.tasks[lot.order.task] : "");
     const x = p.x,
       y = p.y;
     put(
@@ -578,7 +600,7 @@
   }
   const upgradeNotes = {
     field: [
-      "A tractor harvests larger batches, grows crops faster, and sows the next crop after each harvest.",
+      "Robin drives the tractor between tiles and completes field jobs faster. Harvests yield more, and empty acres are automatically resown.",
       "A self-driving tractor sows and harvests continuously. Larger loads keep your carts busy.",
     ],
     barn: [
@@ -644,7 +666,7 @@
       cost = Math.ceil((100 - w) * 0.55);
     return (
       '<div class="dialog-section">' +
-      summary("Equipment condition", w + "%") +
+      summary("Equipment condition", Math.round(w) + "%") +
       (w < 99
         ? btn(
             "repair",
@@ -658,68 +680,267 @@
       "</div>"
     );
   }
+  const C = S.crew;
   function fieldPanel() {
-    const f = state.field;
-    let control;
-    if (f.phase === "ready")
-      control = btn(
-        "harvest",
-        (state.levels.field >= 2 ? "Tractor harvest" : "Hand harvest") +
-          " · " +
-          S.yieldSize(state) +
-          " " +
-          f.crop,
-        "field",
-        "",
-        "primary",
-      );
-    else if (f.phase === "empty")
-      control = btn(
-        "sow",
-        "Sow " +
-          f.next +
-          (S.crops[f.next].seed
-            ? " · " + fmt(S.crops[f.next].seed)
-            : " · free seed"),
-        "field",
-        "",
-        "primary",
-      );
-    else
-      control = btn(
-        "water",
-        f.watered ? "Field watered" : "Water crop",
-        "field",
-        "",
-        "primary",
-        f.watered,
-      );
-    const crops = Object.entries(S.crops).map(([k, c]) => [
+    const c = state.crew,
+      lot = c.plots[c.selected],
+      o = lot.order;
+    const read = (phase) => lot.tiles.filter((t) => t.phase === phase).length;
+    const choices = Object.entries(S.crops).map(([k, v]) => [
       k,
-      S.items[k].name + " · " + (c.seed ? fmt(c.seed) : "free seed"),
+      S.items[k].name + " · " + (v.seed ? fmt(v.seed) : "free seed"),
     ]);
-    return (
-      '<div class="dialog-section"><div class="between"><h3>' +
-      S.stage(state) +
-      '</h3><span class="badge">' +
-      S.items[f.crop].name +
-      "</span></div>" +
-      (f.phase === "growing" ? gauge(f.growth, "Crop growth") : "") +
-      summary("Soil fertility", f.soil + "%") +
-      summary("Waiting for pickup", pickupText("field")) +
-      select("crop", "field", "Next sowing", crops, f.next) +
-      '<p class="hint">Wheat feeds the mill. Corn sells for more. Clover restores soil and feeds livestock.</p><div class="action-group">' +
-      control +
+    const act = (v, label, style = "secondary") =>
       btn(
-        "fertilize",
-        state.compost ? "Use compost · " + state.compost : "Fertilize · $12",
+        v,
+        label,
         "field",
         "",
-        "secondary",
-        f.soil >= 100,
+        style,
+        !!o ||
+          !lot.tiles.some((t) => C.eligible(t, v)) ||
+          (v === "sow" && state.cash < S.crops[lot.next].seed) ||
+          (v === "fertilize" && !state.compost && state.cash < 12),
+      );
+    const phase = read("ready")
+      ? read("ready") + " ripe"
+      : read("growing")
+        ? read("growing") + " growing"
+        : "Bare soil";
+    const tabs =
+      c.plots.length > 1
+        ? '<div class="acre-tabs" aria-label="Select an acre">' +
+          c.plots
+            .map(
+              (_, i) =>
+                '<button data-act="plot" data-val="' +
+                i +
+                '" aria-pressed="' +
+                (i === c.selected) +
+                '">' +
+                C.names[i] +
+                "</button>",
+            )
+            .join("") +
+          "</div>"
+        : "";
+    const progress = o
+      ? summary(C.tasks[o.task], o.done + " / " + o.total + " tiles") +
+        gauge(o.done / o.total, C.tasks[o.task] + " order")
+      : read("growing")
+        ? summary("Crop growth", pct(state.field.growth)) +
+          gauge(state.field.growth, "Crop growth")
+        : summary("Field condition", phase);
+    return (
+      tabs +
+      '<div class="between"><h3>' +
+      C.names[c.selected] +
+      '</h3><span class="badge">' +
+      lot.tiles.length +
+      " tiles</span></div>" +
+      '<div class="field-numbers"><span><b>' +
+      read("empty") +
+      "</b> bare</span><span><b>" +
+      read("growing") +
+      "</b> growing</span><span><b>" +
+      read("ready") +
+      "</b> ripe</span></div>" +
+      '<div class="order-meter">' +
+      progress +
+      "</div>" +
+      select("crop", "field", "Seed", choices, lot.next) +
+      '<div class="field-buttons">' +
+      act("sow", "Sow " + lot.next, "primary") +
+      act("harvest", "Harvest", "primary") +
+      act("water", "Water") +
+      act(
+        "fertilize",
+        state.compost ? "Compost · " + state.compost : "Fertilize · $12",
       ) +
+      "</div>" +
+      '<div class="field-foot"><span>Soil ' +
+      state.field.soil +
+      "%</span><span>" +
+      tier("field") +
+      "</span></div>"
+    );
+  }
+  const briefings = [
+    [
+      "Plant the first acre",
+      "Choose Sow wheat. Robin walks from the barn and plants each of the twelve tiles. Wheat seed is free.",
+    ],
+    [
+      "Watch the return trip",
+      "Water growing wheat or spread compost. When the first tiles ripen, order a harvest. Robin takes full baskets back to the barn.",
+    ],
+    [
+      "Make the first sale",
+      "Dispatch twelve stored wheat to the village bakery. Spend the proceeds on help, tools or another acre. The first contract opens the railhead.",
+    ],
+  ];
+  function tour() {
+    const n = state.crew.tour;
+    if (n >= briefings.length) return "";
+    const [title, copy] = briefings[n];
+    return (
+      '<div class="briefing"><div><span class="eyebrow">Field notes · ' +
+      (n + 1) +
+      " / 3</span><strong>" +
+      title +
+      "</strong><p>" +
+      copy +
+      '</p></div><div class="brief-actions">' +
+      button("tour-next", n === 2 ? "Got it" : "Next", "secondary compact") +
+      (n < 2 ? button("tour-skip", "Skip", "text-button") : "") +
       "</div></div>"
     );
+  }
+  function crewStatus(w) {
+    if (w.state === "idle") return w.cargo ? "Basket loaded" : "Available";
+    if (w.state === "walk")
+      return "To " + C.names[w.claim[0]] + " · tile " + (w.claim[1] + 1);
+    if (w.state === "work")
+      return C.tasks[w.task] + " · tile " + (w.claim[1] + 1);
+    return {
+      return: "Returning to barn",
+      haul: "Carrying " + w.cargo + " " + w.item,
+      unload: "Unloading at barn",
+      blocked: "Barn full · awaiting space",
+    }[w.state];
+  }
+  function crewPanel() {
+    const c = state.crew;
+    return (
+      '<div class="crew-head"><div><span class="eyebrow">Farmstead</span><h2>Field crew</h2></div>' +
+      button("crewshop", "Hire & equip", "secondary compact") +
+      "</div>" +
+      '<div class="roster">' +
+      c.workers
+        .map(
+          (w) =>
+            '<div class="person-row"><span class="worker-mark">' +
+            icon("sprout") +
+            '</span><div class="person-name"><b>' +
+            C.people[w.id] +
+            "</b><small>" +
+            C.roles[w.role][0] +
+            '</small></div><div class="worker-job"><small>' +
+            crewStatus(w) +
+            "</small>" +
+            gauge(
+              w.state === "idle" ? 0 : w.progress,
+              C.people[w.id] + " task",
+            ) +
+            '</div><small class="basket-count">' +
+            w.cargo +
+            " / " +
+            C.bag(state, w) +
+            "</small></div>",
+        )
+        .join("") +
+      "</div>" +
+      '<div class="field-foot"><span>' +
+      c.workers.length +
+      " / " +
+      C.beds(c) +
+      " beds</span><span>Barn " +
+      S.total(state.stock) +
+      " / " +
+      S.capacity(state) +
+      "</span></div>"
+    );
+  }
+  function shop() {
+    const c = state.crew;
+    const option = (verb, k, val, title, desc, cost, locked = false) =>
+      '<div class="purchase"><div><strong>' +
+      title +
+      "</strong><p>" +
+      desc +
+      "</p></div>" +
+      btn(
+        verb,
+        fmt(cost),
+        k,
+        val,
+        "secondary compact",
+        locked || state.cash < cost,
+      ) +
+      "</div>";
+    let html =
+      '<h2>Crew & land</h2><p class="hint">Each hand claims one tile at a time. Bigger baskets mean fewer walks to the loading barn.</p><div class="dialog-section"><h3>Crew quarters · ' +
+      c.workers.length +
+      " / " +
+      C.beds(c) +
+      " beds</h3>";
+    const descriptions = {
+      hand: "Works every type of field order.",
+      grower: "Sows, waters and fertilizes 65% faster.",
+      reaper: "Harvests tiles 65% faster.",
+      carrier: "Walks 30% faster and carries four extra units.",
+    };
+    for (const [role, [name, cost]] of Object.entries(C.roles))
+      html += option(
+        "hire",
+        "",
+        role,
+        "Hire " + name.toLowerCase(),
+        descriptions[role],
+        cost,
+        c.workers.length >= C.beds(c),
+      );
+    if (c.rooms < 4)
+      html += option(
+        "room",
+        "",
+        "",
+        "Extend quarters",
+        "Add two beds beside the hauling barn.",
+        C.roomPrice(c),
+      );
+    html += '</div><div class="dialog-section"><h3>Field equipment</h3>';
+    if (c.tools < 3)
+      html += option(
+        "tools",
+        "",
+        "",
+        C.toolNames[c.tools],
+        "Shorten the working time on every tile for the whole crew.",
+        C.toolPrice(c),
+      );
+    if (c.baskets < 3)
+      html += option(
+        "basket",
+        "",
+        "",
+        c.baskets === 1 ? "Panniers" : "Field wagons",
+        "Raise base carrying capacity to " +
+          [0, 7, 12][c.baskets] +
+          " units per worker.",
+        C.basketPrice(c),
+      );
+    html +=
+      summary(
+        "Installed",
+        C.toolNames[c.tools] +
+          " · " +
+          [4, 7, 12][c.baskets - 1] +
+          " unit base load",
+      ) +
+      '</div><div class="dialog-section"><h3>Surveyed land · ' +
+      c.plots.length +
+      " / 4 acres</h3>";
+    if (c.plots.length < 4)
+      html += option(
+        "land",
+        "",
+        "",
+        "Buy " + C.names[c.plots.length],
+        "Twelve additional tiles with a road to the barn. Each acre has its own crop and order.",
+        C.landPrice(c),
+      );
+    return html + "</div>";
   }
   function animalPanel(k) {
     const a = state.animals[k],
@@ -768,9 +989,11 @@
           " &rsaquo; " +
           S.facilities[t.to].name +
           "</span><b>" +
-          t.qty +
-          " " +
-          t.item +
+          (t.purpose === "return"
+            ? "Returning empty"
+            : t.phase === "collect"
+              ? "Picking up " + t.qty + " " + t.item
+              : t.qty + " " + t.item) +
           "</b></div>" +
           gauge(t.time / t.duration, "Trip progress"),
       )
@@ -856,6 +1079,29 @@
     );
   }
   function facilityPanel(k) {
+    if (!isBuilt(k))
+      return (
+        '<div class="facility-intro">' +
+        sprite(k) +
+        '<div><span class="eyebrow">Surveyed lot</span><h2>' +
+        S.facilities[k].name +
+        '</h2></div></div><p class="hint">' +
+        {
+          mill: "Build a mill on the processing road to grind two wheat into one flour.",
+          dairy:
+            "Fence the pasture and bring in a herd. Feed and groom the cows to produce milk and compost.",
+          coop: "Stock the poultry yard with hens. Feed the flock and collect eggs and compost.",
+        }[k] +
+        "</p>" +
+        btn(
+          "build",
+          "Build · " + fmt(C.buildCosts[k]),
+          k,
+          "",
+          "primary",
+          state.cash < C.buildCosts[k],
+        )
+      );
     const details =
       k === "field"
         ? fieldPanel()
@@ -885,7 +1131,7 @@
     const steps = [
       [
         "Your first delivery",
-        "Open the crop field and hand-harvest the ripe wheat. Your cart carries batches to the barn. Open the bakery contract and dispatch the wheat as it arrives. Deliver all 12 units to get paid.",
+        "Start by sowing free wheat on Home Acre. Watch your hand work down each row, then water or fertilize. Order a harvest when the wheat ripens. A worker loads their basket and walks to the barn. Dispatch twelve stored wheat to the bakery to get paid.",
       ],
       [
         "Sow, water and fertilize",
@@ -928,6 +1174,7 @@
     );
     return (
       "<h2>Field guide</h2>" +
+      button("tour-replay", "Replay field notes") +
       steps
         .map(
           ([t, d]) =>
@@ -959,7 +1206,7 @@
   function scenarioSettings() {
     const other = profile === "homestead" ? "cooperative" : "homestead";
     return (
-      '<div class="dialog-section"><h3>Farm scenarios</h3><p class="hint">Each scenario has its own save. Homestead begins with hand tools. Established cooperative begins with staffed factories and automated freight.</p><button class="secondary" data-profile="' +
+      '<div class="dialog-section"><h3>Farm scenarios</h3><p class="hint">Each scenario has its own save. Homestead begins with hand tools. Established cooperative opens one simulated minute into an automated shift, with a live traffic and production history.</p><button class="secondary" data-profile="' +
       other +
       '">Switch to ' +
       (other === "cooperative" ? "established cooperative" : "homestead") +
@@ -1005,6 +1252,10 @@
     if (!modal) return;
     let h = "",
       type = "";
+    if (modal === "crewshop") {
+      type = "Farm management";
+      h = shop();
+    }
     if (modal === "plant") {
       type = "District facility";
       h = works.plant(modalKey);
@@ -1193,18 +1444,34 @@
     );
     $("sound").title = $("sound").getAttribute("aria-label");
     if (page === "farm") {
+      $("farm-map-view").hidden = estateView !== "map";
+      $("farm-extra").hidden = estateView === "map";
+      document
+        .querySelectorAll("[data-estate]")
+        .forEach((b) =>
+          b.setAttribute(
+            "aria-pressed",
+            String(b.dataset.estate === estateView),
+          ),
+        );
+      if (estateView !== "map") {
+        planner.render(estateView);
+        renderDialog();
+        return;
+      }
       put(
-        $("operation-list"),
-        op(
-          "field",
-          "wheat",
-          S.items[state.field.crop].name + " field",
-          status("field"),
-          "",
-        ) +
-          op("dairy", "animal", "Dairy pasture", status("dairy"), "animal") +
-          op("barn", "route", "Cart network", status("barn"), "haul"),
+        $("fielddesk"),
+        '<div class="section-title"><span class="symbol">' +
+          icon("sprout") +
+          "</span><h2>Field orders</h2></div>" +
+          fieldPanel(),
       );
+      put($("crewdesk"), crewPanel());
+      put($("fieldnotes"), tour());
+      $("fieldnotes").hidden = state.crew.tour >= 3;
+      $("built-count").textContent =
+        Object.keys(S.facilities).filter(isBuilt).length +
+        " operating · 6 lots";
       put($("contract"), contractHTML());
       put($("facilities"), facilityCards());
       $("runstate").textContent = state.settings.paused
@@ -1219,6 +1486,12 @@
         state.settings.paused ? "Resume simulation" : "Pause simulation",
       );
       $("routes").setAttribute("aria-pressed", String(state.settings.routes));
+      const focused =
+        camera === "acre" ||
+        (camera === "auto" &&
+          state.crew.plots.length === 1 &&
+          !Object.values(state.crew.built).some(Boolean));
+      $("camera").textContent = focused ? "Estate view" : "Acre view";
       $("zoom").textContent = Math.round(zoom * 100) + "%";
       document.querySelectorAll("[data-speed]").forEach((b) => {
         b.classList.toggle(
@@ -1247,6 +1520,16 @@
         state.settings.sound = !state.settings.sound;
         chime();
         break;
+      case "camera": {
+        const focused =
+          camera === "acre" ||
+          (camera === "auto" &&
+            state.crew.plots.length === 1 &&
+            !Object.values(state.crew.built).some(Boolean));
+        camera = focused ? "estate" : "acre";
+        zoom = 1;
+        break;
+      }
       case "zoomin":
         zoom = Math.min(1.6, +(zoom + 0.15).toFixed(2));
         break;
@@ -1264,6 +1547,19 @@
       case "close":
         closeModal();
         break;
+      case "tour-next":
+        state.crew.tour = Math.min(3, state.crew.tour + 1);
+        break;
+      case "tour-skip":
+        state.crew.tour = 3;
+        break;
+      case "tour-replay":
+        state.crew.tour = 0;
+        estateView = "map";
+        closeModal();
+        pageTo("farm");
+        break;
+      case "crewshop":
       case "guide":
       case "settings":
       case "contract":
@@ -1275,11 +1571,12 @@
         pageTo("market");
         break;
       case "reset":
-        state = profile === "cooperative" ? I.established() : S.fresh();
+        state = profile === "cooperative" ? I.openShift() : S.fresh();
         I.init(state);
         works.reset();
-        clock = 0;
+        clock = state.elapsed;
         zoom = 1;
+        camera = "auto";
         closeModal();
         pageTo("farm");
         toast("A fresh season at Clover Creek Farm.");
@@ -1315,6 +1612,12 @@
     save();
   }
   document.addEventListener("click", (e) => {
+    const road = e.target.closest("[data-survey-road]");
+    if (road) {
+      planner.click("road", road.dataset.surveyRoad);
+      update();
+      return;
+    }
     const b = e.target.closest("button,a.brand");
     if (!b || b.disabled) return;
     if (b.classList.contains("brand")) {
@@ -1324,6 +1627,21 @@
     }
     if (b.dataset.profile) {
       changeProfile(b.dataset.profile);
+      return;
+    }
+    if (b.dataset.estate) {
+      pageTo(
+        b.dataset.estate === "plan"
+          ? "roads"
+          : b.dataset.estate === "flow"
+            ? "flow"
+            : "farm",
+      );
+      return;
+    }
+    if (b.dataset.plan) {
+      planner.click(b.dataset.plan, b.dataset.v);
+      update();
       return;
     }
     if (works.click(b)) return;
@@ -1341,6 +1659,11 @@
   });
   document.addEventListener("change", (e) => {
     const b = e.target;
+    if (planner.change(b.dataset.set, b.value)) {
+      b.blur();
+      update();
+      return;
+    }
     if (works.change(b)) return;
     if (b.dataset.set) {
       b.blur();
@@ -1353,7 +1676,8 @@
   });
   $("world").addEventListener("click", (e) => {
     const k = window.FarmWorld?.hit($("world"), e.clientX, e.clientY);
-    if (k) showModal("facility", k);
+    if (k?.startsWith("plot-")) perform("plot", "", k.slice(5));
+    else if (k) showModal("facility", k);
   });
   $("dialog").addEventListener("close", () => {
     modal = null;
@@ -1492,6 +1816,15 @@
       draw();
       save();
     },
+  });
+  const planner = window.FarmPlanning.create({
+    state: () => state,
+    put,
+    btn,
+    select,
+    summary,
+    gauge,
+    fmt,
   });
   clock = state.elapsed;
   pageTo(

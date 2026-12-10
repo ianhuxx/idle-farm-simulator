@@ -1,0 +1,682 @@
+/* Tile ownership, crew assignments and field logistics. World positions use the same
+   isometric survey grid as the renderer. Routes and claims are part of the save. */
+(function (root) {
+  "use strict";
+  const N = root.FarmNetwork || require("./network.js");
+  const names = ["Home Acre", "West Acre", "North Acre", "Upper Acre"];
+  const people = [
+    "Robin",
+    "June",
+    "Kit",
+    "Mara",
+    "Ellis",
+    "Finn",
+    "Ari",
+    "Bea",
+  ];
+  const roles = {
+    hand: ["Farmhand", 120],
+    grower: ["Grower", 185],
+    reaper: ["Harvester", 200],
+    carrier: ["Carrier", 175],
+  };
+  const toolNames = ["Hand tools", "Steel tools", "Precision tools"];
+  const tasks = {
+    sow: "Sowing",
+    water: "Watering",
+    fertilize: "Fertilizing",
+    harvest: "Harvesting",
+  };
+  const buildCosts = { coop: 110, dairy: 165, mill: 145 };
+  const crops = ["wheat", "corn", "clover"];
+  const seeds = { wheat: 0, corn: 16, clover: 5 };
+  const durations = { sow: 1.05, water: 0.7, fertilize: 0.85, harvest: 1.45 };
+  const { tile, barn, rowEdge } = N;
+  function newTile(crop) {
+    return { crop, phase: "empty", growth: 0, watered: false, soil: 80 };
+  }
+  function plot(next = "wheat") {
+    return {
+      next,
+      gate: "auto",
+      order: null,
+      tiles: Array.from({ length: 12 }, () => newTile(next)),
+    };
+  }
+  const parking = [
+    barn,
+    [271, 150],
+    [265, 147],
+    [282, 152],
+    [270, 156],
+    [264, 153],
+    [257, 150],
+    [259, 156],
+  ];
+  function person(id, role) {
+    return {
+      id,
+      role,
+      x: parking[id][0],
+      y: parking[id][1],
+      dir: -1,
+      state: "idle",
+      task: "",
+      progress: 0,
+      cargo: 0,
+      item: "",
+      claim: null,
+      last: null,
+      path: [],
+      distance: 0,
+      duration: 0,
+    };
+  }
+  function create() {
+    return {
+      roads: N.fresh(),
+      history: [],
+      baseline: {
+        at: 0,
+        window: 0,
+        observed: 0,
+        harvest: 0,
+        received: 0,
+        shipped: 0,
+        travel: 0,
+      },
+      plots: [plot()],
+      selected: 0,
+      workers: [person(0, "hand")],
+      rooms: 1,
+      tools: 1,
+      baskets: 1,
+      built: { mill: false, dairy: false, coop: false },
+      tour: 0,
+    };
+  }
+  function migrate(s, established = false) {
+    if (s.crew && !established) return;
+    const c = (s.crew = create());
+    c.tour = 3;
+    Object.keys(c.built).forEach((k) => (c.built[k] = true));
+    c.plots[0].next = s.field.next;
+    for (const t of c.plots[0].tiles)
+      for (const k of ["phase", "crop", "soil", "growth", "watered"])
+        t[k] = s.field[k];
+    if (established) {
+      c.plots.push(plot("corn"), plot("clover"), plot("wheat"));
+      c.rooms = 3;
+      c.tools = 2;
+      c.baskets = 2;
+      for (const role of ["grower", "reaper", "carrier"])
+        c.workers.push(person(c.workers.length, role));
+      for (const [p, lot] of c.plots.entries())
+        for (const [i, t] of lot.tiles.entries()) {
+          t.crop = lot.next;
+          t.growth = p === 0 ? 1 : (i + 1) / 18;
+          t.phase = p === 0 ? "ready" : "growing";
+        }
+    }
+  }
+  const beds = (c) => Math.min(8, c.rooms * 2);
+  const bag = (s, w) =>
+    [4, 7, 12][s.crew.baskets - 1] +
+    (w.role === "carrier" ? 4 : 0) +
+    (s.levels.field - 1) * 2;
+  const roomPrice = (c) => 140 * c.rooms,
+    toolPrice = (c) => 95 * c.tools,
+    basketPrice = (c) => 80 * c.baskets;
+  const landPrice = (c) => [0, 175, 330, 550][c.plots.length];
+  function eligible(t, task) {
+    return task === "sow"
+      ? t.phase === "empty"
+      : task === "harvest"
+        ? t.phase === "ready"
+        : task === "fertilize"
+          ? t.soil < 100
+          : t.phase === "growing" && !t.watered;
+  }
+  function order(s, p, task, S) {
+    const lot = s.crew.plots[p];
+    if (lot.order) return "Finish the current order on this acre first.";
+    if (!lot.tiles.some((t) => eligible(t, task)))
+      return "No eligible tiles on this acre.";
+    const targets = lot.tiles
+      .map((t, i) =>
+        eligible(t, task) || (task === "harvest" && t.phase === "growing")
+          ? i
+          : -1,
+      )
+      .filter((i) => i >= 0);
+    if (task === "sow" && s.cash < seeds[lot.next])
+      return "Wheat seed is free. Choose wheat or sell produce.";
+    if (task === "fertilize" && !s.compost && s.cash < 12)
+      return "Fertilizer costs $12 or one compost.";
+    if (task === "sow" && seeds[lot.next])
+      S.ledger(s, -seeds[lot.next], lot.next + " seed");
+    if (task === "fertilize") {
+      if (s.compost) s.compost--;
+      else S.ledger(s, -12, "Field fertilizer");
+    }
+    lot.order = {
+      task,
+      crop: lot.next,
+      targets,
+      total: targets.length,
+      done: 0,
+    };
+    return (
+      tasks[task] +
+      " ordered on " +
+      names[p] +
+      " · " +
+      targets.length +
+      " tiles."
+    );
+  }
+  function action(s, verb, k, value, S) {
+    const c = s.crew,
+      lot = c.plots[c.selected];
+    if (Object.hasOwn(tasks, verb)) return order(s, c.selected, verb, S);
+    if (verb === "crop" && crops.includes(value)) {
+      lot.next = value;
+      s.field.next = value;
+      return value + " seed selected for " + names[c.selected] + ".";
+    }
+    if (verb === "plot" && c.plots[Number(value)]) {
+      c.selected = Number(value);
+      sync(s);
+      return names[c.selected] + " selected.";
+    }
+    const buy = (cost, label, apply) => {
+      if (s.cash < cost) return "Need $" + (cost - s.cash) + " more.";
+      S.ledger(s, -cost, label);
+      apply();
+      return label + " ready.";
+    };
+    if (verb === "baseline" && [60, 180, 600].includes(Number(value))) {
+      const window = Number(value),
+        r = N.report(s, window);
+      if (r.span < 5) return "Record at least five seconds of activity first.";
+      c.baseline = {
+        at: s.elapsed,
+        window,
+        observed: r.span,
+        harvest: (60 * r.harvest) / r.span,
+        received: (60 * r.received) / r.span,
+        shipped: (60 * r.shipped) / r.span,
+        travel: (60 * (r.walk + r.haul)) / r.span,
+      };
+      return "Shift baseline recorded.";
+    }
+    if (verb === "expandPlot" && lot.tiles.length < 30) {
+      if (lot.order)
+        return "Finish this acre’s current order before extending its boundary.";
+      return buy(N.acresPrice(lot), "Field extension", () => {
+        const n = lot.tiles.length === 12 ? 20 : 30;
+        while (lot.tiles.length < n) lot.tiles.push(newTile(lot.next));
+        sync(s);
+      });
+    }
+    if (verb === "gate" && ["auto", "north", "south"].includes(value)) {
+      lot.gate = value;
+      return names[c.selected] + " gate policy updated.";
+    }
+    if (verb === "link" && Object.hasOwn(N.links, k) && !c.roads.links[k])
+      return buy(
+        N.links[k].price,
+        N.links[k].name,
+        () => (c.roads.links[k] = true),
+      );
+    if (
+      verb === "linkToggle" &&
+      Object.hasOwn(N.links, k) &&
+      c.roads.links[k]
+    ) {
+      c.roads.enabled[k] = !c.roads.enabled[k];
+      return (
+        N.links[k].name +
+        (c.roads.enabled[k] ? " opened." : " closed to new routes.")
+      );
+    }
+    if (
+      verb === "pave" &&
+      Object.hasOwn(N.sections, k) &&
+      N.grade(c, k) < 3 &&
+      N.roads(c).some((r) => r.id === k)
+    ) {
+      const next = N.grade(c, k) + 1;
+      return buy(
+        N.gradePrice(c, k),
+        N.sections[k].name + " · " + N.surfaces[next - 1],
+        () => (c.roads.grades[k] = next),
+      );
+    }
+    if (verb === "surface" && c.roads.surface < 3)
+      return buy(
+        N.districtPrice(c),
+        "Estate road surfacing",
+        () => c.roads.surface++,
+      );
+    if (verb === "land" && c.plots.length < 4)
+      return buy(landPrice(c), names[c.plots.length], () => {
+        c.plots.push(plot());
+        c.selected = c.plots.length - 1;
+        sync(s);
+      });
+    if (verb === "tools" && c.tools < 3)
+      return buy(toolPrice(c), toolNames[c.tools], () => c.tools++);
+    if (verb === "basket" && c.baskets < 3)
+      return buy(basketPrice(c), "Field carrying gear", () => c.baskets++);
+    if (verb === "room" && c.rooms < 4)
+      return buy(roomPrice(c), "Crew quarters", () => c.rooms++);
+    if (verb === "hire" && Object.hasOwn(roles, value)) {
+      if (c.workers.length >= beds(c))
+        return "Expand crew quarters for more beds.";
+      return buy(
+        roles[value][1],
+        roles[value][0] + " " + people[c.workers.length],
+        () => c.workers.push(person(c.workers.length, value)),
+      );
+    }
+    if (verb === "build" && Object.hasOwn(buildCosts, k) && !c.built[k])
+      return buy(
+        buildCosts[k],
+        S.facilities[k].name,
+        () => (c.built[k] = true),
+      );
+    return null;
+  }
+  const toBarn = (c, p, i) => N.fieldRoute(c, p, i).path;
+  function between(c, last, p, i) {
+    if (!last) return [...toBarn(c, p, i)].reverse().concat([tile(p, i)]);
+    const [prev, j] = last;
+    if (prev === p && N.cell(i)[1] === N.cell(j)[1]) return [tile(p, i)];
+    if (prev === p) return [rowEdge(prev, j), rowEdge(p, i), tile(p, i)];
+    const a = toBarn(c, prev, j),
+      b = toBarn(c, p, i);
+    while (
+      a.length > 1 &&
+      b.length > 1 &&
+      a.at(-2).join() === b.at(-2).join()
+    ) {
+      a.pop();
+      b.pop();
+    }
+    return [...a, ...b.reverse(), tile(p, i)];
+  }
+  const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  function travel(w, state, path) {
+    let here = [w.x, w.y];
+    w.distance = 0;
+    w.path = [];
+    for (const point of path) {
+      const d = distance(here, point);
+      if (d > 0.001) {
+        w.path.push(point);
+        w.distance += d;
+        here = point;
+      }
+    }
+    w.state = state;
+    w.progress = 0;
+    w.duration = w.distance;
+  }
+  function walk(s, w, dt, baseSpeed) {
+    while (w.path.length && dt > 0) {
+      const [x, y] = w.path[0],
+        dx = x - w.x,
+        dy = y - w.y,
+        d = Math.hypot(dx, dy);
+      if (dx) w.dir = Math.sign(dx);
+      const id = N.segment([w.x, w.y], [x, y]);
+      const speed = baseSpeed * N.factor(id ? N.grade(s.crew, id) : 1);
+      const used = Math.min(dt * speed, d);
+      N.measureRoad(s, id, used / speed);
+      w.distance = Math.max(0, w.distance - used);
+      dt -= used / speed;
+      if (used === d) {
+        w.x = x;
+        w.y = y;
+        w.path.shift();
+      } else {
+        w.x += (dx * used) / d;
+        w.y += (dy * used) / d;
+      }
+    }
+    w.progress = w.path.length
+      ? 1 - w.distance / Math.max(0.001, w.duration)
+      : 1;
+    return !w.path.length;
+  }
+  function skill(w, task) {
+    return (w.role === "grower" && task !== "harvest") ||
+      (w.role === "reaper" && task === "harvest")
+      ? 1.65
+      : 1;
+  }
+  function amount(s, t, i) {
+    return (
+      1 +
+      (i % 3 === 0 ? 1 : 0) +
+      (t.soil >= 95 ? 1 : 0) +
+      (t.watered && i % 2 === 0 ? 1 : 0) +
+      (t.crop === "clover" && i % 2 === 1 ? 1 : 0) +
+      (s.levels.field > 1 ? 1 : 0)
+    );
+  }
+  function assign(s, w) {
+    const opts = [];
+    for (const [p, lot] of s.crew.plots.entries()) {
+      const o = lot.order;
+      if (!o) continue;
+      for (const i of o.targets) {
+        const t = lot.tiles[i];
+        if (!eligible(t, o.task)) continue;
+        if (s.crew.workers.some((h) => h.claim?.[0] === p && h.claim[1] === i))
+          continue;
+        if (
+          w.cargo &&
+          (o.task !== "harvest" ||
+            t.crop !== w.item ||
+            w.cargo + amount(s, t, i) > bag(s, w))
+        )
+          continue;
+        const walkDist = distance([w.x, w.y], tile(p, i));
+        opts.push({
+          p,
+          i,
+          score:
+            walkDist / skill(w, o.task) +
+            (w.last?.[0] === p && N.cell(w.last[1])[1] === N.cell(i)[1]
+              ? -35
+              : 0),
+        });
+      }
+    }
+    if (opts.length) {
+      const { p, i } = opts.sort((a, b) => a.score - b.score)[0];
+      w.claim = [p, i];
+      w.task = s.crew.plots[p].order.task;
+      travel(w, "walk", between(s.crew, w.last, p, i));
+      return;
+    }
+    if (w.last) {
+      travel(w, w.cargo ? "haul" : "return", toBarn(s.crew, ...w.last));
+      w.last = null;
+      if (!w.cargo) w.task = "";
+    } else if (!w.cargo && distance([w.x, w.y], parking[w.id]) > 0.01) {
+      travel(w, "return", [parking[w.id]]);
+    }
+  }
+  function finish(s, w) {
+    const [p, i] = w.claim,
+      lot = s.crew.plots[p],
+      o = lot.order,
+      t = lot.tiles[i];
+    const sample = N.sample(s);
+    sample.tiles++;
+    sample.plots[p]++;
+    if (o.task === "sow")
+      Object.assign(t, {
+        phase: "growing",
+        crop: o.crop,
+        growth: 0,
+        watered: false,
+      });
+    if (o.task === "water") t.watered = true;
+    if (o.task === "fertilize") t.soil = Math.min(100, t.soil + 20);
+    if (o.task === "harvest") {
+      const qty = amount(s, t, i);
+      w.item = t.crop;
+      w.cargo += qty;
+      s.harvested += qty;
+      sample.harvest += qty;
+      t.soil = Math.min(
+        100,
+        Math.max(15, t.soil + (t.crop === "clover" ? 18 : -9)),
+      );
+      t.phase = "empty";
+      t.growth = 0;
+      t.watered = false;
+      s.wear.field = Math.max(35, s.wear.field - 0.3);
+    }
+    o.targets = o.targets.filter((n) => n !== i);
+    o.done++;
+    if (!o.targets.length) lot.order = null;
+    w.last = w.claim;
+    w.claim = null;
+    w.state = "idle";
+    w.progress = 0;
+    w.task = "";
+  }
+  function sync(s) {
+    const lot = s.crew.plots[s.crew.selected],
+      tiles = lot.tiles;
+    const sample =
+      tiles.find((t) => t.phase === "ready") ||
+      tiles.find((t) => t.phase === "growing") ||
+      tiles[0];
+    Object.assign(s.field, {
+      phase: sample.phase,
+      crop: sample.crop,
+      next: lot.next,
+      growth: tiles.reduce((a, t) => a + t.growth, 0) / tiles.length,
+      soil: Math.round(tiles.reduce((a, t) => a + t.soil, 0) / tiles.length),
+      watered: tiles
+        .filter((t) => t.phase === "growing")
+        .every((t) => t.watered),
+    });
+  }
+  function tick(s, dt, S) {
+    for (const [p, lot] of s.crew.plots.entries()) {
+      for (const t of lot.tiles)
+        if (t.phase === "growing") {
+          t.growth = Math.min(
+            1,
+            t.growth +
+              (dt / S.crops[t.crop].seconds) *
+                (t.watered ? 1.3 : 1) *
+                (S.conditions(s) === "Rainy" ? 1.23 : 1) *
+                (0.7 + 0.003 * s.wear.field),
+          );
+          if (t.growth === 1) t.phase = "ready";
+        }
+      const o = lot.order;
+      // Watering can be overtaken by ripening while a worker is en route.
+      if (o?.task === "water") {
+        o.targets = o.targets.filter(
+          (i) =>
+            eligible(lot.tiles[i], "water") ||
+            s.crew.workers.some((w) => w.claim?.[0] === p && w.claim[1] === i),
+        );
+        o.total = o.done + o.targets.length;
+        if (!o.targets.length) lot.order = null;
+      }
+      if (!lot.order && s.levels.field >= 2) {
+        if (s.levels.field === 3 && lot.tiles.some((t) => t.phase === "ready"))
+          order(s, p, "harvest", S);
+        else if (lot.tiles.some((t) => t.phase === "empty"))
+          order(s, p, "sow", S);
+      }
+    }
+    for (const w of s.crew.workers) {
+      if (w.state === "idle") assign(s, w);
+      const timeKey =
+        w.state === "return" ? "walk" : w.state === "work" ? "work" : w.state;
+      N.sample(s)[timeKey] += dt;
+      if (["walk", "return", "haul"].includes(w.state)) {
+        const speed =
+          (w.role === "carrier" ? 61 : 47) *
+          (w.id === 0 && s.levels.field > 1 ? 1.38 : 1);
+        if (!walk(s, w, dt, speed)) continue;
+        if (w.state === "walk") {
+          w.state = "work";
+          w.progress = 0;
+          w.duration =
+            durations[w.task] /
+            (skill(w, w.task) *
+              [1, 1.45, 2][s.crew.tools - 1] *
+              (w.id === 0 ? [1, 1.8, 2.6][s.levels.field - 1] : 1) *
+              (0.55 + 0.0045 * s.wear.field));
+        } else {
+          w.state = w.cargo ? "unload" : "idle";
+          w.progress = 0;
+          w.duration = 0.8;
+        }
+      } else if (w.state === "work") {
+        w.progress = Math.min(1, w.progress + dt / w.duration);
+        if (w.progress === 1) finish(s, w);
+      } else if (w.state === "unload" || w.state === "blocked") {
+        w.progress = Math.min(1, w.progress + dt / 0.8);
+        if (w.progress === 1) {
+          const n = Math.min(
+            w.cargo,
+            Math.max(0, S.capacity(s) - S.total(s.stock) - S.inbound(s)),
+          );
+          if (n) {
+            N.sample(s).received += n;
+            s.stock[w.item] += n;
+            w.cargo -= n;
+            s.flow.push({ at: s.elapsed, from: "field", to: "barn", qty: n });
+          }
+          if (w.cargo) w.state = "blocked";
+          else {
+            w.state = "idle";
+            w.task = "";
+            w.item = "";
+            w.progress = 0;
+          }
+        }
+      }
+    }
+    sync(s);
+  }
+  function verify(c) {
+    const int = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+    const num = (n, max) => Number.isFinite(n) && n >= 0 && n <= max;
+    const point = (a) =>
+      Array.isArray(a) && a.length === 2 && a.every((n) => num(n, 400));
+    if (
+      !c ||
+      !N.verify(c) ||
+      !Array.isArray(c.plots) ||
+      !int(c.plots.length, 1, 4) ||
+      !int(c.selected, 0, c.plots.length - 1) ||
+      !int(c.rooms, 1, 4) ||
+      !int(c.tools, 1, 3) ||
+      !int(c.baskets, 1, 3) ||
+      !int(c.tour, 0, 3) ||
+      !c.built ||
+      !Object.keys(buildCosts).every((k) => typeof c.built[k] === "boolean")
+    )
+      return false;
+    if (
+      !c.plots.every(
+        (l) =>
+          l &&
+          crops.includes(l.next) &&
+          ["auto", "north", "south"].includes(l.gate) &&
+          Array.isArray(l.tiles) &&
+          [12, 20, 30].includes(l.tiles.length) &&
+          l.tiles.every(
+            (t) =>
+              t &&
+              crops.includes(t.crop) &&
+              ["empty", "growing", "ready"].includes(t.phase) &&
+              num(t.growth, 1) &&
+              num(t.soil, 100) &&
+              typeof t.watered === "boolean",
+          ) &&
+          (l.order === null ||
+            (l.order &&
+              Object.hasOwn(tasks, l.order.task) &&
+              crops.includes(l.order.crop) &&
+              Array.isArray(l.order.targets) &&
+              l.order.targets.every((i) => int(i, 0, l.tiles.length - 1)) &&
+              new Set(l.order.targets).size === l.order.targets.length &&
+              int(l.order.done, 0, l.tiles.length) &&
+              int(l.order.total, 1, l.tiles.length) &&
+              l.order.done + l.order.targets.length === l.order.total)),
+      )
+    )
+      return false;
+    const ref = (a) =>
+      Array.isArray(a) &&
+      a.length === 2 &&
+      int(a[0], 0, c.plots.length - 1) &&
+      int(a[1], 0, c.plots[a[0]].tiles.length - 1);
+    if (!Array.isArray(c.workers) || !int(c.workers.length, 1, beds(c)))
+      return false;
+    const claims = new Set();
+    return c.workers.every((w, id) => {
+      if (
+        !w ||
+        w.id !== id ||
+        !Object.hasOwn(roles, w.role) ||
+        !point([w.x, w.y]) ||
+        ![-1, 1].includes(w.dir) ||
+        ![
+          "idle",
+          "walk",
+          "work",
+          "haul",
+          "return",
+          "unload",
+          "blocked",
+        ].includes(w.state) ||
+        !num(w.progress, 1.00001) ||
+        !int(w.cargo, 0, 24) ||
+        !(w.cargo ? crops.includes(w.item) : w.item === "") ||
+        !num(w.duration, 2000) ||
+        !num(w.distance, 2000) ||
+        !Array.isArray(w.path) ||
+        w.path.length > 32 ||
+        !w.path.every(point) ||
+        (w.last !== null && !ref(w.last))
+      )
+        return false;
+      if (w.state === "work" || w.state === "walk") {
+        if (!ref(w.claim)) return false;
+        const [p, i] = w.claim,
+          o = c.plots[p].order,
+          key = p + "-" + i;
+        if (
+          !o ||
+          !o.targets.includes(i) ||
+          o.task !== w.task ||
+          claims.has(key)
+        )
+          return false;
+        claims.add(key);
+      } else if (w.claim !== null) return false;
+      return true;
+    });
+  }
+  const api = {
+    create,
+    migrate,
+    verify,
+    action,
+    tick,
+    sync,
+    amount,
+    eligible,
+    bag,
+    beds,
+    roomPrice,
+    toolPrice,
+    basketPrice,
+    landPrice,
+    names,
+    people,
+    roles,
+    toolNames,
+    tasks,
+    buildCosts,
+    geo: N,
+  };
+  root.FarmCrew = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);

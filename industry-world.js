@@ -247,91 +247,73 @@
     oval(x, y, rx, rx, color);
     oval(ex, ey, rx, rx, color);
   }
-  const roadPaths = [
-    [
-      [-80, 22],
-      [78, 101],
-      [142, 69],
-      [244, 120],
-      [289, 142],
-      [418, 207],
-      [491, 171],
-      [617, 234],
-    ],
-    [
-      [-77, 324],
-      [81, 245],
-      [121, 225],
-      [208, 181],
-      [289, 142],
-      [405, 84],
-      [448, 63],
-      [565, 121],
-    ],
-    [
-      [96, 149],
-      [158, 180],
-      [208, 205],
-      [252, 227],
-      [327, 190],
-      [369, 169],
-      [460, 124],
-    ],
-    [
-      [209, 143],
-      [236, 156],
-      [257, 166],
-    ],
-    [
-      [273, 90],
-      [295, 101],
-      [316, 111],
-    ],
-    [
-      [169, 212],
-      [181, 217],
-      [206, 205],
-    ],
-    [
-      [339, 142],
-      [355, 150],
-      [370, 143],
-    ],
-    [
-      [268, 209],
-      [283, 217],
-      [311, 203],
-    ],
-    [
-      [373, 209],
-      [392, 218],
-      [416, 206],
-    ],
+  // Roads and dispatch routes share junction coordinates. A painted lane is
+  // always the lane a truck actually follows, including at three-way turns.
+  const junction = {
+    west: [154, 208], cross: [186, 193], grain: [243, 165],
+    hub: [289, 142], steam: [245, 121], cold: [328, 161.5],
+    east: [417, 206], south: [252, 226], ovens: [275, 214.5],
+    north: [369, 102], shore: [369, 168], freightGate: [186, 241],
+    mill: [207, 147], power: [277, 92], creamery: [341, 142],
+    depot: [170, 215], bakery: [267, 211], packing: [374, 211],
+    depotApron: [183, 221], bayJunction: [212, 206], quay: [200, 230], packingGate: [392, 220],
+    creameryGate: [354, 148.5], powerGate: [289, 98],
+  };
+  const laneGroups = [
+    ["west", "cross", "grain", "hub", "north"],
+    ["steam", "hub", "cold", "east"],
+    ["cross", "bayJunction", "south", "ovens", "shore"],
+    ["mill", "grain"], ["power", "powerGate", "steam"],
+    ["creamery", "creameryGate", "cold"], ["bakery", "ovens"],
+    ["packing", "packingGate", "east"], ["depot", "west"],
+    ["depot", "depotApron", "quay", "freightGate"],
+    ["depotApron", "bayJunction"],
   ];
+  const roadPaths = laneGroups.map((lane) => lane.map((key) => junction[key]));
+  const approachPaths = [
+    [[-80, 22], [78, 101], [142, 69], junction.steam],
+    [[-77, 324], [81, 245], junction.west],
+    [junction.north, [448, 63], [565, 121]],
+    [junction.east, [489, 170], [617, 234]],
+    [junction.shore, [460, 123]],
+  ];
+  const roadNetwork = new Map();
+  for (const lane of laneGroups) {
+    for (let i = 1; i < lane.length; i++) {
+      const a = lane[i - 1], b = lane[i];
+      if (!roadNetwork.has(a)) roadNetwork.set(a, []);
+      if (!roadNetwork.has(b)) roadNetwork.set(b, []);
+      roadNetwork.get(a).push(b);
+      roadNetwork.get(b).push(a);
+    }
+  }
+  function strokeRoads(paths, width, color) {
+    for (const path of paths) {
+      for (let i = 1; i < path.length; i++) roadSegment(path[i - 1], path[i], width, color);
+    }
+  }
+  function dashed(a, b, step, length, color, width = 1, margin = 0) {
+    const distance = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (let k = margin; k + length < distance - margin; k += step) {
+      line(...mix(a, b, k / distance), ...mix(a, b, (k + length) / distance), color, width);
+    }
+  }
   function roads(r) {
-    const colors =
-      r === 0
-        ? ["#9c9f80", "#c0b69b", "#b0aa91", "#aaa890"]
-        : ["#949b8c", "#cdc8b2", "#aeb1a2", "#a2aa9e"];
-    for (const [i, w] of [
-      [0, 7],
-      [1, 6],
-      [2, 5],
-      [3, 3.3],
-    ])
-      for (const path of roadPaths)
-        for (let j = 1; j < path.length; j++)
-          roadSegment(path[j - 1], path[j], w, colors[i]);
-    for (const path of roadPaths)
-      for (let j = 1; j < path.length; j++) {
-        const a = path[j - 1],
-          b = path[j],
-          len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        for (let k = 0; k < len / 3; k++) {
-          const [x, y] = mix(a, b, rng());
-          rect(x, y + (rng() - 0.5) * 8, 1 + rng() * 2, 1, pick(colors));
-        }
-      }
+    const schemes = [
+      ["#939781", "#c6bea5", "#a9a58f", "#e4d7b4"],
+      ["#87948a", "#c5c5b2", "#949e94", "#d6d6be"],
+      ["#87988e", "#c0c5b7", "#98a7a0", "#e6dec0"],
+    ];
+    const [verge, curb, asphalt, paint] = schemes[r];
+    const all = roadPaths.concat(approachPaths);
+    for (const [w, c] of [[6.5, verge], [5.5, curb], [4.5, asphalt]]) {
+      strokeRoads(all, w, c);
+    }
+    // Full-size traffic has center lines. Plant spurs and the loadout apron
+    // are unmarked at their intersections, where reversing rigs need space.
+    for (const path of roadPaths.slice(0, 3).concat(approachPaths)) {
+      for (let i = 1; i < path.length; i++) dashed(path[i - 1], path[i], 14, 4, paint, 1, 6);
+    }
   }
   function tree(x, y, s = 1, warm = false) {
     oval(x + 2 * s, y + 1, 9 * s, 2.4 * s, "#899a77");
@@ -574,9 +556,8 @@
       panel(0.26, 0.72, 2, options.oven ? 11 : 12, p.trim, false);
       panel(0.29, 0.69, 2, 10, options.oven ? "#814e3e" : "#5a716c", false);
       if (options.oven) {
-        panel(0.34, 0.64, 3, 7, "#ba744a", false);
-        panel(0.4, 0.61, 3, 6, "#e6a251", false);
-        panel(0.47, 0.55, 3, 5, "#f5c774", false);
+        panel(0.34, 0.64, 3, 7, "#675747", false);
+        beam(0.36, 3, 0.62, 3, "#96806a", false);
       } else
         for (let z = 4; z < 10; z += 2) beam(0.3, z, 0.69, z, "#7d9185", false);
     }
@@ -1012,6 +993,66 @@
       );
     }
   }
+  const apronColor = {
+    mill: "#cfaa72", creamery: "#9ebfbb", bakery: "#c99876",
+    packing: "#97ac83", power: "#bdaf78", depot: "#8fa9a5",
+  };
+  function parcel(name, r, level) {
+    const { x, y, a, b } = lots[name];
+    plot(x, y, a, b, r);
+    if (!level) return;
+    // The first band follows the building frontage. Short painted divisions
+    // mark the additional load positions available to the expanded plant.
+    const curb = apronColor[name];
+    line(x - a + 2, y - a / 2 + 1, x - 2, y - 1, curb, 2);
+    line(x + 1, y - 1, x + b - 2, y - b / 2, curb, 2);
+    const count = Math.min(4, level);
+    for (let n = 0; n < count; n++) {
+      const xx = x + 9 + n * 5, yy = y - 1 - (xx - x) / 2;
+      line(xx, yy, xx + 3, yy + 2, "#ece2c6");
+    }
+  }
+  function freightPlatform(r, capacity) {
+    const left = 111, right = 234;
+    const edge = (x) => railLineY(x) - 6;
+    function slab(i, end, depth, tone) {
+      poly([[i, edge(i)], [end, edge(end)], [end, edge(end) - depth],
+        [i, edge(i) - depth]], tone);
+    }
+    slab(left, right, 11, ["#bdb39a", "#a4a79a", "#a6b3ad"][r]);
+    line(left, edge(left), right, edge(right), "#79897d", 2);
+    line(left, edge(left) - 2, right, edge(right) - 2, "#e7cf8f", 2);
+    for (let x = left + 8; x < right; x += 15) {
+      line(x, edge(x) - 3, x - 3, edge(x) - 10, "#949b8e");
+    }
+    if (!capacity) return;
+    // The railhead stages grain sacks, the town uses shuttered pallet bays,
+    // and the port handles standardized containers along a bonded quay.
+    if (r === 0) {
+      for (let i = 0; i < 3; i++) {
+        const x = 121 + i * 7, y = edge(x) - 7;
+        block(x, y, 5, 4, 1, "#b99a64", "#8f7955", "#947d59");
+        for (let z = 0; z < 2; z++) {
+          oval(x - 1 + z * 2, y - 3 - z * 2, 4, 2, "#ad9980");
+          rect(x - 3 + z * 2, y - 4 - z * 2, 4, 1, "#d5bd90");
+        }
+      }
+    } else if (r === 1) {
+      building(135, edge(135) - 7, 14, 11, 7, "brick", { roof: "saw", door: true });
+      crates(149, edge(149) - 7, 2);
+    } else {
+      for (let i = 0; i < 3; i++) container(120 + i * 12, edge(120 + i * 12) - 5, i);
+    }
+    // Truck stands are off the road, with a forward exit into the apron.
+    const colors = ["#b9ab8c", "#b0b2a1", "#acb7ac"];
+    for (let i = 0; i < Math.min(4, capacity); i++) {
+      const [x, y] = truckStand(i);
+      lot(x + 4, y + 3, 12, 12, colors[r]);
+      line(x - 8, y - 3, x + 3, y + 3, "#e1d6b9");
+      line(x + 4, y + 3, x + 12, y - 1, "#e1d6b9");
+    }
+    gate(211, 235, 8);
+  }
   function vacant(x, y, a, b, r, key) {
     const ground = r === 2 ? "#afb4a5" : "#acae91";
     lot(x, y, a - 3, b - 3, ground);
@@ -1163,7 +1204,7 @@
     block(xx, yy, 9, 8, 6, "#c19770", "#ac7555", "#996c54");
     oval(xx - 2, yy - 6, 7, 4, "#c4916d");
     rect(xx - 4, yy - 5, 4, 5, "#7b5e4d");
-    rect(xx - 3, yy - 3, 2, 2, "#d9a364");
+    rect(xx - 3, yy - 3, 2, 2, "#675747");
     if (l >= 2) {
       tank(x - 25, y - 12, 5, 14, "cream");
       crates(x + 25, y - 11, 3);
@@ -1446,8 +1487,8 @@
     rails(r);
     fringe(r);
     furnishings(r);
-    for (const [name, { x, y, a, b }] of Object.entries(lots))
-      plot(x, y, a, b, r);
+    for (const name of names) parcel(name, r, levels[name]);
+    freightPlatform(r, levels.depot);
     // Steel communication poles, a small lineside office and loading platforms
     // keep a greenfield depot visibly connected to the surrounding settlement.
     building(115, 223, 12, 10, 9, "cream", { roof: "gable", peak: 4 });
@@ -1484,27 +1525,39 @@
     caches.set(key, c);
     return c;
   }
-  const hub = [289, 142],
-    south = [327, 190];
-  const stops = {
-    mill: [[208, 146], [236, 156], [257, 166], hub],
-    power: [[278, 93], [295, 101], [316, 111], hub],
-    creamery: [[338, 142], [355, 150], [369, 169], south, hub],
-    depot: [[169, 213], [181, 217], [206, 205], [252, 227], south, hub],
-    bakery: [[270, 211], [283, 217], [311, 203], south, hub],
-    packing: [[373, 212], [392, 218], [417, 206], [369, 182], south, hub],
-  };
+  const cachedRoutes = new Map();
   function route(from, to) {
-    const a = stops[from],
-      b = stops[to];
-    if (!a || !b || from === to) return [];
-    let i = a.length - 1,
-      j = b.length - 1;
-    while (i > 0 && j > 0 && a[i - 1] === b[j - 1]) {
-      i--;
-      j--;
+    if (!roadNetwork.has(from) || !roadNetwork.has(to) || from === to) return [];
+    const key = from + ":" + to;
+    if (cachedRoutes.has(key)) return cachedRoutes.get(key);
+    const distances = new Map([[from, 0]]), previous = new Map();
+    const pending = new Set(roadNetwork.keys());
+    while (pending.size) {
+      let next, best = Infinity;
+      for (const name of pending) {
+        if (distances.has(name) && distances.get(name) < best) {
+          next = name;
+          best = distances.get(name);
+        }
+      }
+      if (!next || next === to) break;
+      pending.delete(next);
+      for (const neighbor of roadNetwork.get(next)) {
+        if (!pending.has(neighbor)) continue;
+        const a = junction[next], b = junction[neighbor];
+        const cost = best + Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (cost < (distances.get(neighbor) ?? Infinity)) {
+          distances.set(neighbor, cost);
+          previous.set(neighbor, next);
+        }
+      }
     }
-    return a.slice(0, i + 1).concat(b.slice(0, j).reverse());
+    const path = [];
+    if (distances.has(to)) {
+      for (let node = to; node; node = previous.get(node)) path.unshift(junction[node]);
+    }
+    cachedRoutes.set(key, path);
+    return path;
   }
   function onPath(p, t) {
     const lengths = p
@@ -1522,21 +1575,36 @@
     }
     return [...p[p.length - 1], 1];
   }
-  function traceRoutes(levels) {
-    for (const k of names)
-      if (levels[k]) {
-        const path = stops[k];
-        for (let j = 1; j < path.length; j++) {
-          const a = path[j - 1],
-            b = path[j],
-            d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-          for (let i = 0; i < d; i += 5) {
-            const [x, y] = mix(a, b, i / d);
-            rect(x, y, 2, 2, "#537d74");
-            rect(x, y, 2, 1, "#c9dba6");
-          }
-        }
+  function traceRoutes(levels, shipments) {
+    if (!levels.depot) return;
+    const seen = new Set();
+    for (const k of names.concat("freightGate")) {
+      if (k !== "freightGate" && !levels[k]) continue;
+      const path = route(k, "depot");
+      for (let j = 1; j < path.length; j++) {
+        const a = path[j - 1], b = path[j];
+        const edge = [a.join(","), b.join(",")].sort().join(":");
+        if (seen.has(edge)) continue;
+        seen.add(edge);
+        dashed(a, b, 6, 2, "#4f8071", 2);
+        dashed(a, b, 6, 2, "#d4dfaf");
       }
+    }
+    // Amber segments show the route reserved by a live shipment.
+    for (const trip of shipments) {
+      const path = shipmentPath(trip, levels);
+      for (let j = 1; j < path.length; j++) {
+        dashed(path[j - 1], path[j], 7, 3, "#946f42", 2);
+        dashed(path[j - 1], path[j], 7, 3, "#efd385");
+      }
+    }
+  }
+  function shipmentPath(trip, levels) {
+    // External freight can contain goods with no local processing plant.
+    // Deliver those loads to or from the warehouse staging area.
+    const origin = levels[trip.from] ? trip.from : "freightGate";
+    const destination = levels[trip.to] ? trip.to : "freightGate";
+    return route(origin, destination);
   }
   function freight(x, y, dir, kind = 0) {
     const p = (a, b) => [x + dir * a, y + b];
@@ -1729,14 +1797,56 @@
         line(x + i, v(i) - 9, x + i, v(i) - 5, top);
     }
   }
-  function train(t, track, r) {
-    const period = track === 0 ? 64 : 97,
-      progress = ((t + (track === 0 ? 29 : 63)) % period) / period;
-    const lead = track === 0 ? -96 + progress * 950 : 795 - progress * 950;
-    const count = r === 2 ? 5 : r === 1 ? 4 : 3;
-    for (let i = count; i >= 1; i--)
-      wagon(lead - (track === 0 ? 1 : -1) * i * 31, track, i, t);
+  function train(lead, track, count, wheelTime) {
+    for (let i = count; i >= 1; i--) wagon(lead - i * 31, track, i, wheelTime);
     locomotive(lead, track);
+  }
+  function truckStand(index) {
+    const column = index % 2, row = Math.floor(index / 2);
+    return [219 + column * 22 - row * 13, 229 - column * 4.5 - row * 8];
+  }
+  function drawFreight(levels, shipments) {
+    if (!levels.depot) return;
+    const travel = [], trains = [], loads = [];
+    const clamp = (v) => Math.max(0, Math.min(1, v));
+    for (const [i, trip] of shipments.entries()) {
+      const p = clamp(Number(trip.progress) || 0);
+      const inbound = trip.from === "depot";
+      // Model a single trip in successive legs: train, platform handling,
+      // then road for incoming stock. Outbound cargo takes the reverse path.
+      if (inbound ? p < 0.4 : p > 0.6) {
+        trains.push(inbound ? { x: -42 + 244 * p / 0.4, wheel: p } :
+          { x: 202 + 420 * (p - 0.6) / 0.4, wheel: p });
+      } else if (inbound ? p <= 0.56 : p >= 0.44) {
+        loads.push(inbound ? (p - 0.4) / 0.16 : (p - 0.44) / 0.16);
+      } else {
+        const path = shipmentPath(trip, levels);
+        if (path.length) {
+          const progress = inbound ? (p - 0.56) / 0.44 : p / 0.44;
+          travel.push({ position: onPath(path, clamp(progress)), palette: i % 2 });
+        }
+      }
+    }
+    // Each built depot level adds one road vehicle. Inactive vehicles occupy
+    // marked stands, leaving the goods lane unobstructed.
+    for (let i = travel.length; i < Math.min(levels.depot, 4); i++) {
+      freight(...truckStand(i), 1, i % 2);
+    }
+    for (const item of travel) freight(...item.position, item.palette);
+    const handling = loads[0];
+    if (handling === undefined) forklift(176, 232, 1);
+    else {
+      const offset = Math.sin(clamp(handling) * Math.PI) * 9;
+      forklift(176 + offset, 232 + offset * 0.5, handling < 0.5 ? 1 : -1);
+    }
+    // A shunter remains at the platform until a real load needs rail haulage.
+    const consists = Math.min(3, levels.depot + 1);
+    if (!trains.length) train(202, 0, consists, 0);
+    else {
+      for (const [i, movement] of trains.slice(0, 2).entries()) {
+        train(movement.x, i, consists, movement.wheel * 18);
+      }
+    }
   }
   function steam(x, y, t, k = 1) {
     for (let i = 0; i < 4; i++) {
@@ -1830,11 +1940,12 @@
     if (!frame) frame = surface();
     use(frame);
     ctx.drawImage(backing, -OX, -OY);
-    if (state.routes) traceRoutes(levels);
-    const running = (name) =>
-      levels[name] &&
-      (typeof state.running !== "object" || state.running?.[name] !== false);
-    if (running("power")) {
+    const shipments = Array.isArray(state.shipments)
+      ? state.shipments.filter((trip) => trip && trip.active !== false) : [];
+    if (state.routes) traceRoutes(levels, shipments);
+    const running = (name) => levels[name] && !!state.running?.[name];
+    const worksActive = ["mill", "creamery", "bakery", "packing"].some(running);
+    if (levels.power && worksActive) {
       const l = Math.min(4, levels.power),
         load = Number.isFinite(state.utilization)
           ? Math.max(0, Math.min(1, state.utilization))
@@ -1849,40 +1960,23 @@
       if (load > 0.86)
         rect(294, 69, 2, 2, Math.sin(t * 3) > 0.22 ? "#d3a458" : "#aa7850");
     }
-    if (running("mill"))
-      fan(184, 118 - (Math.min(3, levels.mill) - 1) * 4, t, 3);
-    if (running("creamery")) {
-      fan(323, 116 - (Math.min(3, levels.creamery) - 1) * 3, t * 0.71, 3);
+    if (levels.mill)
+      fan(184, 118 - (Math.min(3, levels.mill) - 1) * 4, running("mill") ? t : 0, 3);
+    if (levels.creamery)
+      fan(323, 116 - (Math.min(3, levels.creamery) - 1) * 3, running("creamery") ? t * 0.71 : 0, 3);
+    if (running("bakery")) {
+      poly([[247, 192], [255, 196], [255, 200], [247, 196]], "#c0824c");
+      line(248, 195, 254, 198, "#efb664", 2);
+      rect(280, 201, 2, 2, "#e3ae66");
+      steam(276, 208 - 23 - 25 - Math.min(4, levels.bakery) * 3 - 3, t * 0.64 + 2, 0.43);
     }
-    if (running("bakery"))
-      steam(
-        276,
-        208 - 23 - 25 - Math.min(4, levels.bakery) * 3 - 3,
-        t * 0.64 + 2,
-        0.43,
-      );
     if (running("packing")) conveyor(372, 208, t);
-    const shipments = Array.isArray(state.shipments) ? state.shipments : [];
-    for (const [k, shipment] of shipments.slice(0, 24).entries()) {
-      const path = route(shipment.from, shipment.to);
-      if (path.length) {
-        const [x, y, d] = onPath(path, Number(shipment.progress) || 0);
-        freight(x, y, d, k % 2);
-      }
+    if (levels.packing > 1) {
+      const busy = running("packing");
+      const offset = busy ? Math.sin(t * 0.25) * 5 : 0;
+      forklift(394 + offset, 203 - offset * 0.5, busy && Math.cos(t * 0.25) < 0 ? -1 : 1);
     }
-    if (levels.depot) {
-      const loop = Math.sin(t * 0.32),
-        xx = 181 + loop * 7;
-      forklift(xx, 218 - loop * 3.5, Math.cos(t * 0.32) > 0 ? 1 : -1);
-    }
-    if (levels.packing > 1)
-      forklift(
-        394 + Math.sin(t * 0.25) * 5,
-        203 - Math.sin(t * 0.25) * 2.5,
-        Math.cos(t * 0.25) > 0 ? 1 : -1,
-      );
-    train(t, 0, r);
-    if (r > 0) train(t, 1, r);
+    drawFreight(levels, shipments);
     const dest = canvas.getContext("2d");
     dest.setTransform(1, 0, 0, 1, 0, 0);
     dest.imageSmoothingEnabled = false;

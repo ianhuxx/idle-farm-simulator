@@ -1858,3 +1858,471 @@ select {
     font-size: 26px;
   }
 }
+
+/* A wide survey and its field orders stay together while the crew works. */
+#farm-page .play-layout {
+  grid-template-columns: minmax(0, 1fr) clamp(245px, 24%, 330px);
+  align-items: start;
+}
+#farm-page .map-scene {
+  min-height: 0;
+  aspect-ratio: 1.98;
+  flex: auto;
+}
+#mapcard.expanded .map-scene {
+  aspect-ratio: auto;
+  flex: 1;
+}
+#farm-page .sidebar {
+  display: block;
+}
+.fielddesk {
+  display: grid;
+  gap: 10px;
+}
+.fielddesk .section-title {
+  margin: 0 0 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #dce0cf;
+}
+.fielddesk h3 {
+  margin: 0;
+  font-size: 19px;
+}
+.field-numbers,
+.field-foot,
+.crew-head,
+.person-row,
+.purchase,
+.briefing,
+.brief-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.field-numbers {
+  color: #53634f;
+  font-size: 12px;
+  border-block: 1px solid #e1e3d6;
+  padding: 9px 0;
+}
+.order-meter .summary-line,
+.fielddesk .select-line {
+  margin: 0;
+}
+.field-buttons,
+.acre-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.field-buttons button {
+  min-height: 32px;
+  padding: 5px 6px;
+}
+.field-foot {
+  font-size: 12px;
+  color: #516351;
+  border-top: 1px solid #dce0cf;
+  padding-top: 8px;
+}
+.acre-tabs button {
+  border: 1px solid #bcc8ac;
+  border-radius: 4px;
+  padding: 4px;
+  font-size: 12px;
+  background: #f3f5e9;
+  color: #37503b;
+}
+.acre-tabs button[aria-pressed="true"] {
+  background: #385b42;
+  color: white;
+}
+.farm-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(250px, 1fr);
+  gap: 16px;
+  margin: 16px 0;
+}
+.crew-head,
+.person-row,
+.purchase {
+  border-bottom: 1px solid #dce0cf;
+  padding-bottom: 9px;
+}
+.crew-head h2,
+.purchase p,
+.briefing p {
+  margin: 0;
+}
+.person-row,
+.purchase {
+  padding: 9px 0;
+}
+.person-row:last-child {
+  border: 0;
+}
+.worker-mark {
+  background: #e6ecda;
+  color: #527341;
+  border: 1px solid #cdd8c3;
+  border-radius: 6px;
+  padding: 7px;
+  display: inline-flex;
+}
+.person-name {
+  display: grid;
+  min-width: 78px;
+}
+.person-name small,
+.worker-job small,
+.purchase p,
+.briefing p {
+  color: #536351;
+  font-size: 13px;
+}
+.worker-job {
+  margin-left: auto;
+  width: min(46%, 330px);
+}
+.worker-job .gauge {
+  margin: 4px 0 0;
+}
+.basket-count {
+  min-width: 39px;
+  text-align: right;
+  color: #55634e;
+}
+.briefing {
+  background: #f7f4dd;
+  border-top: 1px solid #ccd1b5;
+  padding: 10px 14px;
+}
+.briefing strong {
+  display: block;
+}
+.briefing .eyebrow {
+  font-size: 9px;
+}
+.brief-actions {
+  flex-wrap: wrap;
+  justify-content: end;
+}
+.text-button {
+  border: 0;
+  background: none;
+  color: #445d43;
+  text-decoration: underline;
+}
+.purchase button {
+  flex: none;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  #farm-page .play-layout,
+  .farm-lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #farm-page .map-scene {
+    aspect-ratio: 1.75;
+  }
+  .fielddesk {
+    gap: 8px;
+  }
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  .topbar {
+    height: 43px;
+  }
+  .farm-heading {
+    padding-block: 6px;
+    margin-block: 4px;
+  }
+  .farm-heading h1 {
+    font-size: 26px;
+  }
+  .title-kicker {
+    display: none;
+  }
+  #farm-page .play-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(206px, 27%);
+    gap: 8px;
+  }
+  #farm-page .map-scene {
+    aspect-ratio: 2.04;
+  }
+  .fielddesk {
+    gap: 4px;
+    padding: 8px;
+  }
+  .fielddesk .section-title {
+    padding-bottom: 4px;
+  }
+  .fielddesk .section-title h2 {
+    font-size: 19px;
+  }
+  .fielddesk .field-numbers,
+  .fielddesk .field-foot {
+    padding-block: 4px;
+  }
+  .fielddesk .field-buttons button {
+    min-height: 27px;
+    font-size: 12px;
+  }
+  .briefing {
+    padding: 6px 10px;
+  }
+}
+.map-tools {
+  display: flex;
+  gap: 5px;
+  pointer-events: auto;
+}
+#farm-page .sidebar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+}
+.crewdesk {
+  min-width: 0;
+}
+.crewdesk .crew-head {
+  align-items: center;
+}
+.crewdesk .crew-head h2 {
+  font-size: 22px;
+}
+.crewdesk .crew-head .eyebrow {
+  display: none;
+}
+.crewdesk .roster {
+  max-height: 234px;
+  overflow-y: auto;
+}
+.crewdesk .person-row {
+  display: grid;
+  grid-template-columns: minmax(52px, 1fr) minmax(65px, 1.7fr) auto;
+  gap: 6px;
+}
+.crewdesk .worker-mark {
+  display: none;
+}
+.crewdesk .worker-job {
+  margin: 0;
+  width: 100%;
+}
+.crewdesk .person-name {
+  min-width: 0;
+}
+.crewdesk .basket-count {
+  font-size: 11px;
+  min-width: 23px;
+}
+.crewdesk .crew-head button {
+  padding: 5px 9px;
+}
+.fielddesk .select-line select {
+  min-width: 0;
+  max-width: 78%;
+}
+.fielddesk > * {
+  min-width: 0;
+}
+.farm-lower {
+  grid-template-columns: minmax(0, 1fr) clamp(245px, 24%, 330px);
+  align-items: start;
+}
+.farm-lower .facilities-section {
+  margin: 0;
+}
+.farm-lower #facilities {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .farm-lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .farm-lower .contract {
+    grid-row: 1;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #farm-page .map-scene {
+    aspect-ratio: auto;
+    height: clamp(155px, calc(100dvh - 208px), 290px);
+    flex: none;
+  }
+  #mapcard.expanded .map-scene {
+    height: auto;
+    flex: 1;
+  }
+  .farm-heading .status-item {
+    padding: 0;
+  }
+  .fielddesk .between h3 {
+    font-size: 16px;
+  }
+  .fielddesk .field-numbers {
+    font-size: 11px;
+    gap: 3px;
+  }
+  #farm-page .fielddesk {
+    gap: 3px;
+    min-width: 0;
+  }
+}
+.estate-nav,
+.plan-switch,
+.chart-legend,
+.report-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.estate-nav {
+  margin: -4px 0 12px;
+  border-bottom: 1px solid #cbd3bc;
+}
+.estate-nav button,
+.plan-switch button {
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 6px 12px;
+  color: #526450;
+  font-weight: 650;
+}
+.estate-nav button[aria-pressed="true"] {
+  border-bottom: 3px solid #416841;
+  color: #25452d;
+}
+.plan-switch {
+  gap: 2px;
+}
+.plan-switch button {
+  font-size: 12px;
+  border-radius: 5px;
+  padding: 5px 9px;
+}
+.plan-switch button[aria-pressed="true"] {
+  background: #e2e9d6;
+  border-color: #becdae;
+  color: #284a31;
+}
+.survey-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
+  gap: 14px;
+}
+.survey-layout .sheet,
+.farm-kpis .sheet {
+  margin: 0;
+  min-width: 0;
+}
+.survey-layout h2,
+.report-head h2 {
+  margin: 0 0 8px;
+}
+.survey-layout .sheet-head {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.survey-map {
+  display: block;
+  width: 100%;
+  border: 1px solid #c9d3bb;
+  border-radius: 7px;
+  background: #eff1df;
+}
+.survey-map text {
+  font-family: inherit;
+  paint-order: stroke;
+  stroke: #edf0df;
+  stroke-width: 1.4px;
+  text-anchor: middle;
+  font-size: 4.6px;
+  fill: #374e39;
+  font-weight: 700;
+}
+.survey-map [data-survey-road] {
+  cursor: pointer;
+}
+.survey-detail {
+  display: grid;
+  gap: 3px;
+}
+.survey-layout .select-line select {
+  min-width: 0;
+  max-width: 72%;
+}
+.report-head {
+  justify-content: space-between;
+  margin: 0 0 12px;
+}
+.farm-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.farm-kpis .sheet {
+  display: grid;
+  gap: 1px;
+  padding: 12px 16px;
+}
+.farm-kpis .sheet strong {
+  font-size: 25px;
+  color: #31533b;
+}
+.farm-kpis .sheet span,
+.chart-legend {
+  font-size: 12px;
+  color: #56674f;
+}
+.chart-legend {
+  gap: 15px;
+}
+.chart-legend span:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 3px;
+  vertical-align: middle;
+  margin-right: 4px;
+  background: #637f48;
+}
+.chart-legend span:nth-child(2):before {
+  background: #447e84;
+}
+.chart-legend span:nth-child(3):before {
+  background: #bb783a;
+}
+.throughput-chart {
+  width: 100%;
+  display: block;
+}
+.throughput-chart text {
+  font: 8px sans-serif;
+  fill: #5d6957;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .survey-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .farm-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .estate-nav {
+    gap: 1px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .estate-nav {
+    margin: 0 0 5px;
+  }
+  .estate-nav button {
+    padding: 3px 8px;
+    font-size: 12px;
+  }
+}
