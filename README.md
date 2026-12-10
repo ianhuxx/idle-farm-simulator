@@ -29,6 +29,8 @@ A hand harvest unlocks the tractor. Three completed contracts unlock advanced eq
 
 ## Industrial expansion
 
+![Clover Railhead with three production lines running and a freight order for butter and bread](media/fieldwork-industry.jpg)
+
 After delivering the first bakery order, open **Industry** and lease Clover Railhead. Start with eight wheat, a roller mill, a powerhouse and a freight depot. Complete the first flour consignment, build a creamery and bakery, then pack finished goods for wholesale customers.
 
 The three districts have independent inventories, machinery, utilities and freight fleets. Upgrade each of six facility types through four levels. Buy grower inputs, transfer cargo between districts, invest in cold rooms, inspect a line’s bottleneck or prioritize its power supply. The rolling flow report shows actual production and shipments.
