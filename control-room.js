@@ -1,12 +1,7 @@
 /* Farm control station. Commands use the same simulation entry points as the desks. */
 (function (root) {
   "use strict";
-  const tabs = [
-    ["orders", "Orders", "contract"],
-    ["plan", "Plan", "route"],
-    ["supply", "Supply", "box"],
-    ["company", "Company", "ledger"],
-  ];
+  const tabs = ["orders", "plan", "supply", "company"];
   const jobs = {
     sow: "Sow",
     water: "Water",
@@ -30,7 +25,6 @@
       select,
       gauge,
       fmt,
-      icon,
       esc,
       inspect,
       focus,
@@ -99,7 +93,7 @@
       draftRoutineCrop = "";
     }
     function showTab(key) {
-      if (tabs.some(([id]) => id === key)) current = key;
+      if (tabs.includes(key)) current = key;
     }
     function reset() {
       current = "orders";
@@ -953,15 +947,9 @@
       if (!mount) return;
       const s = state(),
         body = { orders, plan, supply, company }[current](s);
-      const navigation = tabs
-        .map(
-          ([key, label, symbol]) =>
-            `<button type="button" class="control-tab${key === current ? " is-active" : ""}" aria-pressed="${key === current}" data-control="tab" data-ref="${key}">${icon(symbol)}<span>${label}</span></button>`,
-        )
-        .join("");
       put(
         mount,
-        `<section class="control-station"><nav class="control-tabs" aria-label="Control room stations">${navigation}</nav><div class="control-body">${body}</div></section>`,
+        `<section class="control-station"><div class="control-body">${body}</div></section>`,
       );
     }
     function click(b) {

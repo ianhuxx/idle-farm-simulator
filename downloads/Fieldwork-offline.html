@@ -4511,6 +4511,828 @@ main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .status-item + .
   #shift-strip .shift-clock strong { white-space: nowrap; }
 }
 </style>
+    <style>/* The floor, its instruments and the bottom strips share one viewport.
+   Scrolling is confined to the tool that owns the content. */
+body:has(#workspace-dock) {
+  --ws-shell: #17221d;
+  --ws-rail: #233129;
+  --ws-panel: #29372e;
+  --ws-deep: #1c2821;
+  --ws-rule: #445549;
+  --ws-edge: #61745e;
+  --ws-ink: #eff1e2;
+  --ws-soft: #c5d0bc;
+  --ws-muted: #a6b7a1;
+  --ws-accent: #e6c67e;
+  --ws-on: #cee0a5;
+  --ws-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--ws-ink);
+  background: var(--ws-shell);
+}
+body:has(#workspace-dock) .topbar {
+  height: 40px;
+  flex: none;
+  background: #19271f;
+  border: 0;
+  border-bottom: 1px solid #53644f;
+}
+body:has(#workspace-dock) .top-inner {
+  max-width: none;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  gap: 15px;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+body:has(#workspace-dock) .brand { flex: none; gap: 5px; }
+body:has(#workspace-dock) .brand span { font: 25px/1 var(--serif); letter-spacing: -.05em; }
+body:has(#workspace-dock) .brand img { width: 29px; height: 28px; }
+body:has(#workspace-dock) .nav-tools { margin: 0 0 0 auto; gap: 4px; order: 0; }
+body:has(#workspace-dock) .nav-tools :is(.nav-icon,.guide-button) { min-height: 27px; height: 27px; }
+body:has(#workspace-dock) .nav-tools .nav-icon { width: 28px; }
+body:has(#workspace-dock) main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) {
+  width: 100%;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0 6px 2px;
+}
+main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .farm-heading {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 10px;
+  min-width: 0;
+  flex: none;
+  padding: 4px 6px;
+  margin: 0;
+}
+main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .farm-heading > div:first-child { min-width: 0; }
+main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .farm-heading .title-kicker { display: none; }
+main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .farm-heading #page-title {
+  margin: 0;
+  font: 400 clamp(17px, 1.45vw, 23px)/1.15 var(--serif);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+body:has(#workspace-dock) .farm-heading .statusbar {
+  width: auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+body:has(#workspace-dock) .farm-heading :is(.status-item,.status-item > div) {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+body:has(#workspace-dock) .farm-heading .status-item { align-items: center; padding: 0; }
+body:has(#workspace-dock) .farm-heading .status-item + .status-item { padding-left: 8px; }
+body:has(#workspace-dock) .farm-heading .status-item small { font-size: 10px; white-space: nowrap; }
+body:has(#workspace-dock) .farm-heading .status-item strong { font-size: 12px; white-space: nowrap; }
+body:has(#workspace-dock) .farm-heading :is(.status-ico,.status-ico i,.status-item > img) { width: 19px; height: 19px; }
+body:has(#workspace-dock) #farm-page,
+body:has(#workspace-dock) #farm-map-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+}
+body:has(#workspace-dock) main > footer {
+  flex: none;
+  min-height: 16px;
+  margin: 0;
+  padding: 0 5px;
+  border: 0;
+  color: var(--ws-muted);
+  font-size: 10px;
+}
+body:has(#workspace-dock) main > footer :is(button,span) { font-size: 10px; }
+body:has(#workspace-dock) main > footer i { width: 11px; height: 11px; }
+#farm-map-view:has(#workspace-dock) .control-jumps { display: none; }
+#farm-map-view:has(#workspace-dock) #shift-strip {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  border: 1px solid var(--ws-edge);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+#farm-map-view:has(#workspace-dock) .shift-clock { padding: 3px 9px; min-width: 98px; }
+#farm-map-view:has(#workspace-dock) .shift-clock strong { font-size: 16px; }
+#farm-map-view:has(#workspace-dock) .shift-kpi { padding: 3px 10px; }
+#farm-map-view:has(#workspace-dock) .shift-kpi strong { font-size: 14px; }
+#farm-map-view:has(#workspace-dock) .shift-transport { padding: 3px 8px; }
+#farm-map-view:has(#workspace-dock) .shift-transport button { min-height: 26px; }
+#farm-map-view #control-floor.play-layout,
+#farm-map-view .control-floor:has(#workspace-dock) {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-areas: "browser map dock";
+  grid-template-columns: var(--fw-browser-width,clamp(178px,16vw,238px)) minmax(0,1fr) var(--fw-inspector-width,clamp(260px,23vw,370px));
+  grid-template-rows: minmax(0,1fr);
+  align-items: stretch;
+  gap: 1px;
+  padding: 0;
+  border: 1px solid var(--ws-edge);
+  border-radius: 0;
+  background: #5b705d;
+}
+#farm-map-view .control-floor:has(#workspace-dock) > .control-wing,
+#farm-map-view #workspace-dock.control-inspector {
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  scrollbar-color: #6c806d var(--ws-deep);
+  color: var(--ws-ink);
+  background: var(--ws-rail);
+}
+#farm-map-view .control-floor:has(#workspace-dock) > .control-wing { grid-area: browser; }
+#farm-map-view #workspace-dock { grid-area: dock; }
+#farm-map-view .control-floor:has(#workspace-dock) > #mapcard:not(.expanded) {
+  display: flex;
+  grid-area: map;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: #94aa73;
+}
+#farm-map-view .control-floor:has(#workspace-dock) #mapcard #mapscene {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+#farm-map-view .control-floor:has(#workspace-dock) #mapcard.expanded {
+  inset: 4px;
+  z-index: 20;
+  height: auto;
+  margin: 0;
+  width: auto;
+  border: 1px solid #91a489;
+  border-radius: 0;
+  box-shadow: 0 0 0 8px #1a291f;
+}
+#farm-map-view #map-follow { flex: none; gap: 3px 7px; padding: 4px 8px; }
+#farm-map-view #map-follow b { font-size: 12px; }
+#farm-map-view #map-follow small { font-size: 10px; }
+#farm-map-view #map-follow button { min-height: 23px; padding: 2px 7px; }
+#farm-map-view:has(#workspace-dock) #control-fleet {
+  flex: none;
+  align-content: start;
+  margin: 3px 0 0;
+  max-height: min(87px,13vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-radius: 2px;
+  padding: 3px 7px;
+  gap: 5px 9px;
+}
+#farm-map-view:has(#workspace-dock) #shift-log {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: clamp(48px,10vh,96px);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #607561 #26372b;
+  margin: 3px 0 0;
+  border-radius: 2px;
+}
+#farm-map-view:has(#workspace-dock) .shift-log-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: 22px;
+  padding: 2px 7px;
+}
+#farm-map-view:has(#workspace-dock) .shift-log-head h2,
+#farm-map-view:has(#workspace-dock) .fleet-head h2 { font: 700 12px/1.15 var(--sans); }
+#farm-map-view:has(#workspace-dock) .shift-event { min-height: 22px; padding: 1px 7px; font-size: 11px; }
+#farm-map-view:has(#workspace-dock) :is(.shift-log-head,.shift-event-link) button {
+  min-height: 19px;
+  padding: 1px 6px;
+  font-size: 10px;
+}
+
+#workspace-nav {
+  flex: 0 1 auto;
+  max-height: 58%;
+  min-height: 0;
+  overflow: auto;
+  background: #1e2b24;
+  scrollbar-width: thin;
+}
+#station-mount { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; scrollbar-width: thin; }
+#station-mount:empty { display: none; }
+#workspace-nav:only-child,
+.control-wing:has(#station-mount:empty) #workspace-nav { max-height: 100%; }
+.workspace-browser { min-width: 0; }
+.workspace-browser-title {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 29px;
+  margin: 0;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--ws-rule);
+  color: #e3e8d4;
+  background: #304236;
+  font: 700 12px/1.2 var(--sans);
+}
+.workspace-groups { padding: 3px 4px 6px; }
+.workspace-groups :is(h2,h3,h4,summary,.workspace-group-title) {
+  margin: 5px 4px 2px;
+  color: #acbda6;
+  font: 700 9px/1.3 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .095em;
+}
+.workspace-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 24px;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-left: 2px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: #e1e7d8;
+  text-align: left;
+  font: 600 12px/1.18 var(--sans);
+}
+.workspace-link i[data-icon] { width: 14px; height: 14px; color: #a8baa3; }
+.workspace-link:hover { border-color: #485d4c; background: #2b3c30; }
+.workspace-link[aria-current=page] {
+  border-color: #56735a;
+  border-left-color: #e6c67e;
+  background: #3a513e;
+  color: #fff5d5;
+}
+.workspace-link[aria-current=page] i[data-icon] { color: #dfc88e; }
+#workspace-view-controls,
+.workspace-layout-actions { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
+#workspace-view-controls { gap: 8px; margin-left: 5px; }
+.workspace-layout-actions { padding-left: 10px; border-left: 1px solid #4a5f4d; }
+.workspace-layout-actions button,
+.workspace-dock-head button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 3px 7px;
+  border: 1px solid #566c58;
+  border-radius: 3px;
+  background: #2d4031;
+  color: #e3ead6;
+  font: 650 11px/1.2 var(--sans);
+}
+.workspace-layout-actions button[aria-pressed=true] {
+  background: #445a42;
+  border-color: #91aa7d;
+  color: #f1f3d6;
+}
+.workspace-layout-actions button:hover,.workspace-dock-head button:hover { border-color: #a6bb94; }
+.workspace-layout-actions i[data-icon], .workspace-dock-head i[data-icon] { width: 13px; height: 13px; }
+.workspace-mobile { display: none; }
+#workspace-dock .workspace-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex: none;
+  min-height: 32px;
+  min-width: 0;
+  padding: 3px 6px;
+  color: #f0f2df;
+  background: #334538;
+  border-bottom: 1px solid #647b5f;
+}
+#workspace-dock #dock-title {
+  flex: 1 1 0;
+  min-width: 0;
+  font: 700 13px/1.2 var(--sans);
+  overflow-wrap: anywhere;
+}
+#workspace-dock .workspace-dock-head button { min-height: 23px; font-size: 11px; }
+#workspace-dock > :not(.workspace-dock-head,[hidden]) {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #768b6d #26352a;
+  margin: 0;
+}
+#workspace-dock #control-inspector .inspector-head {
+  top: 0;
+  min-height: 38px;
+  padding: 5px 9px;
+  border-bottom-width: 1px;
+}
+#workspace-dock #control-inspector .inspector-head h2 { font: 700 16px/1.1 var(--sans); }
+#workspace-dock #control-inspector .inspector-kicker { display: none; }
+#workspace-dock:not([hidden]) :is(button,a,select,input):focus-visible,
+#workspace-nav button:focus-visible,
+#workspace-view-controls :is(button,select):focus-visible {
+  outline: 2px solid #efbf69;
+  outline-offset: -2px;
+}
+@media (min-width: 901px) {
+  #farm-map-view .control-floor.workspace-left-closed:has(#workspace-dock) {
+    grid-template-areas: "map dock";
+    grid-template-columns: minmax(0,1fr) var(--fw-inspector-width,clamp(260px,23vw,370px));
+  }
+  #farm-map-view .control-floor.workspace-right-closed:has(#workspace-dock) {
+    grid-template-areas: "browser map";
+    grid-template-columns: var(--fw-browser-width,clamp(178px,16vw,238px)) minmax(0,1fr);
+  }
+  #farm-map-view .control-floor.workspace-focus:has(#workspace-dock),
+  #farm-map-view .control-floor.workspace-right-closed.workspace-left-closed:has(#workspace-dock) {
+    grid-template-areas: "map";
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+#farm-map-view .control-floor:is(.workspace-left-closed,.workspace-focus):has(#workspace-dock) > .control-wing,
+#farm-map-view .control-floor:is(.workspace-right-closed,.workspace-focus) > #workspace-dock { display: none; }
+
+/* Panels keep their original controls and report data while using the dock's
+   width, not the entire window, to lay out forms, controls and tables. */
+#workspace-dock {
+  --card: #29372e;
+  --line: var(--ws-rule);
+  --muted: var(--ws-soft);
+  --ink: var(--ws-ink);
+  --soft: #334638;
+  --pine: var(--ws-on);
+  --ag-rule: var(--ws-rule);
+  --ag-ink: var(--ws-ink);
+  --ag-dim: var(--ws-soft);
+  --ag-green: var(--ws-on);
+  --od-line: var(--ws-rule);
+  --od-muted: var(--ws-soft);
+  --od-green: var(--ws-on);
+  container: inspection / inline-size;
+  background: var(--ws-panel);
+  color: var(--ws-ink);
+  font-size: 13px;
+  line-height: 1.35;
+}
+#workspace-dock :is(.od-desk,.od-dock,.ag-desk) {
+  --ag-rule: var(--ws-rule); --ag-ink: var(--ws-ink); --ag-dim: var(--ws-soft); --ag-green: var(--ws-on);
+  --od-line: var(--ws-rule); --od-muted: var(--ws-soft); --od-green: var(--ws-on);
+  color: var(--ws-ink);
+}
+#workspace-dock :is(.sheet,.panel,.od-sheet,.buyer-card,.ag-mast,.ag-parcels,.od-mast,.upbox) {
+  min-width: 0;
+  margin: 0;
+  padding: 9px;
+  border: 0;
+  border-bottom: 1px solid var(--ws-rule);
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--ws-panel);
+  color: var(--ws-ink);
+}
+#workspace-dock :is(.ag-mast,.od-mast,.upbox,.inspector-head) { background: #304034; }
+#workspace-dock :is(.od-layout,.ag-layout,.market-grid,.ledger-grid,.survey-layout,.factory-layout,
+  .office-overview,.buyer-grid,.works-overview,.desk-stack,.cost-reports,.ag-desk .ag-list) {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 0;
+}
+#workspace-dock :is(.od-side,.od-main,.stack) { gap: 0; min-width: 0; }
+#workspace-dock :is(.sheet-head,.report-head,.od-mast,.ag-mast,.ag-actionbar,.region-chip,.ag-head,
+  .od-next,.office-overview,.facility-heading,.between,.load-row,.purchase) { flex-wrap: wrap; gap: 4px 6px; }
+#workspace-dock :is(.sheet-head,.report-head,.facility-heading) { margin: 0 0 5px; }
+#workspace-dock :is(.sheet,.panel,.od-desk,.ag-desk,.facility-intro,.facility-heading,.report-head,.upbox,.inspector-section) :is(h2,h3,h4) {
+  color: var(--ws-ink);
+  font: 700 14px/1.23 var(--sans);
+  letter-spacing: -.015em;
+}
+#workspace-dock :is(.sheet,.panel,.ag-desk,.od-desk) h2 { font-size: 16px; }
+#workspace-dock :is(.od-id,.od-money strong,.od-next b,.ag-cycle-strip b,.line-diagnostic strong,.money,.stat-cell strong) {
+  color: #d4e3b2;
+  font-variant-numeric: tabular-nums;
+}
+#workspace-dock .money.expense { color: #e4b294; }
+#workspace-dock :is(.hint,.subtle,.eyebrow,.buyer,.ag-specimen p,.ag-note,.ag-list dt,.ag-metrics dt,.ag-cycle-strip,
+  .od-next p,.od-load small,.od-queue li > span,.od-journal time,.report-head span,.table-row.header,.chart-key,.chart-legend,
+  .facility-card small,.line-diagnostic small,.ledger-empty,.purchase p,.log-entry time,.od-money small,.sheet-head > span) {
+  color: var(--ws-soft);
+  font-size: 11px;
+  line-height: 1.36;
+}
+#workspace-dock :is(.sheet,.panel,.od-desk,.ag-desk) p { max-width: 65ch; }
+#workspace-dock :is(.od-goods,.ag-metrics,.farm-kpis,.inventory-grid,.industry-kpis,.office-grid,.works-facilities,.ag-items,.ag-yard-grid,.ag-plot-grid) {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  min-width: 0;
+  gap: 5px;
+}
+#workspace-dock :is(.od-goods,.ag-metrics,.farm-kpis,.inventory-grid,.industry-kpis,.office-grid,.works-facilities,.ag-items) > * { min-width: 0; }
+#workspace-dock .farm-kpis { margin: 6px 0; }
+#workspace-dock .farm-kpis .sheet { padding: 5px; }
+#workspace-dock .industry-kpis { grid-template-columns: repeat(3,minmax(0,1fr)); }
+#workspace-dock :is(.farm-kpis strong,.stat-cell strong) { font: 700 16px/1.2 var(--ws-mono); }
+#workspace-dock .stat-cell span { font-size: 10px; }
+#workspace-dock :is(.desk-sections,.industry-tabs,.plan-switch,.ag-tabs,.action-group,.od-tabs,.ag-buttons) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  padding: 5px;
+  background: var(--ws-deep);
+  border: 0;
+  border-bottom: 1px solid var(--ws-rule);
+  border-radius: 0;
+}
+#workspace-dock :is(.ag-buttons,.action-group,.od-tabs) { background: transparent; padding-inline: 0; }
+#workspace-dock :is(.desk-sections,.industry-tabs,.plan-switch,.ag-tabs) button,
+#workspace-dock :is(.od-tab,.od-locate,.od-load,.ag-text-link,.region-chip,.secondary,.facility-card,
+  .grower-contract,.ag-choice,.ag-plot,.ag-yard-choice,.buyer-card button,.upbox button) {
+  min-height: 28px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid #586f59;
+  border-radius: 3px;
+  box-shadow: none;
+  background: #304536;
+  color: #e6eddc;
+  font: 600 11px/1.25 var(--sans);
+}
+#workspace-dock :is(.secondary,.primary,.od-tab,.od-locate,.od-load,.ag-choice,.ag-plot,.ag-yard-choice,.facility-card,
+  .region-chip,.industry-tabs button,.desk-sections button,.plan-switch button):not(:disabled):hover {
+  border-color: #93aa7c;
+  background: #425b43;
+}
+#workspace-dock :is(.ag-plot,.ag-choice,.ag-yard-choice,.od-tab,.od-load,.desk-sections button,.ag-tab,.plan-switch button)[aria-pressed=true],
+#workspace-dock :is(.industry-tabs button.current,.region-chip.selected,.primary,.ag-actionbar .primary) {
+  background: #c6d99d;
+  border-color: #bbd28e;
+  color: #203124;
+}
+#workspace-dock :is(.ag-plot,.ag-choice,.ag-yard-choice,.od-load)[aria-pressed=true] small,
+#workspace-dock .region-chip.selected :is(i,small) { color: #384e34; }
+#workspace-dock button:disabled {
+  color: #9aa998;
+  background: #2b382e;
+  border-color: #46574a;
+  opacity: 1;
+}
+#workspace-dock .ag-art { width: 30px; height: 29px; flex: none; border-radius: 3px; }
+#workspace-dock .ag-art.ag-large { width: 48px; height: 45px; }
+#workspace-dock :is(.ag-choice,.ag-plot,.ag-yard-choice) { gap: 5px; padding: 4px 5px; }
+#workspace-dock .ag-choice b,#workspace-dock .ag-plot b,#workspace-dock .ag-yard-choice b { font-size: 12px; }
+#workspace-dock :is(.ag-choice,.ag-plot,.ag-yard-choice) small { font-size: 10px; }
+#workspace-dock .ag-plot-grid { grid-template-columns: repeat(auto-fit,minmax(min(132px,100%),1fr)); }
+#workspace-dock .ag-tile-map { width: 30px; height: 25px; gap: 1px; }
+#workspace-dock .ag-specimen { gap: 6px; margin-bottom: 6px; }
+#workspace-dock .ag-head { margin-bottom: 5px; }
+#workspace-dock :is(.ag-cycle,.ag-buyers,.ag-actions-panel,.ag-crop-plan,.ag-ration) { margin-top: 8px; }
+#workspace-dock :is(.ag-metrics,.ag-list) > div { padding: 4px; border-color: var(--ws-rule); }
+#workspace-dock .ag-list dd { white-space: normal; text-align: right; }
+#workspace-dock :is(.ag-actionbar,.od-stage-detail,.od-next,.od-bay,.od-bay.empty,.inventory-grid > span,.notice,.badge,.level) {
+  background: #314337;
+  border-color: #53684f;
+  border-radius: 3px;
+  color: #d8e3c8;
+}
+#workspace-dock :is(.ag-actionbar,.od-next) { padding: 6px; }
+#workspace-dock :is(.ag-buyers li,.ag-list > div,.od-stage-detail li,.cost-table :is(th,td),.table-row,.log-entry) { border-color: var(--ws-rule); }
+#workspace-dock .od-stages { grid-template-columns: repeat(3,minmax(0,1fr)); margin: 6px 0; }
+#workspace-dock .od-stages li { color: #c7d0bf; background: #26352b; border-color: #485b48; }
+#workspace-dock .od-stages li.has-units { color: #d5e7b3; background: #354e39; border-color: #6c8c66; }
+#workspace-dock .od-stages .has-units:is(.od-stage-transit,.od-stage-carry) { background: #334b42; color: #c5e3d5; }
+#workspace-dock .od-stages .has-units.od-stage-reserved { background: #4a4532; color: #f0dda6; }
+#workspace-dock .od-stages strong { font: 700 15px/1.2 var(--ws-mono); }
+#workspace-dock .od-bay-no { color: #e0eacb; background: #435943; border-color: #70866a; }
+#workspace-dock .od-mast { padding: 7px; }
+#workspace-dock .od-switch { max-width: 100%; }
+#workspace-dock .od-journal time { width: 44px; }
+#workspace-dock .od-stages .od-stage-button { min-height: 33px; padding: 4px 0; }
+#workspace-dock .od-stages .od-stage-button i { display: none; }
+#workspace-dock .od-order-icon { width: 30px; height: 30px; }
+#workspace-dock :is(.od-journal,.od-loads) { max-height: none; overflow: visible; }
+#workspace-dock .sheet .summary-line,#workspace-dock .summary-line { padding: 4px 0; gap: 8px; line-height: 1.3; }
+#workspace-dock :is(.cost-scroll,.report-scroll,.table-scroll) {
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  margin-bottom: 4px;
+}
+#workspace-dock .cost-table { width: max-content; min-width: 100%; border-spacing: 0; }
+#workspace-dock .cost-table :is(th,td) {
+  padding: 5px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#workspace-dock .cost-table td { font-family: var(--ws-mono); }
+#workspace-dock .cost-table th:first-child { max-width: 14em; white-space: normal; }
+#workspace-dock .cost-table thead tr { background: #344639; color: #e8edd9; }
+#workspace-dock .cost-table tbody tr:nth-child(even) { background: #26352b; }
+#workspace-dock :is(.chart-key,.chart-legend) { gap: 4px 9px; flex-wrap: wrap; }
+#workspace-dock .history-chart { background: repeating-linear-gradient(to top,#435545 0 1px,transparent 1px 25%); }
+#workspace-dock :is(.throughput-chart,.survey-map) { width: 100%; height: auto; display: block; border-radius: 3px; }
+#workspace-dock .throughput-chart { background: #eff2e4; }
+#workspace-dock .survey-map text { font-size: 4.5px; }
+#workspace-dock .region-nav { margin: 0; padding: 5px; gap: 3px; }
+#workspace-dock .region-chip { display: grid; align-content: start; justify-content: start; gap: 1px; padding: 4px; }
+#workspace-dock .region-chip small { margin: 0; }
+#workspace-dock .region-chip i { display: none; }
+#workspace-dock .works-map-frame {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#workspace-dock .works-map-frame .works-scene,
+#farm-page #workspace-dock .works-scene {
+  height: clamp(145px,50cqi,255px);
+  min-height: 0;
+  width: 100%;
+  flex: none;
+  aspect-ratio: auto;
+}
+#workspace-dock .works-scene :is(.map-top,.map-bottom) { inset-inline: 5px; }
+#workspace-dock .works-scene :is(.map-control,.map-badge,.zoom-controls,.expand) { padding: 2px 4px; font-size: 11px; }
+#workspace-dock :is(.fielddesk,.facilities-section,.select-line,.dialog-section,.office-overview,.facility-intro) { margin-block: 5px; }
+#workspace-dock .facility-intro { padding: 4px; }
+#workspace-dock .facility-card .facility-visual { min-height: 32px; height: 36px; }
+#workspace-dock .facility-card .facility-visual img { object-fit: contain; width: 45px; height: 34px; }
+#workspace-dock .table-row { grid-template-columns: minmax(58px,1.3fr) .65fr .65fr minmax(46px,auto); gap: 3px; font-size: 11px; padding: 5px 0; }
+#workspace-dock .table-row :is(button,strong,small) { font-size: 11px; }
+#workspace-dock .table-row .button-line { flex-wrap: wrap; }
+#workspace-dock .table-row img { width: 18px; height: 18px; object-fit: contain; }
+#workspace-dock .table-row :is(.good,.order-good,.goods) { gap: 3px; }
+#workspace-dock :is(.purchase,.person-row) > * { min-width: 0; }
+#workspace-dock :is(input,select) { max-width: 100%; min-width: 0; color-scheme: dark; }
+#workspace-dock .select-line select { max-width: min(70%,215px); }
+#workspace-dock .ag-mast .ag-tabs { padding: 2px; }
+#workspace-dock .line-diagnostic img { width: 28px; height: 26px; }
+#workspace-dock .history-chart { height: 70px; }
+@container inspection (min-width: 435px) {
+  #workspace-dock .ag-items { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #workspace-dock .od-stages { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  #workspace-dock .ag-metrics { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+
+#farm-map-view:has(#workspace-dock) #shift-log[data-expanded=false] {
+  min-height: 23px;
+  max-height: 35px;
+}
+#farm-map-view:has(#workspace-dock) #shift-log[data-expanded=false] .shift-log-head { flex-wrap: nowrap; }
+#shift-log .shift-latest {
+  flex: 1 1 0;
+  min-width: 0;
+  color: #c5d0bb;
+  font: 11px/1.25 var(--sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#shift-log .shift-log-toggle { flex: none; }
+#workspace-dock .report-head {
+  padding: 7px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+}
+#workspace-dock .report-head > div { min-width: 0; }
+#workspace-dock .report-head h2 { font: 700 17px/1.15 var(--sans); }
+#workspace-dock .farm-kpis :is(strong,span,small) { color: var(--ws-soft); }
+#workspace-dock .farm-kpis strong { color: var(--ws-on); }
+#workspace-dock :is(.od-heading,.ag-head,.sheet-head,.works-focus .between) h2,
+#workspace-dock :is(.od-heading,.ag-head,.sheet-head,.works-focus .between) h3 { flex: 1 1 100px; }
+@media (min-width:901px) and (min-height:760px) {
+  #workspace-nav { max-height: 65%; }
+}
+@media (max-width: 900px) {
+  body:has(#workspace-dock) main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) { padding: 0 3px 1px; }
+  #workspace-view-controls { flex: 1; margin-left: 0; }
+  #workspace-view-controls .workspace-mobile {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .workspace-mobile > span { font: 650 11px var(--sans); color: #c5d0bc; }
+  .workspace-mobile select {
+    max-width: 100%; min-width: 0;
+    height: 28px;
+    padding: 3px;
+    color: #eff1df;
+    background: #314537;
+    border: 1px solid #829677;
+    border-radius: 3px;
+    color-scheme: dark;
+    font: 650 12px var(--sans);
+  }
+  #workspace-view-controls [data-ws-layout=left] { display: none; }
+  #farm-map-view #control-floor.play-layout:has(#workspace-dock),
+  #farm-map-view .control-floor:has(#workspace-dock) {
+    grid-template-areas: "map" "dock";
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: minmax(0,1.02fr) minmax(0,1fr);
+  }
+  #farm-map-view .control-floor:has(#workspace-dock) > .control-wing { display: none; }
+  #farm-map-view #control-floor:is(.workspace-focus,.workspace-right-closed):has(#workspace-dock) {
+    grid-template-areas: "map";
+    grid-template-rows: minmax(0,1fr);
+  }
+  #farm-map-view .control-floor:has(#workspace-dock) #mapcard:not(.expanded) #mapscene {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+  #farm-map-view:has(#workspace-dock) #control-fleet {
+    display: flex;
+    min-height: 28px;
+    max-height: 41px;
+    padding: 2px 5px;
+    gap: 5px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    overscroll-behavior-inline: contain;
+  }
+  #farm-map-view:has(#workspace-dock) #control-fleet :is(.fleet-groups,.fleet-group,.fleet-actors) {
+    flex-wrap: nowrap;
+    min-width: max-content;
+  }
+  #control-fleet .fleet-head { flex: none; }
+  #control-fleet .fleet-name { white-space: nowrap; }
+  #farm-map-view:has(#workspace-dock) .fleet-actor { min-height: 25px; padding: 2px 4px; }
+  #farm-map-view:has(#workspace-dock) .fleet-state { font-size: 9px; }
+  #farm-map-view:has(#workspace-dock) .shift-log-head { min-height: 20px; }
+  #farm-map-view:has(#workspace-dock) #shift-log[data-expanded=true] { max-height: min(85px,12dvh); }
+  #workspace-dock .workspace-dock-head { min-height: 27px; padding: 2px 5px; }
+  #workspace-dock .workspace-dock-head button { min-height: 22px; }
+  #handheld-station .control-tabs { position: sticky; top: 0; z-index: 1; }
+  #handheld-station .control-tab { min-height: 30px; }
+  #handheld-station :is(.control-actions,.control-block) { margin-block: 0; }
+}
+@media (max-width: 630px) {
+  body:has(#workspace-dock) .topbar { height: 37px; }
+  body:has(#workspace-dock) .top-inner { gap: 6px; padding: 0 4px; }
+  body:has(#workspace-dock) .brand { gap: 2px; }
+  body:has(#workspace-dock) .brand img { width: 22px; height: 24px; }
+  body:has(#workspace-dock) .brand span { font-size: 18px; }
+  #workspace-view-controls { gap: 4px; }
+  .workspace-mobile > span,.workspace-layout-actions button span { display: none; }
+  .workspace-mobile select { width: clamp(89px,25vw,140px); }
+  .workspace-layout-actions { gap: 2px; padding-left: 0; border: 0; }
+  .workspace-layout-actions button { width: 26px; padding: 3px; }
+  body:has(#workspace-dock) .nav-tools { gap: 2px; }
+  body:has(#workspace-dock) .nav-tools .guide-button span { display: none; }
+  body:has(#workspace-dock) .nav-tools :is(.guide-button,.nav-icon) { padding: 2px; width: 25px; }
+  body:has(#workspace-dock) .farm-heading .statusbar .status-item small { display: none; }
+  body:has(#workspace-dock) main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .farm-heading {
+    padding: 3px 4px; min-height: 22px;
+  }
+  body:has(#workspace-dock) main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) #page-title { font-size: 16px; }
+  body:has(#workspace-dock) .farm-heading .statusbar { gap: 4px; }
+  body:has(#workspace-dock) .farm-heading .status-item :is(img,.status-ico,.status-ico i) { width: 15px; height: 15px; }
+  #farm-map-view:has(#workspace-dock) #shift-strip { position: static; }
+  #farm-map-view:has(#workspace-dock) .shift-clock {
+    display: inline-flex;
+    align-items: baseline;
+    align-content: center;
+    flex: 1 1 40px;
+    min-width: 0;
+    gap: 5px;
+    padding: 2px 6px;
+  }
+  #farm-map-view:has(#workspace-dock) .shift-clock strong { font-size: 14px; }
+  #farm-map-view:has(#workspace-dock) .shift-transport { padding: 2px 5px; }
+  #farm-map-view:has(#workspace-dock) .shift-transport button { min-height: 23px; min-width: 26px; }
+  #farm-map-view:has(#workspace-dock) .shift-kpi { padding: 2px 5px; }
+  #farm-map-view:has(#workspace-dock) .shift-kpi strong { font-size: 12px; }
+  #farm-map-view:has(#workspace-dock) .shift-coverage { padding: 1px 5px; font-size: 10px; }
+  #farm-map-view:has(#workspace-dock) .map-top { top: 5px; }
+  #farm-map-view:has(#workspace-dock) .map-bottom { bottom: 5px; }
+  #farm-map-view:has(#workspace-dock) :is(.map-control,.expand,.zoom-controls button) { min-height: 25px; height: 25px; }
+  #farm-map-view:has(#workspace-dock) .shift-log-head button { font-size: 10px; }
+  #farm-map-view:has(#workspace-dock) .shift-log-head h2 { white-space: nowrap; }
+  body:has(#workspace-dock) main > footer { min-height: 14px; }
+}
+@media (max-width: 370px) {
+  body:has(#workspace-dock) .brand span { display: none; }
+  .workspace-mobile select { width: 110px; }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  body:has(#workspace-dock) .topbar { height: 32px; }
+  body:has(#workspace-dock) main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .farm-heading { padding-block: 1px; }
+  #farm-map-view:has(#workspace-dock) .shift-clock,
+  #farm-map-view:has(#workspace-dock) .shift-kpi { padding-block: 1px; }
+  #farm-map-view:has(#workspace-dock) .shift-transport { padding-block: 1px; }
+}
+@media (min-width: 631px) and (max-width: 900px) and (orientation: landscape) {
+  #farm-map-view #control-floor.play-layout:has(#workspace-dock) {
+    grid-template-areas: "map dock";
+    grid-template-columns: minmax(0,1fr) minmax(248px,37%);
+    grid-template-rows: minmax(0,1fr);
+  }
+}
+
+body.workspace-focus #farm-map-view:has(#workspace-dock) :is(#control-fleet,#shift-log) { display: none; }
+@media (min-width: 375px) and (max-width: 630px) {
+  #workspace-view-controls .workspace-mobile select { width: clamp(129px,34.5vw,150px); }
+}
+@media (min-width: 631px) and (max-width: 900px) and (orientation: landscape) {
+  #farm-map-view #control-floor.play-layout:is(.workspace-focus,.workspace-right-closed):has(#workspace-dock) {
+    grid-template-areas: "map";
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+
+#workspace-dock button:is([aria-pressed=true],.current,.selected,.primary):not(:disabled):hover {
+  background: #d2e4aa;
+  color: #263828;
+  border-color: #deedbb;
+}
+</style>
+    <style>.control-floor > .workspace-splitter { display: none; }
+
+@media (min-width: 901px) {
+  .play-layout.control-floor { position: relative; }
+  .control-floor > .workspace-splitter {
+    position: absolute;
+    display: block;
+    z-index: 4;
+    inset-block: 0;
+    width: 8px;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+  }
+  .splitter-browser { grid-area: browser; inset-inline-end: -4px; }
+  .splitter-inspector { grid-area: dock; inset-inline-start: -4px; }
+  .workspace-splitter::before {
+    content: "";
+    position: absolute;
+    width: 2px;
+    height: 30px;
+    top: calc(50% - 15px);
+    left: 3px;
+    border-radius: 2px;
+    background: #94a38b;
+  }
+  .workspace-splitter:is(:hover, :focus-visible, .dragging) {
+    outline: none;
+    background: #d9c27f35;
+  }
+  .workspace-splitter:is(:hover, :focus-visible, .dragging)::before {
+    height: 100%;
+    top: 0;
+    background: #e4c773;
+  }
+  .control-floor.workspace-left-closed .splitter-browser,
+  .control-floor.workspace-right-closed .splitter-inspector,
+  .control-floor.workspace-focus .workspace-splitter,
+  .control-floor:has(#mapcard.expanded) .workspace-splitter {
+    display: none;
+  }
+}
+</style>
+    
+    
     
     
     
@@ -4538,20 +5360,7 @@ main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .status-item + .
             >Fieldwork</span
           ></a
         >
-        <nav class="primary-nav" aria-label="Game views">
-          <button data-tab="farm" class="nav-item active">
-            <i data-icon="sprout"></i>Farmstead
-          </button>
-          <button data-tab="industry" class="nav-item">
-            <i data-icon="factory"></i>Industry
-          </button>
-          <button data-tab="market" class="nav-item">
-            <i data-icon="store"></i>Market
-          </button>
-          <button data-tab="ledger" class="nav-item">
-            <i data-icon="ledger"></i>Ledger
-          </button>
-        </nav>
+        <div id="workspace-view-controls"></div>
         <div class="nav-tools">
           <button class="guide-button" data-do="guide">
             <i data-icon="book"></i><span>Field guide</span>
@@ -4592,13 +5401,6 @@ main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .status-item + .
               ><strong id="day">Day 01</strong>
             </div>
           </div>
-          <span
-            id="order-clock"
-            class="order-clock"
-            role="group"
-            aria-label="Simulation controls"
-            hidden
-          ></span>
           <div class="status-item balance">
             <img class="pixel" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAA2CAYAAAB3Ep8CAAADyklEQVR42u1az2sTQRh9G1pFLOkKHuolNJBDAo2W4kUtelFQQTyUUgJ6KsT/wHr1pv9AoYVcbDGI6EWoBb0UArkFNYHkEEjJKWDAbWkphWI8xElnZ2dnN92Z3aDzQSDZhNl973vfj5kvgDZt2rRp0/bfmhHFTV8vz/XYa78OjmyfX72rG/8MASzgfC7h+M16sQ0RKaoIMcIAzQI20/dhNbY911gvtnF1KgYA2GkeKiHDUAWcB9qv0eTQJBDbaR5KI8GQDV4EnAbWqneQzEw51uCpg4QHTYQsEgzZ4HmeJoBa9Y7v9XjksGqQQUJMFXirsT14teodB/hkalK4Jo+sfC6BH53fUkN2TBV4P4DdSGg198RhYvYf+07qIrCU6QVRgREU/POXea7UvTzsZYQEXjisF9u4nT7Xv6d1EigUYqMA3rx2j6sOss4wuSOSHEDH+VnB0yTUql3PMJmZS9jCIVQCaO/T8e72sObsgueapc0iatWuDbxbUsznElh92xx8fnx9MloF+MnqPBJ40geAmezl0PYlMVne9yX32QWYswuoVbs28KXNoi9yVeSCGCKw+afPBu+3Vt/Yv1u863sdkgdC6wNY7/uVv/XtgzMEjDjQ28fD5Qf2XPD+q+8wqFXamJlLoFZpR6MAkSTN9A07sI01lDbWTi/09oHjn4FzAAH/YinTC6UT9LON5ZEwnwasRrkP3IijtFl0yJ14P0xTlgOsRtmdkN6+a6zzvE+6Ql5bHNlewKv2u9rxAYAjbBU+Ix4fR9Q2pnJxq1FGrdrF/OIjSuafAADx+Hjgeh80AYZXBs9P9F+UzGU0O6QKjAQB5nQW5nTWWfOf5E5rfuFjoF2hqApERoDoAelujzQ8Z/U8nQDp7XBkVWCYjEzA37x1Rar3R7oMshudYcEP433LOgmHgJVCxeANMNhcAADW9y/cXl+G99nEF8mJEPuw1m7VWQb/kiDb+3T2D+L9wASweYCQQFcDL/Bs5Wg193zFPsn+QY/Gh26EVgoVA8BgAJLMTPWPw5p7tq7QnM5yVcEDzZO86CBURuwr6wSt3eoAIA8oqxY/wAFwy56MwciZCPBSAc/ztCLcJC7yOtv2yvA+IGEuQM8C3c4HkqlJYVy7jcF4XidzAACjMRvkDUS9DktETZRI8kGHIEoIEJFAk+HVOdLAeXKX6XXpBBASyHsRGTzQbh5X5XUlBACn53KXJi7YrtOEeIGmk5sqrysjgCUC6E9w6ZE2Pd83zTFHNlf1V5hQCRCR4QY2TNChEuBGRhRgtWnTpk2bNm02+wOYxSFC0N9FjgAAAABJRU5ErkJggg==" alt="" />
             <div>
@@ -4608,27 +5410,24 @@ main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .status-item + .
         </div>
       </section>
       <div id="farm-page">
-        <nav class="estate-nav" aria-label="Farm management views">
-          <button data-estate="map">Farm map</button
-          ><button data-estate="agriculture">Crops &amp; livestock</button
-          ><button data-estate="orders">Orders</button
-          ><button data-estate="plan">Land &amp; roads</button
-          ><button data-estate="flow">Flow report</button>
-        </nav>
         <div id="farm-map-view">
           <section id="shift-strip" aria-label="Current shift"></section>
           <nav class="control-jumps" aria-label="Farm workspace">
-            <a href="#mapcard">Map</a><a href="#control-content">Controls</a>
+            <a href="#mapcard">Map</a><a href="#workspace-nav">Controls</a>
             <a href="#control-inspector">Inspector</a
             ><a href="#shift-log">Log</a>
           </nav>
-          <div class="play-layout control-floor">
-            <aside
-              class="control-wing"
-              id="control-content"
-              aria-label="Farm control room"
-              tabindex="-1"
-            ></aside>
+          <div class="play-layout control-floor" id="control-floor">
+            <aside class="control-wing" aria-label="Farm departments">
+              <nav
+                id="workspace-nav"
+                aria-label="Workspace navigation"
+                tabindex="-1"
+              ></nav>
+              <div id="station-mount">
+                <div id="control-content" aria-label="Farm control room"></div>
+              </div>
+            </aside>
             <section
               class="map-card"
               id="mapcard"
@@ -4689,25 +5488,57 @@ main:has(#farm-page:not([hidden]) #farm-map-view:not([hidden])) .status-item + .
             </section>
             <aside
               class="control-inspector"
-              id="control-inspector"
-              aria-label="Farm inspector"
+              id="workspace-dock"
+              aria-label="Management dock"
               tabindex="-1"
-            ></aside>
+            >
+              <header class="workspace-dock-head">
+                <button
+                  id="dock-back"
+                  type="button"
+                  aria-label="Back"
+                  title="Previous panel"
+                  data-do="dock-back"
+                >
+                  <i data-icon="back"></i>Back
+                </button>
+                <h2 id="dock-title">Farm inspector</h2>
+                <button
+                  id="dock-home"
+                  type="button"
+                  data-do="dock-home"
+                  aria-label="Farm inspector"
+                  title="Farm inspector"
+                >
+                  <i data-icon="map"></i>
+                </button>
+              </header>
+              <div id="control-inspector" aria-label="Farm inspector"></div>
+              <div id="handheld-station" hidden></div>
+              <div id="farm-extra" hidden></div>
+              <div id="order-desk" hidden></div>
+              <div id="agriculture-desk" hidden></div>
+              <section id="industry-page" class="other-page" hidden></section>
+              <section id="market-page" class="other-page" hidden></section>
+              <section id="ledger-page" class="other-page" hidden></section>
+              <section
+                id="management-panel"
+                aria-label="Management actions"
+                hidden
+              ></section>
+            </aside>
           </div>
-          <section id="control-fleet" aria-label="Field crew and freight fleet"></section>
+          <section
+            id="control-fleet"
+            aria-label="Field crew and freight fleet"
+          ></section>
           <section
             id="shift-log"
             aria-label="Shift activity"
             tabindex="-1"
           ></section>
         </div>
-        <div id="farm-extra" hidden></div>
-        <div id="order-desk" hidden></div>
-        <div id="agriculture-desk" hidden></div>
       </div>
-      <section id="industry-page" class="other-page" hidden></section>
-      <section id="market-page" class="other-page" hidden></section>
-      <section id="ledger-page" class="other-page" hidden></section>
       <footer>
         <span><i data-icon="sprout"></i> Clover Creek Farm</span
         ><button data-do="settings" id="save-status">
@@ -13972,6 +14803,9 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     const { put, icon, sprite, gauge, summary, fmt, esc } = ctx;
     let district = 0,
       view = "map",
+      selectedPlant = null,
+      freightSection = "cargo",
+      flowSection = "lines",
       freightGood = "wheat",
       traceGood = "",
       marginRecipe = "flour",
@@ -14011,11 +14845,13 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       '">' +
       label +
       "</button>";
-    const tab = (k, name, style = "secondary") =>
+    const tab = (k, name, style = "secondary", section = "") =>
       '<button class="' +
       style +
       '" data-work-view="' +
       k +
+      '" data-work-target="' +
+      section +
       '">' +
       name +
       "</button>";
@@ -14271,7 +15107,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
                   ([k]) => I.need(s, district, k) > 0 && d.stock[k] > 0,
                 ),
               )
-            : tab("freight", "Manage freight", "contract-action")) +
+            : tab("freight", "Manage freight", "contract-action", "order")) +
         "</section>"
       );
     }
@@ -14308,7 +15144,12 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         d = local(),
         n = I.plan(s, district);
       if (!d.booked)
-        return tab("freight", "Book the next order", "secondary compact");
+        return tab(
+          "freight",
+          "Book the next order",
+          "secondary compact",
+          "order",
+        );
       const missing = Object.values(I.recipes).find(
         (r) => n[r.out] > 0 && !d.plants[r.plant].level,
       );
@@ -14325,7 +15166,12 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
           "secondary compact",
         );
       if (I.space(s, district) < 2)
-        return tab("freight", "Clear warehouse space", "secondary compact");
+        return tab(
+          "freight",
+          "Clear warehouse space",
+          "secondary compact",
+          "cargo",
+        );
       const unstaffed = I.lines.find(
         (k) =>
           d.plants[k].level &&
@@ -14341,14 +15187,10 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
           )
         : tab("flow", "Inspect production flow", "secondary compact");
     }
-    function map() {
-      const s = state(),
-        d = local(),
-        active = I.lines.filter(
-          (k) => d.plants[k].job && !d.plants[k].service,
-        ).length;
+    function mapFrame() {
       return (
-        '<div class="play-layout factory-layout"><section class="map-card"><div class="map-scene works-scene"><canvas id="factory-world" aria-label="Animated industrial district. Choose a facility from the map or facility cards."></canvas><div class="map-top"><span class="map-badge">' +
+        '<section class="map-card works-map-frame"><div class="map-scene works-scene"><canvas id="factory-world" aria-label="Industrial district. Select a plant on the map or in the facility list."></canvas>' +
+        '<div class="map-top"><span class="map-badge">' +
         icon("map") +
         "District map</span>" +
         action("routes", icon("route") + " Routes", "", "", "map-control") +
@@ -14358,26 +15200,18 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         Math.round(zoom * 100) +
         "%</span>" +
         action("zoomin", "+", "", "", "zoom-btn") +
-        '</div></div></div><div class="transport"><div class="live ' +
-        (s.settings.paused ? "paused" : "") +
-        '"><span class="status-light"></span><b>' +
-        (s.settings.paused ? "Simulation paused" : "Simulation live") +
-        '</b></div><div class="time-controls"><button data-do="pause" aria-label="Pause or resume industry">' +
-        icon(s.settings.paused ? "play" : "pause") +
-        '</button><div class="speeds">' +
-        [1, 2, 4]
-          .map(
-            (n) =>
-              '<button data-speed="' +
-              n +
-              '" class="' +
-              (n === s.settings.speed ? "chosen" : "") +
-              '">' +
-              n +
-              "×</button>",
-          )
-          .join("") +
-        '</div></div></div></section><aside class="sidebar">' +
+        "</div></div></div></section>"
+      );
+    }
+    function map() {
+      const s = state(),
+        d = local();
+      const active = I.lines.filter(
+        (k) => d.plants[k].job && !d.plants[k].service,
+      ).length;
+      return (
+        facilities() +
+        '<div class="works-overview">' +
         (d.owned
           ? '<section class="panel"><div class="section-title">' +
             icon("activity") +
@@ -14395,8 +15229,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
             "</section>" +
             tender()
           : lease()) +
-        "</aside></div>" +
-        facilities()
+        "</div>"
       );
     }
     function plant(k) {
@@ -14866,6 +15699,36 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         "</section>"
       );
     }
+    const freightSections = {
+      cargo: "Cargo",
+      order: "Order",
+      inventory: "Stock",
+      board: "Vehicles",
+    };
+    const flowSections = {
+      lines: "Lines",
+      coverage: "Materials",
+      decisions: "Decisions",
+      journal: "Journal",
+    };
+    function sections(choices, current) {
+      return (
+        '<nav class="desk-sections" aria-label="District report sections">' +
+        Object.entries(choices)
+          .map(
+            ([key, name]) =>
+              '<button type="button" data-work-section="' +
+              key +
+              '" aria-pressed="' +
+              (current === key) +
+              '">' +
+              name +
+              "</button>",
+          )
+          .join("") +
+        "</nav>"
+      );
+    }
     function freight() {
       const s = state(),
         d = local();
@@ -14902,117 +15765,134 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         .filter(([i]) => i !== district && ind().regions[i].owned);
       if (!owned.some(([i]) => i === destination))
         destination = owned[0]?.[0] ?? -1;
+      const parts = {
+        cargo: () =>
+          '<section class="sheet"><div class="sheet-head"><h2>Warehouse & loadout</h2><span>' +
+          available +
+          " free slots</span></div>" +
+          sel(
+            "good",
+            "",
+            "Cargo",
+            I.goods.map((k) => [k, I.names[k]]),
+            k,
+          ) +
+          summary("Local stock", stock + " units") +
+          (S.keys.includes(k)
+            ? summary("At Clover Creek Farm", source + " units")
+            : "") +
+          summary("Spot price", fmt(I.gross(s, district, k)) + " / unit") +
+          (I.raw.includes(k)
+            ? summary(
+                "Grower price",
+                fmt(I.supplier(s, district, k)) + " / unit",
+              )
+            : "") +
+          '<div class="action-group">' +
+          (S.keys.includes(k)
+            ? action(
+                "farm",
+                "Haul from farm",
+                k,
+                qty,
+                "secondary",
+                !source || !available,
+              )
+            : "") +
+          (I.raw.includes(k)
+            ? action(
+                "supplier",
+                "Buy grower load",
+                k,
+                qty,
+                "secondary",
+                !available || s.cash < I.supplier(s, district, k),
+              )
+            : "") +
+          action("sale", "Sell up to " + qty, k, qty, "primary", !stock) +
+          "</div>" +
+          (owned.length
+            ? sel(
+                "destination",
+                "",
+                "Transfer destination",
+                owned,
+                destination,
+              ) +
+              action(
+                "transfer",
+                "Transfer up to " + qty,
+                k,
+                destination,
+                "secondary",
+                !stock,
+              )
+            : "") +
+          (ind().offices.supply
+            ? '<div class="grower-contract">' +
+              line(
+                d.grower.until > S.day(s)
+                  ? "Grower agreement active through day " +
+                      (d.grower.until - 1) +
+                      "."
+                  : "Pay $45 to lock grower rates 10% below today’s quote for three farm days.",
+              ) +
+              action(
+                "grower",
+                "Sign grower agreement · $45",
+                "",
+                "",
+                "secondary compact",
+                d.grower.until > S.day(s) || s.cash < 45,
+              ) +
+              "</div>"
+            : "") +
+          '<p class="hint">Loads reserve warehouse space when booked. Freight vehicles move one load at a time. A sale pays on arrival.</p>' +
+          sel(
+            "reserve",
+            "",
+            "Automated farm pickup reserve",
+            [0, 4, 8, 12, 20].map((n) => [n, n + " per item"]),
+            d.reserve,
+          ) +
+          sel(
+            "cashFloor",
+            "",
+            "Automatic purchasing cash floor",
+            [0, 50, 100, 250, 500, 1000].map((n) => [n, fmt(n)]),
+            d.cashFloor,
+          ) +
+          summary(
+            "Available to purchasing",
+            fmt(Math.max(0, s.cash - d.cashFloor)),
+          ) +
+          "</section>",
+        inventory: () =>
+          '<section class="sheet"><h2>Inventory</h2><div class="inventory-grid">' +
+          I.goods
+            .map(
+              (k) =>
+                '<button type="button" class="secondary compact" data-inspect-good="' +
+                k +
+                '">' +
+                product(k) +
+                I.names[k] +
+                " <b>" +
+                d.stock[k] +
+                "</b></button>",
+            )
+            .join("") +
+          "</div></section>",
+        order: () => tender(true) + trace(),
+        board: () =>
+          '<section class="sheet"><div class="sheet-head"><h2>Freight board</h2><span>' +
+          d.freight.length +
+          " loads</span></div>" +
+          (list || line("Vehicles are waiting at the depot.")) +
+          "</section>",
+      };
       return (
-        '<div class="market-grid"><div class="stack"><section class="sheet"><div class="sheet-head"><h2>Warehouse & loadout</h2><span>' +
-        available +
-        " free slots</span></div>" +
-        sel(
-          "good",
-          "",
-          "Cargo",
-          I.goods.map((k) => [k, I.names[k]]),
-          k,
-        ) +
-        summary("Local stock", stock + " units") +
-        (S.keys.includes(k)
-          ? summary("At Clover Creek Farm", source + " units")
-          : "") +
-        summary("Spot price", fmt(I.gross(s, district, k)) + " / unit") +
-        (I.raw.includes(k)
-          ? summary("Grower price", fmt(I.supplier(s, district, k)) + " / unit")
-          : "") +
-        '<div class="action-group">' +
-        (S.keys.includes(k)
-          ? action(
-              "farm",
-              "Haul from farm",
-              k,
-              qty,
-              "secondary",
-              !source || !available,
-            )
-          : "") +
-        (I.raw.includes(k)
-          ? action(
-              "supplier",
-              "Buy grower load",
-              k,
-              qty,
-              "secondary",
-              !available || s.cash < I.supplier(s, district, k),
-            )
-          : "") +
-        action("sale", "Sell up to " + qty, k, qty, "primary", !stock) +
-        "</div>" +
-        (owned.length
-          ? sel("destination", "", "Transfer destination", owned, destination) +
-            action(
-              "transfer",
-              "Transfer up to " + qty,
-              k,
-              destination,
-              "secondary",
-              !stock,
-            )
-          : "") +
-        (ind().offices.supply
-          ? '<div class="grower-contract">' +
-            line(
-              d.grower.until > S.day(s)
-                ? "Grower agreement active through day " +
-                    (d.grower.until - 1) +
-                    "."
-                : "Pay $45 to lock grower rates 10% below today’s quote for three farm days.",
-            ) +
-            action(
-              "grower",
-              "Sign grower agreement · $45",
-              "",
-              "",
-              "secondary compact",
-              d.grower.until > S.day(s) || s.cash < 45,
-            ) +
-            "</div>"
-          : "") +
-        '<p class="hint">Loads reserve warehouse space when booked. Freight vehicles move one load at a time. A sale pays on arrival.</p>' +
-        sel(
-          "reserve",
-          "",
-          "Automated farm pickup reserve",
-          [0, 4, 8, 12, 20].map((n) => [n, n + " per item"]),
-          d.reserve,
-        ) +
-        sel(
-          "cashFloor",
-          "",
-          "Automatic purchasing cash floor",
-          [0, 50, 100, 250, 500, 1000].map((n) => [n, fmt(n)]),
-          d.cashFloor,
-        ) +
-        summary(
-          "Available to purchasing",
-          fmt(Math.max(0, s.cash - d.cashFloor)),
-        ) +
-        '</section><section class="sheet"><h2>Inventory</h2><div class="inventory-grid">' +
-        I.goods
-          .map(
-            (k) =>
-              "<span>" +
-              product(k) +
-              I.names[k] +
-              " <b>" +
-              d.stock[k] +
-              "</b></span>",
-          )
-          .join("") +
-        '</div></section></div><div class="stack">' +
-        tender(true) +
-        trace() +
-        '<section class="sheet"><div class="sheet-head"><h2>Freight board</h2><span>' +
-        d.freight.length +
-        " loads</span></div>" +
-        (list || line("Vehicles are waiting at the depot.")) +
-        "</section></div></div>"
+        sections(freightSections, freightSection) + parts[freightSection]()
       );
     }
     function flow() {
@@ -15050,112 +15930,128 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
             "</span></div>",
         )
         .join("");
-      return (
-        '<div class="market-grid"><div class="stack"><section class="sheet"><div class="sheet-head"><h2>Production throughput</h2><span>Last 60 simulation seconds</span></div><div class="industry-kpis">' +
-        counter(
-          samples.reduce((n, x) => n + x.out, 0),
-          "Units produced",
-        ) +
-        counter(
-          samples.reduce((n, x) => n + x.ship, 0),
-          "Units shipped",
-        ) +
-        counter(d.batches, "Lifetime batches") +
-        '</div><div class="history-chart" aria-label="Five-second production and shipping totals">' +
-        bars +
-        '</div><div class="chart-key"><span>Produced</span><span>Shipped</span></div></section><section class="sheet"><h2>Line diagnostics</h2>' +
-        I.lines
-          .map(
-            (k) =>
-              '<button class="line-diagnostic" data-plant="' +
-              k +
-              '">' +
-              sprite("works-" + k) +
-              "<span><b>" +
-              I.facilities[k].name +
-              "</b><small>" +
-              status(k) +
-              "</small></span><strong>" +
-              d.plants[k].produced +
-              " units</strong>" +
-              icon("chev") +
-              "</button>",
-          )
-          .join("") +
-        "</section>" +
-        (g.offices.finance
-          ? '<section class="sheet"><h2>Product margins</h2>' +
-            line(
-              "Estimated contribution per unit at today’s spot price, after replacement inputs and batch energy.",
-            ) +
-            sel(
-              "marginRecipe",
-              "",
-              "Compare recipe",
-              Object.entries(I.recipes).map(([k, r]) => [k, r.name]),
-              marginRecipe,
-            ) +
-            summary(
-              "Replacement cost per unit",
-              fmt(Math.round(I.recipeCost(s, district, marginRecipe))),
-            ) +
-            summary(
-              "Wholesale price per unit",
-              fmt(I.gross(s, district, I.recipes[marginRecipe].out)),
-            ) +
-            summary(
-              "Estimated margin per unit",
-              fmt(
-                Math.round(
-                  I.gross(s, district, I.recipes[marginRecipe].out) -
-                    I.recipeCost(s, district, marginRecipe),
+      const parts = {
+        lines: () =>
+          '<section class="sheet"><div class="sheet-head"><h2>Production throughput</h2><span>Last 60 simulation seconds</span></div><div class="industry-kpis">' +
+          counter(
+            samples.reduce((n, x) => n + x.out, 0),
+            "Units produced",
+          ) +
+          counter(
+            samples.reduce((n, x) => n + x.ship, 0),
+            "Units shipped",
+          ) +
+          counter(d.batches, "Lifetime batches") +
+          '</div><div class="history-chart" aria-label="Five-second production and shipping totals">' +
+          bars +
+          '</div><div class="chart-key"><span>Produced</span><span>Shipped</span></div></section><section class="sheet"><h2>Line diagnostics</h2>' +
+          I.lines
+            .map(
+              (k) =>
+                '<button class="line-diagnostic" data-plant="' +
+                k +
+                '">' +
+                sprite("works-" + k) +
+                "<span><b>" +
+                I.facilities[k].name +
+                "</b><small>" +
+                status(k) +
+                "</small></span><strong>" +
+                d.plants[k].produced +
+                " units</strong>" +
+                icon("chev") +
+                "</button>",
+            )
+            .join("") +
+          "</section>" +
+          (g.offices.finance
+            ? '<section class="sheet"><h2>Product margins</h2>' +
+              line(
+                "Estimated contribution per unit at today’s spot price, after replacement inputs and batch energy.",
+              ) +
+              sel(
+                "marginRecipe",
+                "",
+                "Compare recipe",
+                Object.entries(I.recipes).map(([k, r]) => [k, r.name]),
+                marginRecipe,
+              ) +
+              summary(
+                "Replacement cost per unit",
+                fmt(Math.round(I.recipeCost(s, district, marginRecipe))),
+              ) +
+              summary(
+                "Wholesale price per unit",
+                fmt(I.gross(s, district, I.recipes[marginRecipe].out)),
+              ) +
+              summary(
+                "Estimated margin per unit",
+                fmt(
+                  Math.round(
+                    I.gross(s, district, I.recipes[marginRecipe].out) -
+                      I.recipeCost(s, district, marginRecipe),
+                  ),
                 ),
-              ),
-            ) +
-            summary(
-              "Finished per batch",
-              I.recipes[marginRecipe].qty +
-                " " +
-                I.names[I.recipes[marginRecipe].out],
-            ) +
-            "</section>"
-          : "") +
-        '</div><div class="stack">' +
-        trace() +
-        policyDesk() +
-        '<section class="sheet"><h2>Shift activity</h2>' +
-        (log || line("Batch completions and deliveries appear here.")) +
-        '</section><section class="sheet"><h2>Company charter</h2>' +
-        summary(
-          "Districts open",
-          g.regions.filter((d) => d.owned).length + " / 3",
-        ) +
-        summary("Freight contracts", g.freightOrders + " / 12") +
-        line(
-          g.champion
-            ? "National distributor charter earned. Wholesale trade continues."
-            : "Complete 12 freight contracts, including two in each district, to become a national distributor.",
-        ) +
-        "</section></div></div>"
-      );
+              ) +
+              summary(
+                "Finished per batch",
+                I.recipes[marginRecipe].qty +
+                  " " +
+                  I.names[I.recipes[marginRecipe].out],
+              ) +
+              "</section>"
+            : ""),
+        coverage: trace,
+        decisions: policyDesk,
+        journal: () =>
+          '<section class="sheet"><h2>Shift activity</h2>' +
+          (log || line("Batch completions and deliveries appear here.")) +
+          '</section><section class="sheet"><h2>Company charter</h2>' +
+          summary(
+            "Districts open",
+            g.regions.filter((d) => d.owned).length + " / 3",
+          ) +
+          summary("Freight contracts", g.freightOrders + " / 12") +
+          line(
+            g.champion
+              ? "National distributor charter earned. Wholesale trade continues."
+              : "Complete 12 freight contracts, including two in each district, to become a national distributor.",
+          ) +
+          "</section>",
+      };
+      return sections(flowSections, flowSection) + parts[flowSection]();
+    }
+    function go(region = 0, destination = "map", plantKey = null) {
+      const index = Number(region);
+      district =
+        Number.isInteger(index) && index >= 0 && index < I.regions.length
+          ? index
+          : 0;
+      view = ["map", "freight", "office", "flow"].includes(destination)
+        ? destination
+        : "map";
+      selectedPlant = Object.hasOwn(I.facilities, plantKey) ? plantKey : null;
     }
     function render() {
+      const content = selectedPlant
+        ? '<section class="sheet works-focus"><button type="button" class="secondary compact" data-work="closePlant">Back to district</button>' +
+          plant(selectedPlant) +
+          "</section>"
+        : view === "map"
+          ? map()
+          : view === "office"
+            ? office()
+            : view === "freight"
+              ? freight()
+              : flow();
       put(
         document.getElementById("industry-page"),
-        regionNav() +
-          localNav() +
-          (view === "map"
-            ? map()
-            : view === "office"
-              ? office()
-              : view === "freight"
-                ? freight()
-                : flow()),
+        regionNav() + localNav() + mapFrame() + content,
       );
     }
     function draw(time) {
       const canvas = document.getElementById("factory-world");
-      if (!canvas || !root.FactoryWorld || view !== "map") return;
+      if (!canvas || !root.FactoryWorld) return;
       const d = local(),
         jobs = Object.fromEntries(
           I.lines.map((k) => [
@@ -15189,8 +16085,17 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       });
     }
     function click(b) {
+      if (b.dataset.workSection) {
+        const key = b.dataset.workSection;
+        if (view === "flow" && Object.hasOwn(flowSections, key))
+          flowSection = key;
+        else if (view === "freight" && Object.hasOwn(freightSections, key))
+          freightSection = key;
+        ctx.after("");
+        return true;
+      }
       if (b.dataset.region !== undefined) {
-        district = Number(b.dataset.region);
+        go(b.dataset.region, view);
         ctx.after("");
         return true;
       }
@@ -15201,12 +16106,18 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       }
       if (b.dataset.inspectGood) {
         freightGood = b.dataset.inspectGood;
+        freightSection = "cargo";
         view = "freight";
         ctx.after("");
         return true;
       }
       if (b.dataset.workView) {
-        view = b.dataset.workView;
+        go(district, b.dataset.workView);
+        if (
+          view === "freight" &&
+          Object.hasOwn(freightSections, b.dataset.workTarget)
+        )
+          freightSection = b.dataset.workTarget;
         ctx.after("");
         return true;
       }
@@ -15216,7 +16127,13 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       }
       if (b.dataset.work) {
         const verb = b.dataset.work;
-        if (verb === "decisionHistory") {
+        if (verb === "closePlant") {
+          if (ctx.closePlant) ctx.closePlant();
+          else {
+            selectedPlant = null;
+            ctx.after("");
+          }
+        } else if (verb === "decisionHistory") {
           showDecisionHistory = !showDecisionHistory;
           ctx.after("");
         } else if (verb === "routes") {
@@ -15258,16 +16175,23 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     }
     return {
       render,
+      go,
+      location: () => ({ district, view, plant: selectedPlant }),
       draw,
       click,
       change,
       hit,
       plant,
       reset() {
-        district = 0;
+        go();
+        freightSection = "cargo";
+        flowSection = "lines";
+        freightGood = "wheat";
+        destination = 0;
+        marginRecipe = "flour";
+        routes = true;
         traceGood = "";
         showDecisionHistory = false;
-        view = "map";
         zoom = 1;
       },
     };
@@ -18353,6 +19277,72 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       }
     }
   }
+  function markSurveyRoad(points, width, color, dashed = false) {
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1],
+        b = points[i];
+      if (!dashed) {
+        ribbon(a, b, width, color);
+        continue;
+      }
+      const dx = b[0] - a[0],
+        dy = b[1] - a[1],
+        length = Math.hypot(dx, dy);
+      if (!length) continue;
+      const pointAt = (n) => [
+        a[0] + (dx * n) / length,
+        a[1] + (dy * n) / length,
+      ];
+      for (let start = 0; start < length; start += 8) {
+        ribbon(
+          pointAt(start),
+          pointAt(Math.min(length, start + 3)),
+          width,
+          color,
+        );
+      }
+    }
+  }
+  function surveyOverlay(overlay) {
+    if (!overlay) return;
+    const geo = window.FarmCrew?.geo;
+    const active = network.find((r) => r.id === overlay.selected);
+    const selected =
+      active ||
+      (geo?.links[overlay.selected] && geo.sections[overlay.selected]);
+    const dashed = !active || active.enabled === false;
+    if (selected) {
+      markSurveyRoad(selected.points, 2.85, "#845b39", dashed);
+      markSurveyRoad(selected.points, 1.85, "#f4c77b", dashed);
+    }
+    if (overlay.mode === "traffic" && overlay.observed > 0) {
+      const usage = overlay.roads || {};
+      const max = Math.max(1, ...Object.values(usage));
+      for (const road of network) {
+        const seconds = usage[road.id];
+        if (!(seconds > 0)) continue;
+        const share = seconds / max;
+        const tint =
+          share > 0.6 ? "#bc6139" : share > 0.2 ? "#c5a14d" : "#698f78";
+        markSurveyRoad(road.points, 0.65 + share, tint, road.enabled === false);
+      }
+    }
+    if (overlay.mode === "wait" && overlay.dockWait > 0 && geo?.barn) {
+      const [x, y] = geo.barn,
+        busy = overlay.dockWait > 5;
+      iso(x, y + 3, 6, 6, busy ? "rgba(179,87,51,.6)" : "rgba(212,161,76,.6)");
+      line(x - 4, y + 1, x, y + 3, "#f2cf90");
+      line(x, y + 3, x + 5, y, "#f2cf90");
+    }
+    if (selected) {
+      for (const [x, y] of [selected.points[0], selected.points.at(-1)]) {
+        // Stakes show the exact endpoints even when the traffic tint fills the road.
+        line(x, y, x, y - 4, "#76573b", 2);
+        rect(x, y - 5, 4, 2, "#f3bf71");
+        rect(x, y - 5, 1, 1, "#fff2ba");
+      }
+    }
+  }
   function draw(canvas, options = {}) {
     if (!canvas) return;
     const crew = options.crew,
@@ -18426,6 +19416,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     brush.drawImage(staticCanvas, -OX, -OY);
     fieldLayer(plots, selected);
     if (options.routes) routeOverlay();
+    surveyOverlay(options.roadOverlay);
     if (built.mill) sails(millTime);
     livestock(built, options.husbandry, t);
     // All working positions come from simulation claims, paths and cargo state.
@@ -19328,7 +20319,9 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
   function create({ state, put, btn, select, summary, gauge, fmt }) {
     let section = "cut",
       windowSeconds = 60,
-      overlay = "routes";
+      overlay = "routes",
+      surveySection = "roads",
+      flowSection = "material";
     const toggle = (kind, value, text, on) =>
       '<button data-plan="' +
       kind +
@@ -19339,9 +20332,60 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       '">' +
       text +
       "</button>";
+    const surveySections = {
+      roads: "Road survey",
+      land: "Land office",
+      network: "Road network",
+    };
+    const flowSections = {
+      material: "Material flow",
+      dispatch: "Dispatch",
+      crew: "Crew time",
+      roads: "Road traffic",
+      compare: "Baseline",
+    };
+    const nav = (title, type, options, active) =>
+      '<nav class="desk-sections" aria-label="' +
+      title +
+      '">' +
+      Object.entries(options)
+        .map(([key, label]) => toggle(type, key, label, key === active))
+        .join("") +
+      "</nav>";
+    let snapshot = null;
+    function readings(s, seconds) {
+      if (
+        !snapshot ||
+        snapshot.farm !== s ||
+        snapshot.seconds !== seconds ||
+        s.elapsed < snapshot.at ||
+        s.elapsed >= snapshot.at + 0.4
+      )
+        snapshot = {
+          farm: s,
+          at: s.elapsed,
+          seconds,
+          data: N.report(s, seconds),
+        };
+      return snapshot.data;
+    }
+    function overlayForMap(view) {
+      const survey = view === "roads" && surveySection === "roads";
+      const traffic = view === "flow" && flowSection === "roads";
+      if (!survey && !traffic) return null;
+      const mode = survey ? overlay : "traffic";
+      const sample = readings(state(), survey ? 60 : windowSeconds);
+      return {
+        selected: survey ? section : null,
+        mode,
+        roads: sample.roads,
+        dockWait: sample.dockWait,
+        observed: sample.span,
+      };
+    }
     function planMap(s) {
       const c = s.crew,
-        stats = N.report(s, 60),
+        stats = readings(s, 60),
         roads = N.roads(c),
         trafficMax = Math.max(1, ...Object.values(stats.roads));
       const acreage = C.names
@@ -19549,7 +20593,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         ) +
         summary(
           "Traffic · last minute",
-          (N.report(s, 60).roads[section] || 0).toFixed(1) +
+          (readings(s, 60).roads[section] || 0).toFixed(1) +
             " vehicle / crew sec",
         );
       if (!built) {
@@ -19606,99 +20650,111 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       }
       const [cols, rows] = N.size(length),
         nextLength = length === 12 ? 20 : 30;
+      const sectionsByUse = {
+        roads: () =>
+          '<section class="sheet survey-sheet"><div class="sheet-head"><h2>Estate survey</h2><div class="plan-switch">' +
+          toggle("overlay", "routes", "Roads", overlay === "routes") +
+          toggle("overlay", "traffic", "Traffic", overlay === "traffic") +
+          toggle("overlay", "wait", "Dock delay", overlay === "wait") +
+          "</div></div>" +
+          planMap(s) +
+          '<p class="hint">' +
+          (overlay === "traffic"
+            ? "Warmer roads carried more worker and vehicle traffic in the last simulated minute."
+            : overlay === "wait"
+              ? "The receiving court accumulated " +
+                readings(s, 60).dockWait.toFixed(1) +
+                " seconds of waiting for an occupied bay in the last simulated minute."
+              : "Select a road on the survey or use the road selector. Dashed lines show proposed links and closed routes.") +
+          "</p></section>" +
+          '<section class="sheet"><h2>Road works</h2>' +
+          sectionPick +
+          '<div class="survey-detail">' +
+          roadDetail +
+          "</div></section>",
+        land: () =>
+          '<section class="sheet"><h2>Land office</h2>' +
+          select("plot", "", "Parcel", scope, c.selected) +
+          summary(
+            "Cultivated area",
+            cols + " × " + rows + " · " + length + " tiles",
+          ) +
+          select(
+            "gate",
+            "",
+            "Field access",
+            [
+              ["auto", "Fastest gate"],
+              ["north", "North gate"],
+              ["south", "South gate"],
+            ],
+            lot.gate,
+          ) +
+          summary(
+            "Tile 6 to barn",
+            travel + " s · " + workingGate.side + " gate",
+          ) +
+          '<p class="hint">Estimate for a farmhand at current road speeds. An assigned worker finishes the route already underway.</p><div class="action-group">' +
+          (length < 30
+            ? btn(
+                "expandPlot",
+                "Extend to " +
+                  nextLength +
+                  " tiles · " +
+                  fmt(N.acresPrice(lot)),
+                "",
+                "",
+                "primary",
+                !!lot.order || s.cash < N.acresPrice(lot),
+              )
+            : "") +
+          (c.plots.length < 4
+            ? btn(
+                "land",
+                "Buy " + C.names[c.plots.length] + " · " + fmt(C.landPrice(c)),
+                "",
+                "",
+                "secondary",
+                s.cash < C.landPrice(c),
+              )
+            : "") +
+          "</div>" +
+          (lot.order && length < 30
+            ? '<p class="hint">Boundary work opens when the current field order finishes.</p>'
+            : "") +
+          "</section>",
+        network: () =>
+          '<section class="sheet"><h2>Estate roads</h2>' +
+          summary("Standard surface", N.surfaces[c.roads.surface - 1]) +
+          summary(
+            "Improved sections",
+            visible.filter((r) => r.grade > 1).length + " / " + visible.length,
+          ) +
+          summary(
+            "Optional links",
+            Object.values(c.roads.links).filter(Boolean).length + " / 3",
+          ) +
+          '<p class="hint">Crews and carts choose their quickest open route. Surface an individual section above, or resurface the whole network here.</p>' +
+          (c.roads.surface < 3
+            ? btn(
+                "surface",
+                "Estate-wide " +
+                  N.surfaces[c.roads.surface].toLowerCase() +
+                  " · " +
+                  fmt(N.districtPrice(c)),
+                "",
+                "",
+                "secondary",
+                s.cash < N.districtPrice(c),
+              )
+            : "") +
+          "</section>",
+      };
       return (
-        '<div class="survey-layout"><section class="sheet survey-sheet"><div class="sheet-head"><h2>Estate survey</h2><div class="plan-switch">' +
-        toggle("overlay", "routes", "Roads", overlay === "routes") +
-        toggle("overlay", "traffic", "Traffic", overlay === "traffic") +
-        toggle("overlay", "wait", "Dock delay", overlay === "wait") +
-        "</div></div>" +
-        planMap(s) +
-        '<p class="hint">' +
-        (overlay === "traffic"
-          ? "Warmer roads carried more worker and vehicle traffic in the last simulated minute."
-          : overlay === "wait"
-            ? "The receiving court accumulated " +
-              N.report(s, 60).dockWait.toFixed(1) +
-              " seconds of waiting for an occupied bay in the last simulated minute."
-            : "Select a road on the survey or use the road selector. Dashed lines show proposed links and closed routes.") +
-        "</p></section>" +
-        '<section class="sheet"><h2>Road works</h2>' +
-        sectionPick +
-        '<div class="survey-detail">' +
-        roadDetail +
-        "</div></section>" +
-        '<section class="sheet"><h2>Land office</h2>' +
-        select("plot", "", "Parcel", scope, c.selected) +
-        summary(
-          "Cultivated area",
-          cols + " × " + rows + " · " + length + " tiles",
-        ) +
-        select(
-          "gate",
-          "",
-          "Field access",
-          [
-            ["auto", "Fastest gate"],
-            ["north", "North gate"],
-            ["south", "South gate"],
-          ],
-          lot.gate,
-        ) +
-        summary(
-          "Tile 6 to barn",
-          travel + " s · " + workingGate.side + " gate",
-        ) +
-        '<p class="hint">Estimate for a farmhand at current road speeds. An assigned worker finishes the route already underway.</p><div class="action-group">' +
-        (length < 30
-          ? btn(
-              "expandPlot",
-              "Extend to " + nextLength + " tiles · " + fmt(N.acresPrice(lot)),
-              "",
-              "",
-              "primary",
-              !!lot.order || s.cash < N.acresPrice(lot),
-            )
-          : "") +
-        (c.plots.length < 4
-          ? btn(
-              "land",
-              "Buy " + C.names[c.plots.length] + " · " + fmt(C.landPrice(c)),
-              "",
-              "",
-              "secondary",
-              s.cash < C.landPrice(c),
-            )
-          : "") +
-        "</div>" +
-        (lot.order && length < 30
-          ? '<p class="hint">Boundary work opens when the current field order finishes.</p>'
-          : "") +
-        "</section>" +
-        '<section class="sheet"><h2>Estate roads</h2>' +
-        summary("Standard surface", N.surfaces[c.roads.surface - 1]) +
-        summary(
-          "Improved sections",
-          visible.filter((r) => r.grade > 1).length + " / " + visible.length,
-        ) +
-        summary(
-          "Optional links",
-          Object.values(c.roads.links).filter(Boolean).length + " / 3",
-        ) +
-        '<p class="hint">Crews and carts choose their quickest open route. Surface an individual section above, or resurface the whole network here.</p>' +
-        (c.roads.surface < 3
-          ? btn(
-              "surface",
-              "Estate-wide " +
-                N.surfaces[c.roads.surface].toLowerCase() +
-                " · " +
-                fmt(N.districtPrice(c)),
-              "",
-              "",
-              "secondary",
-              s.cash < N.districtPrice(c),
-            )
-          : "") +
-        "</section></div>"
+        nav("Estate planning", "surveyTab", surveySections, surveySection) +
+        '<div class="survey-layout">' +
+        sectionsByUse[surveySection]() +
+        "</div>"
       );
     }
     const colors = {
@@ -19754,7 +20810,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       );
     }
     function flow(s) {
-      const r = N.report(s, windowSeconds),
+      const r = readings(s, windowSeconds),
         c = s.crew,
         observed = Math.max(0.01, r.span);
       const rate = (n) => ((60 * n) / observed).toFixed(1);
@@ -19855,7 +20911,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
             gauge(hours ? v / hours : 0, k + " share"),
         )
         .join("");
-      return (
+      const top =
         '<div class="report-head"><div><span class="eyebrow">Farm operations</span><h2>Flow report</h2></div><div class="plan-switch">' +
         [60, 180, 600]
           .map((n) => toggle("window", n, n / 60 + " min", windowSeconds === n))
@@ -19874,78 +20930,93 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
               "</span></div>",
           )
           .join("") +
-        "</div>" +
-        '<div class="survey-layout"><section class="sheet"><h2>Material flow</h2><div class="chart-legend"><span>Harvest</span><span>Barn arrivals</span><span>Shipments</span></div>' +
-        chart(s, r) +
-        '<p class="hint">Units per five simulated seconds. ' +
-        Math.round(r.span) +
-        " seconds observed in this window.</p></section>" +
-        '<section class="sheet"><h2>Dispatch & storage</h2>' +
-        summary("Barn occupancy", S.total(s.stock) + " / " + S.capacity(s)) +
-        gauge(S.total(s.stock) / S.capacity(s), "Barn occupancy") +
-        summary(
-          "Active fleet time",
-          Math.round((100 * r.fleet) / Math.max(1, r.fleetSlots)) + "%",
-        ) +
-        summary("Loaded cart travel", r.cartLoaded.toFixed(1) + " cart s") +
-        summary("Empty cart travel", r.cartEmpty.toFixed(1) + " cart s") +
-        summary(
-          "Bay occupation",
-          r.dockSlots
-            ? Math.round((100 * r.dockBusy) / r.dockSlots) + "%"
-            : "—",
-        ) +
-        summary("Waiting for a bay", r.dockWait.toFixed(1) + " crew / cart s") +
-        summary("Loads handled", Math.round(r.dockLoads)) +
-        summary(
-          "Mean dispatch to delivery",
-          r.deliveries
-            ? (r.cycle / r.deliveries).toFixed(1) + " s"
-            : "Awaiting delivery",
-        ) +
-        summary(
-          "Company receipts / spend",
-          fmt(r.income) + " / " + fmt(r.expense),
-        ) +
-        "</section>" +
-        '<section class="sheet"><h2>Crew time</h2>' +
-        timeRows +
-        '</section><section class="sheet"><h2>Work by parcel</h2>' +
-        c.plots
-          .map((lot, i) =>
-            summary(
-              C.names[i],
-              Math.round(r.plots[i]) +
-                " tile tasks · " +
-                lot.tiles.length +
-                " tiles",
-            ),
-          )
-          .join("") +
-        summary("Orders outstanding", waiting + " tile tasks") +
-        '<p class="hint">' +
-        bottleneck +
-        "</p></section>" +
-        '<section class="sheet road-report"><h2>Busiest roads</h2>' +
-        (pressure.length
-          ? pressure
-              .slice(0, 6)
-              .map(
-                ([id, n]) =>
-                  summary(
-                    N.sections[id].name,
-                    n.toFixed(1) + " crew / vehicle sec",
-                  ) +
-                  gauge(n / pressure[0][1], N.sections[id].name + " traffic"),
-              )
-              .join("")
-          : '<p class="hint">Traffic appears after a worker or cart travels on a road.</p>') +
-        "</section>" +
-        baselineBox +
+        "</div>";
+      const sectionsByUse = {
+        material: () =>
+          '<section class="sheet"><h2>Material flow</h2><div class="chart-legend"><span>Harvest</span><span>Barn arrivals</span><span>Shipments</span></div>' +
+          chart(s, r) +
+          '<p class="hint">Units per five simulated seconds. ' +
+          Math.round(r.span) +
+          " seconds observed in this window.</p></section>",
+        dispatch: () =>
+          '<section class="sheet"><h2>Dispatch & storage</h2>' +
+          summary("Barn occupancy", S.total(s.stock) + " / " + S.capacity(s)) +
+          gauge(S.total(s.stock) / S.capacity(s), "Barn occupancy") +
+          summary(
+            "Active fleet time",
+            Math.round((100 * r.fleet) / Math.max(1, r.fleetSlots)) + "%",
+          ) +
+          summary("Loaded cart travel", r.cartLoaded.toFixed(1) + " cart s") +
+          summary("Empty cart travel", r.cartEmpty.toFixed(1) + " cart s") +
+          summary(
+            "Bay occupation",
+            r.dockSlots
+              ? Math.round((100 * r.dockBusy) / r.dockSlots) + "%"
+              : "—",
+          ) +
+          summary(
+            "Waiting for a bay",
+            r.dockWait.toFixed(1) + " crew / cart s",
+          ) +
+          summary("Loads handled", Math.round(r.dockLoads)) +
+          summary(
+            "Mean dispatch to delivery",
+            r.deliveries
+              ? (r.cycle / r.deliveries).toFixed(1) + " s"
+              : "Awaiting delivery",
+          ) +
+          summary(
+            "Company receipts / spend",
+            fmt(r.income) + " / " + fmt(r.expense),
+          ) +
+          "</section>",
+        crew: () =>
+          '<section class="sheet"><h2>Crew time</h2>' +
+          timeRows +
+          '</section><section class="sheet"><h2>Work by parcel</h2>' +
+          c.plots
+            .map((lot, i) =>
+              summary(
+                C.names[i],
+                Math.round(r.plots[i]) +
+                  " tile tasks · " +
+                  lot.tiles.length +
+                  " tiles",
+              ),
+            )
+            .join("") +
+          summary("Orders outstanding", waiting + " tile tasks") +
+          '<p class="hint">' +
+          bottleneck +
+          "</p></section>",
+        roads: () =>
+          '<section class="sheet road-report"><h2>Busiest roads</h2>' +
+          (pressure.length
+            ? pressure
+                .slice(0, 6)
+                .map(
+                  ([id, n]) =>
+                    summary(
+                      N.sections[id].name,
+                      n.toFixed(1) + " crew / vehicle sec",
+                    ) +
+                    gauge(n / pressure[0][1], N.sections[id].name + " traffic"),
+                )
+                .join("")
+            : '<p class="hint">Traffic appears after a worker or cart travels on a road.</p>') +
+          "</section>",
+        compare: () => baselineBox,
+      };
+      return (
+        top +
+        nav("Flow reports", "flowTab", flowSections, flowSection) +
+        '<div class="survey-layout">' +
+        sectionsByUse[flowSection]() +
         "</div>"
       );
     }
     return {
+      overlayForMap,
       render(view) {
         const s = state();
         put(
@@ -19959,7 +21030,14 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         return true;
       },
       click(type, v) {
-        if (type === "road") section = v;
+        if (type === "road") {
+          section = v;
+          surveySection = "roads";
+        }
+        if (type === "surveyTab" && Object.hasOwn(surveySections, v))
+          surveySection = v;
+        if (type === "flowTab" && Object.hasOwn(flowSections, v))
+          flowSection = v;
         if (type === "overlay") overlay = v;
         if (type === "window") windowSeconds = Number(v);
       },
@@ -19995,7 +21073,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     `<div class="summary-line"><span>${label}</span><strong>${value}</strong></div>`;
   function table(columns, rows, empty) {
     if (!rows.length) return `<p class="hint">${empty}</p>`;
-    return `<div class="cost-scroll"><table class="cost-table"><thead><tr>${columns.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${rows
+    return `<div class="cost-scroll" tabindex="0" role="region" aria-label="Financial table, scroll horizontally for all columns"><table class="cost-table"><thead><tr>${columns.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${rows
       .map(
         (r) =>
           `<tr><th scope="row">${escape(r[0])}</th>${r
@@ -20005,245 +21083,320 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       )
       .join("")}</tbody></table></div>`;
   }
-  function render(s) {
+  const reports = {
+    statements: "Statements",
+    products: "Products",
+    outlets: "Outlets",
+    orders: "Orders",
+    shifts: "Shift results",
+    stock: "Inventory",
+    activity: "Journal",
+  };
+  let selected = "statements";
+  function click(button) {
+    const key = button.dataset.costReport;
+    if (!Object.hasOwn(reports, key)) return false;
+    selected = key;
+    return true;
+  }
+  function render(s, activity) {
+    if (activity !== undefined && selected === "activity")
+      return panel(activity);
     const S = root.FarmSim,
       I = root.FactorySim,
       r = K.report(s),
       f = r.flows;
     const product = (k) => I?.names[k] || S.items[k]?.name || k;
-    const sales = r.saleRows
-      .sort((a, b) => b.revenue - a.revenue)
-      .map((v) => [
-        product(v.key),
-        v.spotQty,
-        v.buyerQty,
-        v.contractQty,
-        dollars(v.revenue),
-        dollars(v.basis),
-        dollars(v.contribution),
-      ]);
-    const comparison = r.enterprises
-      .slice()
-      .sort((a, b) => b.contribution - a.contribution || b.output - a.output)
-      .map((v) => [
-        product(v.key),
-        v.output,
-        v.productionUnitCost === null ? "—" : dollars(v.productionUnitCost),
-        v.unitsHeld,
-        v.sold,
-        v.marginPerSoldUnit === null ? "—" : dollars(v.marginPerSoldUnit),
-        dollars(v.contribution),
-      ]);
+    const sales = () =>
+      r.saleRows
+        .sort((a, b) => b.revenue - a.revenue)
+        .map((v) => [
+          product(v.key),
+          v.spotQty,
+          v.buyerQty,
+          v.contractQty,
+          dollars(v.revenue),
+          dollars(v.basis),
+          dollars(v.contribution),
+        ]);
+    const comparison = () =>
+      r.enterprises
+        .slice()
+        .sort((a, b) => b.contribution - a.contribution || b.output - a.output)
+        .map((v) => [
+          product(v.key),
+          v.output,
+          v.productionUnitCost === null ? "—" : dollars(v.productionUnitCost),
+          v.unitsHeld,
+          v.sold,
+          v.marginPerSoldUnit === null ? "—" : dollars(v.marginPerSoldUnit),
+          dollars(v.contribution),
+        ]);
     const channelNames = {
       buyer: "Local buyer",
       spot: "Commodity spot",
       contract: "Contract",
     };
-    const outlets = r.outletRows
-      .slice()
-      .sort(
-        (a, b) =>
-          product(a.key).localeCompare(product(b.key)) ||
-          b.revenue / b.qty - a.revenue / a.qty,
-      )
-      .map((o) => [
-        product(o.key),
-        channelNames[o.channel],
-        o.qty,
-        dollars(o.revenue / o.qty),
-        dollars(o.revenue),
-        dollars(o.cogs),
-        dollars(o.contribution),
+    const outlets = () =>
+      r.outletRows
+        .slice()
+        .sort(
+          (a, b) =>
+            product(a.key).localeCompare(product(b.key)) ||
+            b.revenue / b.qty - a.revenue / a.qty,
+        )
+        .map((o) => [
+          product(o.key),
+          channelNames[o.channel],
+          o.qty,
+          dollars(o.revenue / o.qty),
+          dollars(o.revenue),
+          dollars(o.cogs),
+          dollars(o.contribution),
+        ]);
+    const holdings = () =>
+      r.stock.map((v) => {
+        const farm = v.site === "farm",
+          value = farm
+            ? S.economy.quote(s, v.key, v.qty).total
+            : v.qty * I.gross(s, Number(v.site), v.key);
+        return [
+          product(v.key),
+          farm ? "Farmstead" : I.regions[v.site].name,
+          v.qty,
+          dollars(v.basis / v.qty),
+          dollars(value / v.qty),
+          dollars(value),
+          dollars(value - v.basis),
+        ];
+      });
+    const receipts = () =>
+      r.settlements.map((v) => [
+        v.id + " · " + v.label,
+        "Day " + (1 + Math.floor(v.at / 180)),
+        dollars(v.revenue),
+        dollars(v.cogs),
+        dollars(v.contribution),
       ]);
-    const holdings = r.stock.map((v) => {
-      const farm = v.site === "farm",
-        value = farm
-          ? S.economy.quote(s, v.key, v.qty).total
-          : v.qty * I.gross(s, Number(v.site), v.key);
-      return [
-        product(v.key),
-        farm ? "Farmstead" : I.regions[v.site].name,
-        v.qty,
-        dollars(v.basis / v.qty),
-        dollars(value / v.qty),
-        dollars(value),
-        dollars(value - v.basis),
-      ];
-    });
-    const receipts = r.settlements.map((v) => [
-      v.id + " · " + v.label,
-      "Day " + (1 + Math.floor(v.at / 180)),
-      dollars(v.revenue),
-      dollars(v.cogs),
-      dollars(v.contribution),
-    ]);
-    const shiftCash = r.shifts.map((v, i) => [
-      "Day " + v.day + (i === 0 ? " · current" : ""),
-      dollars(v.operatingCash),
-      dollars(v.investingCash),
-      dollars(v.financingCash),
-      dollars(v.cashChange),
-    ]);
-    const shiftIncome = r.shifts.map((v) => [
-      "Day " + v.day,
-      dollars(v.revenue),
-      dollars(v.cogs),
-      dollars(-v.flows.expense - v.flows.interest + v.unpaidInterest + v.loss),
-      dollars(v.depreciation),
-      dollars(v.profit),
-    ]);
+    const shiftCash = () =>
+      r.shifts.map((v, i) => [
+        "Day " + v.day + (i === 0 ? " · current" : ""),
+        dollars(v.operatingCash),
+        dollars(v.investingCash),
+        dollars(v.financingCash),
+        dollars(v.cashChange),
+      ]);
+    const shiftIncome = () =>
+      r.shifts.map((v) => [
+        "Day " + v.day,
+        dollars(v.revenue),
+        dollars(v.cogs),
+        dollars(
+          -v.flows.expense - v.flows.interest + v.unpaidInterest + v.loss,
+        ),
+        dollars(v.depreciation),
+        dollars(v.profit),
+      ]);
     const openedDay = 1 + Math.floor(r.openedAt / 180),
       start = `From day ${openedDay}`;
+    const sections = {
+      statements: () =>
+        `<div class="ledger-grid"><section class="sheet"><div class="sheet-head"><h2>Income statement</h2><span>${start}</span></div>` +
+        line("Sales and settled contracts", dollars(r.revenue)) +
+        line("Cost of goods sold", dollars(r.cogs)) +
+        line("Realized product contribution", dollars(r.contribution)) +
+        line("Operating expenses", dollars(-f.expense)) +
+        line("Inventory write-offs", dollars(r.loss)) +
+        line("Equipment depreciation", dollars(r.depreciation)) +
+        line(
+          "Interest paid or accrued",
+          dollars(-f.interest + r.unpaidInterest),
+        ) +
+        line("Accrued net profit", dollars(r.profit)) +
+        '</section><section class="sheet"><div class="sheet-head"><h2>Cash movement</h2><span>' +
+        start +
+        "</span></div>" +
+        line("Opening cash", dollars(r.openingCash)) +
+        line("Customer receipts", dollars(f.sales)) +
+        line(
+          "Materials and processing energy",
+          dollars(f.materials + f.conversion),
+        ) +
+        line(
+          "Operating costs and interest paid",
+          dollars(f.expense + f.interest),
+        ) +
+        line(
+          "Equipment, livestock, buildings and land",
+          dollars(f.capital + f.land),
+        ) +
+        line("Borrowing less repayments", dollars(f.finance)) +
+        line("Net cash movement", dollars(r.cashChange)) +
+        line("Cash on hand", dollars(s.cash)) +
+        "</section></div>",
+      products: () =>
+        '<section class="sheet"><div class="sheet-head"><h2>Enterprise comparison</h2><span>From day ' +
+        (1 + Math.floor(r.enterprisesSince / 180)) +
+        "</span></div>" +
+        table(
+          [
+            "Product",
+            "Units made",
+            "Cost / unit made",
+            "Units held",
+            "Units sold",
+            "Margin / unit sold",
+            "Total contribution",
+          ],
+          comparison(),
+          "Harvest a crop, produce milk, eggs or wool, finish a batch or deliver a sale to compare product lines.",
+        ) +
+        '<p class="hint">Production cost follows actual seed, feed, ingredients and processing energy into finished goods. Margin uses paid sales and each unit’s carried cost. Units held include ready output and storage. Purchasing and internal transfers add stock without increasing units made.</p></section>' +
+        '<section class="sheet"><div class="sheet-head"><h2>Realized contribution by product</h2><span>Farm and districts</span></div>' +
+        table(
+          [
+            "Product",
+            "Spot units",
+            "Local-buyer units",
+            "Contract units",
+            "Revenue",
+            "Carried cost",
+            "Contribution",
+          ],
+          sales(),
+          "Deliver a sale or settle a contract to see its product margin.",
+        ) +
+        '<p class="hint">Contract revenue is allocated by each delivered product’s share of the bundle at spot prices on settlement. Contribution deducts its weighted-average carried cost.</p></section>',
+      outlets: () =>
+        '<section class="sheet"><div class="sheet-head"><h2>Sales by outlet</h2><span>From day ' +
+        (1 + Math.floor(r.enterprisesSince / 180)) +
+        "</span></div>" +
+        table(
+          [
+            "Product",
+            "Outlet",
+            "Sold",
+            "Paid / unit",
+            "Receipts",
+            "Product cost",
+            "Contribution",
+          ],
+          outlets(),
+          "Deliver a spot sale, a local buyer booking or a contract to compare selling options.",
+        ) +
+        '<p class="hint">Each outlet records actual payouts at delivery or contract settlement. Contract bonuses are shared between products in proportion to their standalone quotes.</p></section>',
+      orders: () =>
+        '<section class="sheet"><div class="sheet-head"><h2>Settled order margins</h2><span>Last 24 settlements</span></div>' +
+        table(
+          ["Order", "Paid", "Revenue", "Carried cost", "Contribution"],
+          receipts(),
+          "Settled county and regional orders appear here with their actual delivered costs.",
+        ) +
+        "</section>",
+      shifts: () =>
+        '<section class="sheet"><div class="sheet-head"><h2>Cash flow by shift</h2><span>Last 14 farm days</span></div>' +
+        table(
+          [
+            "Shift",
+            "Operating cash",
+            "Investing cash",
+            "Financing cash",
+            "Net movement",
+          ],
+          shiftCash(),
+          "",
+        ) +
+        '<p class="hint">One farm day is one shift. Operating cash includes customer receipts, materials, energy, overhead and interest payments.</p></section>' +
+        '<section class="sheet"><div class="sheet-head"><h2>Income by shift</h2><span>Last 14 farm days</span></div>' +
+        table(
+          [
+            "Shift",
+            "Sales",
+            "Cost of goods",
+            "Overhead, interest & loss",
+            "Depreciation",
+            "Net profit",
+          ],
+          shiftIncome(),
+          "",
+        ) +
+        "</section>",
+      stock: () =>
+        '<section class="sheet"><div class="sheet-head"><h2>Inventory and market value</h2><span>Current quotes</span></div>' +
+        table(
+          [
+            "Product",
+            "Location",
+            "Units",
+            "Cost / unit",
+            "Spot average / unit",
+            "Whole lot value",
+            "Unrealized spread",
+          ],
+          holdings(),
+          "Finished goods appear here at harvest or batch completion.",
+        ) +
+        '<p class="hint">Whole lot value prices every unit at today’s spot rates, including the farm market’s volume discounts. Unrealized spread subtracts the lot’s carrying cost. Farm inventory includes ready produce, crates and pickups.</p></section>' +
+        '<div class="ledger-grid"><section class="sheet"><h2>Capital in production</h2>' +
+        line("Harvested and finished stock", dollars(r.stockBasis)) +
+        line("Crops, stored rations and batches in progress", dollars(r.wip)) +
+        line("Freight in transit", dollars(r.freight)) +
+        line("Delivered on unsettled contracts", dollars(r.deliveredBasis)) +
+        line(
+          "Internal freight received",
+          `${r.transferredQty} units · ${dollars(r.transferredBasis)}`,
+        ) +
+        '<p class="hint">Transfers carry their existing cost to the receiving district. Customer delivery or contract settlement recognizes the sale.</p></section>' +
+        '<section class="sheet"><h2>Equipment and opening basis</h2>' +
+        line(
+          "Equipment, livestock and building additions",
+          dollars(-f.capital),
+        ) +
+        line("Land additions", dollars(-f.land)) +
+        line("Accumulated depreciation", dollars(r.depreciation)) +
+        line("Closing fixed-asset book value", dollars(r.assetBook)) +
+        '<p class="hint">Purchased equipment, productive livestock and buildings depreciate evenly over 28 farm days from purchase, to zero. Land retains its purchase cost. Scenario grants and goods or assets already owned when these accounts first open have a zero carrying value. Historical results begin at that opening balance.</p></section></div>',
+      activity: () => activity || "",
+    };
+    // Callers exporting the financial statements receive the complete report.
+    if (activity === undefined)
+      return (
+        '<div class="cost-reports">' +
+        Object.values(sections)
+          .map((report) => report())
+          .join("") +
+        "</div>"
+      );
+    return panel(sections[selected]());
+  }
+  function panel(body) {
+    const tabs = Object.entries(reports)
+      .map(
+        ([key, label]) =>
+          '<button type="button" data-cost-report="' +
+          key +
+          '" aria-pressed="' +
+          (selected === key) +
+          '">' +
+          label +
+          "</button>",
+      )
+      .join("");
     return (
-      `<div class="cost-reports"><div class="ledger-grid"><section class="sheet"><div class="sheet-head"><h2>Income statement</h2><span>${start}</span></div>` +
-      line("Sales and settled contracts", dollars(r.revenue)) +
-      line("Cost of goods sold", dollars(r.cogs)) +
-      line("Realized product contribution", dollars(r.contribution)) +
-      line("Operating expenses", dollars(-f.expense)) +
-      line("Inventory write-offs", dollars(r.loss)) +
-      line("Equipment depreciation", dollars(r.depreciation)) +
-      line(
-        "Interest paid or accrued",
-        dollars(-f.interest + r.unpaidInterest),
-      ) +
-      line("Accrued net profit", dollars(r.profit)) +
-      '</section><section class="sheet"><div class="sheet-head"><h2>Cash movement</h2><span>' +
-      start +
-      "</span></div>" +
-      line("Opening cash", dollars(r.openingCash)) +
-      line("Customer receipts", dollars(f.sales)) +
-      line(
-        "Materials and processing energy",
-        dollars(f.materials + f.conversion),
-      ) +
-      line(
-        "Operating costs and interest paid",
-        dollars(f.expense + f.interest),
-      ) +
-      line(
-        "Equipment, livestock, buildings and land",
-        dollars(f.capital + f.land),
-      ) +
-      line("Borrowing less repayments", dollars(f.finance)) +
-      line("Net cash movement", dollars(r.cashChange)) +
-      line("Cash on hand", dollars(s.cash)) +
-      '</section></div><section class="sheet"><div class="sheet-head"><h2>Enterprise comparison</h2><span>From day ' +
-      (1 + Math.floor(r.enterprisesSince / 180)) +
-      "</span></div>" +
-      table(
-        [
-          "Product",
-          "Units made",
-          "Cost / unit made",
-          "Units held",
-          "Units sold",
-          "Margin / unit sold",
-          "Total contribution",
-        ],
-        comparison,
-        "Harvest a crop, produce milk, eggs or wool, finish a batch or deliver a sale to compare product lines.",
-      ) +
-      '<p class="hint">Production cost follows actual seed, feed, ingredients and processing energy into finished goods. Margin uses paid sales and each unit’s carried cost. Units held include ready output and storage. Purchasing and internal transfers add stock without increasing units made.</p></section>' +
-      '<section class="sheet"><div class="sheet-head"><h2>Realized contribution by product</h2><span>Farm and districts</span></div>' +
-      table(
-        [
-          "Product",
-          "Spot units",
-          "Local-buyer units",
-          "Contract units",
-          "Revenue",
-          "Carried cost",
-          "Contribution",
-        ],
-        sales,
-        "Deliver a sale or settle a contract to see its product margin.",
-      ) +
-      '<p class="hint">Contract revenue is allocated by each delivered product’s share of the bundle at spot prices on settlement. Contribution deducts its weighted-average carried cost.</p></section>' +
-      '<section class="sheet"><div class="sheet-head"><h2>Sales by outlet</h2><span>From day ' +
-      (1 + Math.floor(r.enterprisesSince / 180)) +
-      "</span></div>" +
-      table(
-        [
-          "Product",
-          "Outlet",
-          "Sold",
-          "Paid / unit",
-          "Receipts",
-          "Product cost",
-          "Contribution",
-        ],
-        outlets,
-        "Deliver a spot sale, a local buyer booking or a contract to compare selling options.",
-      ) +
-      '<p class="hint">Each outlet records actual payouts at delivery or contract settlement. Contract bonuses are shared between products in proportion to their standalone quotes.</p></section>' +
-      '<section class="sheet"><div class="sheet-head"><h2>Settled order margins</h2><span>Last 24 settlements</span></div>' +
-      table(
-        ["Order", "Paid", "Revenue", "Carried cost", "Contribution"],
-        receipts,
-        "Settled county and regional orders appear here with their actual delivered costs.",
-      ) +
-      "</section>" +
-      '<section class="sheet"><div class="sheet-head"><h2>Cash flow by shift</h2><span>Last 14 farm days</span></div>' +
-      table(
-        [
-          "Shift",
-          "Operating cash",
-          "Investing cash",
-          "Financing cash",
-          "Net movement",
-        ],
-        shiftCash,
-        "",
-      ) +
-      '<p class="hint">One farm day is one shift. Operating cash includes customer receipts, materials, energy, overhead and interest payments.</p></section>' +
-      '<section class="sheet"><div class="sheet-head"><h2>Income by shift</h2><span>Last 14 farm days</span></div>' +
-      table(
-        [
-          "Shift",
-          "Sales",
-          "Cost of goods",
-          "Overhead, interest & loss",
-          "Depreciation",
-          "Net profit",
-        ],
-        shiftIncome,
-        "",
-      ) +
-      "</section>" +
-      '<section class="sheet"><div class="sheet-head"><h2>Inventory and market value</h2><span>Current quotes</span></div>' +
-      table(
-        [
-          "Product",
-          "Location",
-          "Units",
-          "Cost / unit",
-          "Spot average / unit",
-          "Whole lot value",
-          "Unrealized spread",
-        ],
-        holdings,
-        "Finished goods appear here at harvest or batch completion.",
-      ) +
-      '<p class="hint">Whole lot value prices every unit at today’s spot rates, including the farm market’s volume discounts. Unrealized spread subtracts the lot’s carrying cost. Farm inventory includes ready produce, crates and pickups.</p></section>' +
-      '<div class="ledger-grid"><section class="sheet"><h2>Capital in production</h2>' +
-      line("Harvested and finished stock", dollars(r.stockBasis)) +
-      line("Crops, stored rations and batches in progress", dollars(r.wip)) +
-      line("Freight in transit", dollars(r.freight)) +
-      line("Delivered on unsettled contracts", dollars(r.deliveredBasis)) +
-      line(
-        "Internal freight received",
-        `${r.transferredQty} units · ${dollars(r.transferredBasis)}`,
-      ) +
-      '<p class="hint">Transfers carry their existing cost to the receiving district. Customer delivery or contract settlement recognizes the sale.</p></section>' +
-      '<section class="sheet"><h2>Equipment and opening basis</h2>' +
-      line("Equipment, livestock and building additions", dollars(-f.capital)) +
-      line("Land additions", dollars(-f.land)) +
-      line("Accumulated depreciation", dollars(r.depreciation)) +
-      line("Closing fixed-asset book value", dollars(r.assetBook)) +
-      '<p class="hint">Purchased equipment, productive livestock and buildings depreciate evenly over 28 farm days from purchase, to zero. Land retains its purchase cost. Scenario grants and goods or assets already owned when these accounts first open have a zero carrying value. Historical results begin at that opening balance.</p></section></div></div>'
+      '<div class="cost-reports"><nav class="desk-sections" aria-label="Ledger reports">' +
+      tabs +
+      "</nav>" +
+      body +
+      "</div>"
     );
   }
-  const api = { render };
+  const api = {
+    render,
+    click,
+    reset: () => {
+      selected = "statements";
+    },
+  };
   root.FarmCostUI = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -20274,7 +21427,8 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
   function create(ctx) {
     const S = root.FarmSim;
     const { state, put, btn, select, gauge, fmt, icon, esc, focus, open } = ctx;
-    let chosenOrder = null,
+    let section = "coverage",
+      chosenOrder = null,
       chosenItem = "",
       chosenStage = "",
       chosenLoad = "",
@@ -20325,12 +21479,17 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     }
     function selectOrder(id) {
       chosenOrder = id || null;
+      section =
+        id && state().orderBook.history.some((r) => r.id === id)
+          ? "receipt"
+          : "coverage";
       resetDetail();
     }
     function current() {
       selectOrder(S.orders.view(state()).id);
     }
     function reset() {
+      section = "coverage";
       selectOrder(null);
     }
 
@@ -20838,8 +21997,11 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
           locate("plot", Math.max(0, p), "Find field"),
         ];
       }
-      const livestock = S.orders.livestockSources(s).find((p) => p.item === good.item);
-      const key = livestock?.facility || (good.item === "flour" ? "mill" : null);
+      const livestock = S.orders
+        .livestockSources(s)
+        .find((p) => p.item === good.item);
+      const key =
+        livestock?.facility || (good.item === "flour" ? "mill" : null);
       if (key) {
         const built = s.crew.built[key];
         return [
@@ -21152,18 +22314,44 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       const record = past || v;
       if (chosenOrder !== record.id) selectOrder(record.id);
       const top = mast(v, record, Boolean(past), s);
+      const sections = past
+        ? { receipt: "Receipt", shipments: "Shipments" }
+        : {
+            coverage: "Coverage",
+            dispatch: "Dispatch",
+            shipments: "Shipments",
+            dock: "Loading bays",
+          };
+      if (!Object.hasOwn(sections, section))
+        section = past ? "receipt" : "coverage";
+      const tabs =
+        '<nav class="desk-sections" aria-label="Order sections">' +
+        Object.entries(sections)
+          .map(([key, name]) =>
+            control(
+              "section",
+              key,
+              name,
+              "od-tab",
+              ' aria-pressed="' + (section === key) + '"',
+            ),
+          )
+          .join("") +
+        "</nav>";
       let body;
-      if (past)
-        body =
-          '<div class="od-layout"><div>' +
-          shipments(past, s.elapsed) +
-          "</div><div>" +
-          receipt(s, past) +
-          "</div></div>";
+      if (section === "shipments") body = shipments(record, s.elapsed);
+      else if (section === "receipt") body = receipt(s, past);
+      else if (section === "dock")
+        body = '<section class="sheet od-sheet">' + dockPanel() + "</section>";
+      else if (section === "dispatch")
+        body = v.accepted
+          ? policyPanel(v)
+          : '<section class="sheet od-sheet"><h3>Dispatch policy</h3><p class="hint">Accept the order to reserve stock and schedule deliveries.</p>' +
+            btn("accept", "Accept order", "", "", "primary") +
+            "</section>";
       else {
         const [title, desc, link] = nextStep(s, v);
         body =
-          '<div class="od-layout"><div class="od-main">' +
           coverage(s, v) +
           '<section class="od-next"><span>' +
           icon("activity") +
@@ -21173,18 +22361,11 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
           esc(desc) +
           "</p></div>" +
           link +
-          "</section>" +
-          shipments(v, s.elapsed) +
-          "</div>" +
-          '<div class="od-side">' +
-          (v.accepted ? policyPanel(v) : "") +
-          '<section class="sheet od-sheet">' +
-          dockPanel() +
-          "</section></div></div>";
+          "</section>";
       }
       put(
         document.getElementById("order-desk"),
-        '<div class="od-desk">' + top + body + "</div>",
+        '<div class="od-desk">' + top + tabs + body + "</div>",
       );
     }
 
@@ -21203,17 +22384,19 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         open("facility", id);
         return true;
       }
+      if (kind === "section") section = id;
       if (kind === "load") {
         chosenLoad = chosenLoad === id ? "" : id;
         allEvents = false;
       }
       if (kind === "load-journal") {
+        section = "shipments";
         chosenLoad = id;
         allEvents = false;
         render();
         document
           .querySelector("#order-shipments .od-load[aria-pressed=true]")
-          ?.focus();
+          ?.focus({ preventScroll: true });
         return true;
       }
       if (kind === "item") chosenItem = id;
@@ -21407,9 +22590,9 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         bare === 0
           ? "No bare tiles"
           : "Sow " +
-            c.name.toLowerCase() +
-            " · " +
-            (orderCost ? fmt(orderCost) : "free seed"),
+              c.name.toLowerCase() +
+              " · " +
+              (orderCost ? fmt(orderCost) : "free seed"),
         "field",
         "",
         "primary",
@@ -21417,11 +22600,12 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       );
       return `<section class="sheet ag-detail"><header class="ag-specimen">${art(key, "sprout", "ag-large")}
         <div><p class="ag-kicker">${esc(c.family)} · Seed</p><h3>${esc(c.name)}</h3><p>${esc(c.use)}</p></div></header>
+        <div class="ag-actionbar"><div><b>${esc(product(lot.next))} seed selected</b><small>${lot.order ? esc(S.crew.tasks[lot.order.task]) + (lot.order.task === "sow" ? " " + esc(product(lot.order.crop).toLowerCase()) : "") + " · " + lot.order.done + " / " + lot.order.total + " tiles" : units(bare, "bare tile") + " on " + esc(name)}</small></div>${lot.next === key ? sow : selectSeed}</div>
         <dl class="ag-metrics">${metric("Best seasons", c.preferred.join(" / "))}${metric("Time to ripen", seconds(p.seconds))}${metric("Full field harvest", units(p.baseYield, "unit"))}${metric("Seed for " + fieldSize + " tiles", fmt(seedCost))}</dl>
         <div class="ag-crop-plan"><div class="ag-head"><h4>${esc(name)} forecast</h4><small>${esc(S.season(s))} · soil ${Math.round(p.meanSoil)}%</small></div>
         <dl class="ag-list">${metric("Seasonal growth", changeRate(p.seasonRate))}${metric("Rotation growth", changeRate(p.rotation))}${metric("Soil after harvest", signed(c.soil) + " points / tile")}${metric("Spot revenue less seed", fmt(spot))}</dl>
         <p class="ag-note">${esc(history)} The forecast uses a full dry field and the spot quote for the whole harvest.</p></div>
-        <div class="ag-actionbar"><div><b>${esc(product(lot.next))} seed selected</b><small>${lot.order ? esc(S.crew.tasks[lot.order.task]) + (lot.order.task === "sow" ? " " + esc(product(lot.order.crop).toLowerCase()) : "") + " · " + lot.order.done + " / " + lot.order.total + " tiles" : units(bare, "bare tile") + " on " + esc(name)}</small></div>${lot.next === key ? sow : selectSeed}</div>
+
         ${buyers(s, key)}</section>`;
     }
     function catalog(s) {
@@ -21610,12 +22794,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
 /* Farm control station. Commands use the same simulation entry points as the desks. */
 (function (root) {
   "use strict";
-  const tabs = [
-    ["orders", "Orders", "contract"],
-    ["plan", "Plan", "route"],
-    ["supply", "Supply", "box"],
-    ["company", "Company", "ledger"],
-  ];
+  const tabs = ["orders", "plan", "supply", "company"];
   const jobs = {
     sow: "Sow",
     water: "Water",
@@ -21639,7 +22818,6 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       select,
       gauge,
       fmt,
-      icon,
       esc,
       inspect,
       focus,
@@ -21708,7 +22886,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       draftRoutineCrop = "";
     }
     function showTab(key) {
-      if (tabs.some(([id]) => id === key)) current = key;
+      if (tabs.includes(key)) current = key;
     }
     function reset() {
       current = "orders";
@@ -22562,15 +23740,9 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       if (!mount) return;
       const s = state(),
         body = { orders, plan, supply, company }[current](s);
-      const navigation = tabs
-        .map(
-          ([key, label, symbol]) =>
-            `<button type="button" class="control-tab${key === current ? " is-active" : ""}" aria-pressed="${key === current}" data-control="tab" data-ref="${key}">${icon(symbol)}<span>${label}</span></button>`,
-        )
-        .join("");
       put(
         mount,
-        `<section class="control-station"><nav class="control-tabs" aria-label="Control room stations">${navigation}</nav><div class="control-body">${body}</div></section>`,
+        `<section class="control-station"><div class="control-body">${body}</div></section>`,
       );
     }
     function click(b) {
@@ -22715,6 +23887,9 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       C = S.crew,
       esc = ctx.esc;
     let selection = { kind: "plot" };
+    const roomy = root.matchMedia?.("(min-width: 901px)");
+    let logPreference = null;
+    const logExpanded = () => logPreference ?? roomy?.matches ?? true;
     const item = (k) => S.items[k]?.name || k || "goods";
     const site = (k) => S.facilities[k]?.name || k;
     const money = (n) => (n <= -0.5 ? "−" : "") + ctx.fmt(Math.abs(n));
@@ -23141,10 +24316,15 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         );
         if (top.length === 6) break;
       }
+      const expanded = logExpanded();
+      const latest = ordered[0]?.text || "No operations recorded yet.";
       return (
         '<header class="shift-log-head"><h2>Operations log</h2>' +
-        nav("ledger", "Open ledger") +
-        '</header><div class="shift-log-list">' +
+        '<span class="shift-latest"' + (expanded ? " hidden" : "") + '>' + esc(latest) + '</span>' +
+        '<button type="button" class="shift-log-toggle" data-shift-action="toggleLog" aria-controls="shift-log-list" aria-expanded="' +
+        expanded + '">' + (expanded ? "Collapse log" : "Expand log") + '</button>' +
+        (expanded ? nav("ledger", "Open ledger") : "") +
+        '</header><div class="shift-log-list" id="shift-log-list"' + (expanded ? "" : " hidden") + '>' +
         (top.join("") || '<p class="hint">No operations recorded yet.</p>') +
         "</div>"
       );
@@ -23158,7 +24338,10 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         ["shift-log", eventLog],
       ]) {
         const el = document.getElementById(id);
-        if (el) ctx.put(el, html(s));
+        if (el) {
+          if (id === "shift-log") el.dataset.expanded = String(logExpanded());
+          ctx.put(el, html(s));
+        }
       }
     }
     function inspect(kind, id) {
@@ -23205,6 +24388,10 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       }
       if (!d.shiftAction) return false;
       switch (d.shiftAction) {
+        case "toggleLog":
+          logPreference = !logExpanded();
+          render();
+          break;
         case "page":
           ctx.pageTo(d.shiftId);
           break;
@@ -23247,6 +24434,427 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
 
+/* Workspace navigation is independent of the running simulation and selected map entity. */
+(function (root) {
+  "use strict";
+
+  const groups = [
+    [
+      "Operations",
+      [
+        ["farm", "Farm map", "map"],
+        ["orders", "County orders", "contract"],
+        ["plan", "Field plan", "route"],
+        ["supply", "Supplies", "box"],
+      ],
+    ],
+    [
+      "Farmstead",
+      [
+        ["agriculture", "Crops & livestock", "sprout"],
+        ["roads", "Land & roads", "fence"],
+        ["staff", "Crew", "haul"],
+        ["equipment", "Equipment", "tool"],
+      ],
+    ],
+    [
+      "Business",
+      [
+        ["company", "Company", "book"],
+        ["industry", "Industrial districts", "factory"],
+        ["market", "Market", "store"],
+        ["ledger", "Finance", "ledger"],
+        ["flow", "Flow report", "activity"],
+      ],
+    ],
+  ];
+  const tools = new Map(
+    groups.flatMap(([, entries]) => entries.map(([id, name]) => [id, name])),
+  );
+
+  function create({ put, esc, icon, route, go, onLayout }) {
+    const panes = { left: true, right: true };
+    let focused = false;
+    let priorElement = null;
+    const host = (id) => document.getElementById(id);
+    const visible = (side) => !focused && panes[side];
+    const focusButton = () =>
+      host("workspace-view-controls")?.querySelector(
+        '[data-ws-layout="focus"]',
+      );
+
+    function activeRoute() {
+      const [key] = String(route() || "farm")
+        .replace(/^#/, "")
+        .split("/");
+      if (tools.has(key)) return key;
+      return (
+        {
+          facility: "equipment",
+          contract: "orders",
+          plant: "industry",
+          crewshop: "staff",
+          inspect: "farm",
+        }[key] || "farm"
+      );
+    }
+    function desktop(active) {
+      return (
+        '<div class="workspace-browser"><h2 class="workspace-browser-title">Explorer</h2><div class="workspace-groups">' +
+        groups
+          .map(
+            ([label, entries]) =>
+              '<section class="workspace-group"><h3>' +
+              esc(label) +
+              "</h3><div>" +
+              entries
+                .map(
+                  ([id, name, symbol]) =>
+                    '<button type="button" class="workspace-link" data-workspace-route="' +
+                    id +
+                    '"' +
+                    (id === active ? ' aria-current="page"' : "") +
+                    ">" +
+                    icon(symbol) +
+                    "<span>" +
+                    esc(name) +
+                    "</span></button>",
+                )
+                .join("") +
+              "</div></section>",
+          )
+          .join("") +
+        "</div></div>"
+      );
+    }
+    function compact(active) {
+      return (
+        '<label class="workspace-mobile"><span>Workspace</span><select data-workspace-select aria-label="Workspace tool">' +
+        groups
+          .map(
+            ([label, entries]) =>
+              '<optgroup label="' +
+              esc(label) +
+              '">' +
+              entries
+                .map(
+                  ([id, name]) =>
+                    '<option value="' +
+                    id +
+                    '"' +
+                    (id === active ? " selected" : "") +
+                    ">" +
+                    esc(name) +
+                    "</option>",
+                )
+                .join("") +
+              "</optgroup>",
+          )
+          .join("") +
+        "</select></label>"
+      );
+    }
+    function paneButton(side, title, symbol, controls) {
+      const shown = visible(side);
+      return (
+        '<button type="button" data-ws-layout="' +
+        side +
+        '" aria-label="' +
+        title +
+        '" aria-controls="' +
+        controls +
+        '" aria-expanded="' +
+        shown +
+        '" aria-pressed="' +
+        shown +
+        '" title="' +
+        (shown ? "Hide " : "Show ") +
+        title.toLowerCase() +
+        '">' +
+        icon(symbol) +
+        "<span>" +
+        title +
+        "</span></button>"
+      );
+    }
+    function toolbar(active) {
+      return (
+        compact(active) +
+        '<div class="workspace-layout-actions" role="group" aria-label="Workspace layout">' +
+        paneButton("left", "Browser", "book", "workspace-nav") +
+        paneButton("right", "Inspector", "ledger", "workspace-dock") +
+        '<button type="button" data-ws-layout="focus" aria-label="Focus" aria-controls="control-floor" aria-pressed="' +
+        focused +
+        '" aria-keyshortcuts="F" title="' +
+        (focused ? "Exit" : "Enter") +
+        ' map focus (F)">' +
+        icon("expand") +
+        "<span>Focus</span></button></div>"
+      );
+    }
+    function render() {
+      const floor = host("control-floor"),
+        nav = host("workspace-nav"),
+        bar = host("workspace-view-controls");
+      if (!floor || !nav || !bar) return;
+      const active = activeRoute();
+      floor.classList.toggle("workspace-left-closed", !visible("left"));
+      floor.classList.toggle("workspace-right-closed", !visible("right"));
+      floor.classList.toggle("workspace-focus", focused);
+      document.body.classList.toggle("workspace-focus", focused);
+      put(nav, desktop(active));
+      put(bar, toolbar(active));
+      const select = bar.querySelector("[data-workspace-select]");
+      if (select && select.value !== active) select.value = active;
+    }
+    function setFocus(on) {
+      on = Boolean(on);
+      if (focused === on) return;
+      if (on) {
+        const el = document.activeElement;
+        priorElement = el?.closest(
+          ".control-wing, #workspace-dock, #control-fleet, #shift-log",
+        )
+          ? el
+          : null;
+      }
+      focused = on;
+      render();
+      if (on && priorElement) focusButton()?.focus({ preventScroll: true });
+      if (!on) {
+        if (
+          priorElement?.isConnected &&
+          priorElement.getClientRects().length &&
+          !priorElement.disabled
+        ) {
+          priorElement.focus({ preventScroll: true });
+        }
+        priorElement = null;
+      }
+      onLayout?.();
+    }
+    function reveal(side) {
+      if (!Object.hasOwn(panes, side)) return;
+      if (!focused && panes[side]) return;
+      focused = false;
+      priorElement = null;
+      panes[side] = true;
+      render();
+      onLayout?.();
+    }
+    function togglePane(side) {
+      const wasShown = visible(side);
+      focused = false;
+      priorElement = null;
+      panes[side] = !wasShown;
+      render();
+      onLayout?.();
+    }
+    function navigate(id) {
+      if (!tools.has(id)) return false;
+      go(id);
+      render();
+      return true;
+    }
+    function click(button) {
+      const target = button.dataset.workspaceRoute;
+      if (target) return navigate(target);
+      const layout = button.dataset.wsLayout;
+      if (layout === "focus") {
+        setFocus(!focused);
+        return true;
+      }
+      if (layout === "left" || layout === "right") {
+        togglePane(layout);
+        return true;
+      }
+      return false;
+    }
+    function change(control) {
+      if (!control.hasAttribute("data-workspace-select")) return false;
+      control.blur();
+      const handled = navigate(control.value);
+      if (control.isConnected && control.getClientRects().length)
+        control.focus({ preventScroll: true });
+      return handled;
+    }
+    function keys(e) {
+      if (
+        e.defaultPrevented ||
+        e.repeat ||
+        e.isComposing ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.target?.closest?.(
+          "input,select,textarea,[contenteditable]:not([contenteditable=false])",
+        ) ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      if (
+        e.key.toLowerCase() === "f" ||
+        (e.key === "Escape" &&
+          focused &&
+          !host("mapcard")?.classList.contains("expanded"))
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        setFocus(e.key === "Escape" ? false : !focused);
+        return;
+      }
+      const link = e.target?.closest?.("#workspace-nav [data-workspace-route]");
+      if (!link || !["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key))
+        return;
+      const items = [
+        ...host("workspace-nav").querySelectorAll("[data-workspace-route]"),
+      ];
+      const at = items.indexOf(link),
+        last = items.length - 1;
+      const index =
+        e.key === "Home"
+          ? 0
+          : e.key === "End"
+            ? last
+            : (at + (e.key === "ArrowDown" ? 1 : -1) + items.length) %
+              items.length;
+      e.preventDefault();
+      items[index].focus();
+    }
+    function reset() {
+      panes.left = panes.right = true;
+      focused = false;
+      priorElement = null;
+      render();
+    }
+    document.addEventListener("keydown", keys, true);
+    return {
+      render,
+      click,
+      change,
+      reset,
+      reveal,
+      setFocus,
+      isFocused: () => focused,
+      destroy: () => document.removeEventListener("keydown", keys, true),
+    };
+  }
+  root.FarmWorkspaceNav = { create };
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* Desktop tool panes remember their widths independently of a farm save. */
+(() => {
+  const floor = document.querySelector(".play-layout.control-floor");
+  if (!floor) return;
+
+  const desktop = matchMedia("(min-width: 901px)");
+  const storageKey = "fieldwork.workspace.widths.v1";
+  const panes = [
+    { key: "browser", element: floor.querySelector(".control-wing"), min: 160, max: 360 },
+    { key: "inspector", element: floor.querySelector("#workspace-dock"), min: 235, max: 680 },
+  ];
+  if (panes.some(pane => !pane.element)) return;
+
+  let saved = {};
+  try {
+    const value = JSON.parse(localStorage.getItem(storageKey));
+    if (value && typeof value === "object") saved = value;
+  } catch { /* The offline file also works with storage disabled. */ }
+  const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
+  const property = pane => "--fw-" + pane.key + "-width";
+  const width = pane => pane.element.getBoundingClientRect().width;
+
+  function remember() {
+    try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch {}
+  }
+  function limits(pane) {
+    const other = panes.find(item => item !== pane);
+    const total = floor.clientWidth;
+    const mapMinimum = clamp(total * .34, 320, 445);
+    const maximum = Math.floor(total - width(other) - mapMinimum - 8);
+    return { low: pane.min, high: clamp(maximum, pane.min, pane.max) };
+  }
+  function describe(pane) {
+    const size = Math.round(width(pane));
+    const { low, high } = limits(pane);
+    pane.handle.setAttribute("aria-valuemin", Math.min(low, size));
+    pane.handle.setAttribute("aria-valuemax", Math.max(high, size));
+    pane.handle.setAttribute("aria-valuenow", size);
+    pane.handle.setAttribute("aria-valuetext", size + " pixels wide");
+  }
+  function fit() {
+    // Measure the normal CSS layout first, so a width saved on a big monitor
+    // cannot squeeze the farm off a smaller screen when the game reopens.
+    for (const pane of panes) floor.style.removeProperty(property(pane));
+    if (!desktop.matches) return;
+    for (const pane of panes) {
+      if (!Number.isFinite(saved[pane.key]) || !width(pane)) continue;
+      const { low, high } = limits(pane);
+      floor.style.setProperty(property(pane), clamp(saved[pane.key], low, high) + "px");
+    }
+    panes.forEach(describe);
+  }
+  function setWidth(pane, requested) {
+    const { low, high } = limits(pane);
+    saved[pane.key] = Math.round(clamp(requested, low, high));
+    floor.style.setProperty(property(pane), saved[pane.key] + "px");
+    panes.forEach(describe);
+  }
+  function reset(pane) {
+    delete saved[pane.key];
+    fit();
+    remember();
+  }
+
+  for (const pane of panes) {
+    const handle = document.createElement("div");
+    pane.handle = handle;
+    handle.className = "workspace-splitter splitter-" + pane.key;
+    const label = pane.key === "browser" ? "tool browser" : "inspector";
+    handle.tabIndex = 0;
+    handle.setAttribute("role", "separator");
+    handle.setAttribute("aria-orientation", "vertical");
+    handle.setAttribute("aria-controls", pane.element.id || "workspace-nav");
+    handle.setAttribute("aria-label", "Resize " + label);
+    handle.title = "Resize " + label + " · Arrow keys to adjust · Double-click or Home to reset";
+    floor.append(handle);
+
+    const direction = pane.key === "browser" ? 1 : -1;
+    let drag = null;
+    handle.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      drag = { id: event.pointerId, start: event.clientX, width: width(pane) };
+      handle.setPointerCapture(event.pointerId);
+      handle.classList.add("dragging");
+    });
+    handle.addEventListener("pointermove", event => {
+      if (event.pointerId !== drag?.id) return;
+      setWidth(pane, drag.width + direction * (event.clientX - drag.start));
+    });
+    handle.addEventListener("lostpointercapture", () => {
+      drag = null;
+      handle.classList.remove("dragging");
+      remember();
+    });
+    handle.addEventListener("dblclick", () => reset(pane));
+    handle.addEventListener("keydown", event => {
+      if (event.key === "Home") reset(pane);
+      else if (event.key === "End") setWidth(pane, limits(pane).high);
+      else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        const step = event.shiftKey ? 40 : 12;
+        setWidth(pane, width(pane) + direction * (event.key === "ArrowRight" ? step : -step));
+      } else return;
+      event.preventDefault();
+      event.stopPropagation();
+      remember();
+    });
+  }
+  new ResizeObserver(fit).observe(floor);
+  new MutationObserver(fit).observe(floor, { attributes: true, attributeFilter: ["class"] });
+  desktop.addEventListener("change", fit);
+  fit();
+})();
+
 (() => {
   "use strict";
   const S = window.FarmSim;
@@ -23279,6 +24887,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     animal:
       '<path d="m6 8-4-3 1 6 4 1m11-4 4-3-1 6-4 1M7 7l2-3 1 3h4l2-3 1 4-1 8H8z"/><rect x="7" y="14" width="10" height="6" rx="3"/><path d="M10 11h.1M14 11h.1m-4 6h.1m4 0h.1"/>',
     haul: '<path d="M2 5h3l2 10h11l3-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+    back: '<path d="m14 5-7 7 7 7"/>',
     chev: '<path d="m9 5 7 7-7 7"/>',
     box: '<path d="m3 7 9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10m-5-17 9 5"/>',
     contract: '<path d="M6 3h9l3 3v15H6ZM14 3v5h4M9 11h6m-6 4h6"/>',
@@ -23536,12 +25145,10 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     loadIssue = true;
   }
   I.init(state);
-  let page = "farm",
-    modal = null,
+  let modal = null,
     modalKey = null,
     zoom = 1,
     camera = "auto",
-    estateView = "map",
     following = null,
     toastTimer,
     feedback = "",
@@ -23634,7 +25241,6 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     profiles[profile] = state;
     camera = "auto";
     zoom = 1;
-    estateView = "map";
     profile = next;
     try {
       const url = new URL(location.href);
@@ -23656,7 +25262,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     resetViews();
     clock = state.elapsed;
     save();
-    pageTo(next === "cooperative" ? "industry" : "farm");
+    pageTo(next === "cooperative" ? "industry" : "farm", "reset");
     toast(
       next === "cooperative"
         ? "Established cooperative loaded."
@@ -23684,49 +25290,214 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       }
     } catch {}
   }
-  function pageTo(p) {
-    const previousPage = page,
-      previousView = estateView;
-    const subview = {
-      farm: "map",
-      control: "map",
-      orders: "orders",
-      agriculture: "agriculture",
-      roads: "plan",
-      flow: "flow",
-    };
-    if (Object.hasOwn(subview, p)) estateView = subview[p];
-    page = ["market", "ledger", "industry"].includes(p) ? p : "farm";
-    ["farm", "market", "ledger", "industry"].forEach(
-      (k) => ($(k + "-page").hidden = k !== page),
+  const stations = {
+    farm: "orders",
+    plan: "plan",
+    supply: "supply",
+    company: "company",
+  };
+  const toolsByRoute = {
+    farm: ["Farm inspector", "control-inspector"],
+    plan: ["Field plan", "control-inspector"],
+    supply: ["Supplies", "control-inspector"],
+    company: ["Company", "control-inspector"],
+    orders: ["County orders", "order-desk"],
+    agriculture: ["Crops & livestock", "agriculture-desk"],
+    roads: ["Land & roads", "farm-extra"],
+    flow: ["Flow report", "farm-extra"],
+    industry: ["Industrial districts", "industry-page"],
+    market: ["Farm market", "market-page"],
+    ledger: ["Farm ledger", "ledger-page"],
+    staff: ["Staff & quarters", "management-panel"],
+    equipment: ["Equipment & land", "management-panel"],
+    contract: ["County contract", "management-panel"],
+    facility: ["Facility management", "management-panel"],
+    inspect: ["Farm inspector", "control-inspector"],
+  };
+  const marketTabs = {
+    buyers: "Local buyers",
+    spot: "Spot sales",
+    outgoing: "Outgoing",
+  };
+  const dockBodies = [
+    ...new Set(Object.values(toolsByRoute).map((t) => t[1])),
+    "handheld-station",
+  ];
+  const narrow = matchMedia("(max-width: 900px)");
+  const dockScroll = new Map();
+  let route = "",
+    dockTrail = [],
+    selectedEntity = { kind: "plot", id: 0 };
+  const routeKey = () => route.split("/")[0];
+  function industryRoute(district, view, plant = null) {
+    if (!plant && district === 0 && view === "map") return "industry";
+    return (
+      "industry/" + district + "/" + view + (plant ? "/plant/" + plant : "")
     );
-    document.querySelectorAll("[data-tab]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.tab === page);
-      b.setAttribute("aria-current", b.dataset.tab === page ? "page" : "false");
-    });
-    $("page-title").textContent = {
-      industry: "Industrial districts",
-      farm: "Clover Creek Farm",
-      market: "Farm market",
-      ledger: "Farm ledger",
-    }[page];
-    const fragment =
-      page === "farm" && estateView !== "map"
-        ? estateView === "plan"
-          ? "roads"
-          : estateView
-        : page;
-    if (location.hash !== "#" + fragment) {
-      try {
-        history.replaceState(null, "", "#" + fragment);
-      } catch {
-        /* Embedded hosts may disable URL changes. */
-      }
+  }
+  function canonicalRoute(value) {
+    const [name, ...params] = String(value || "farm")
+      .replace(/^#/, "")
+      .split("/");
+    if (name === "control" || name === "map") return "farm";
+    if (name === "crewshop") return "staff";
+    if (name === "market")
+      return ["spot", "outgoing"].includes(params[0])
+        ? "market/" + params[0]
+        : "market";
+    if (name === "industry" && params.length) {
+      const [district, view, section, plant] = params;
+      const knownView = ["map", "office", "freight", "flow"].includes(view);
+      const validPlant =
+        params.length === 4 &&
+        section === "plant" &&
+        Object.hasOwn(I.facilities, plant);
+      if (
+        /^[0-2]$/.test(district) &&
+        knownView &&
+        (params.length === 2 || validPlant)
+      )
+        return industryRoute(Number(district), view, plant);
+      return "industry";
     }
+    if (name === "plant" && Object.hasOwn(I.facilities, params[0]))
+      return industryRoute(works.location().district, "map", params[0]);
+    if (name === "facility")
+      return Object.hasOwn(S.facilities, params[0])
+        ? "facility/" + params[0]
+        : "equipment";
+    if (name === "inspect") {
+      const [kind, id] = params;
+      if (kind === "facility" && Object.hasOwn(S.facilities, id))
+        return "inspect/facility/" + id;
+      if (["plot", "worker", "cart"].includes(kind) && /^\d{1,3}$/.test(id))
+        return "inspect/" + kind + "/" + Number(id);
+      if (
+        ["trip", "load"].includes(kind) &&
+        typeof id === "string" &&
+        /^[a-zA-Z0-9_-]{1,44}$/.test(id)
+      )
+        return "inspect/" + kind + "/" + id;
+      return kind === "crew" || kind === "barn" ? "inspect/" + kind : "farm";
+    }
+    return Object.hasOwn(toolsByRoute, name) ? name : "farm";
+  }
+  function bodyFor(key) {
+    return narrow.matches && Object.hasOwn(stations, key)
+      ? "handheld-station"
+      : toolsByRoute[key][1];
+  }
+  function applyRoute() {
+    const [key, ...parameters] = route.split("/");
+    if (Object.hasOwn(stations, key)) control.showTab(stations[key]);
+    if (key === "inspect") {
+      const [kind, target] = parameters;
+      selectedEntity = {
+        kind,
+        id: ["plot", "worker", "cart"].includes(kind) ? Number(target) : target,
+      };
+      shift.inspect(selectedEntity.kind, selectedEntity.id);
+    } else if (key === "industry") {
+      const [district, view, , plant] = parameters;
+      works.go(Number(district || 0), view || "map", plant || null);
+    }
+    $("control-floor").dataset.workspaceRoute = route;
+    $("control-floor").dataset.workspaceView = key;
+    $("dock-title").textContent =
+      key === "facility"
+        ? S.facilities[parameters[0]].name
+        : toolsByRoute[key][0];
+    $("dock-back").disabled = !dockTrail.length;
+    $("dock-home").disabled =
+      key === "inspect" || (key === "farm" && !narrow.matches);
+    $("workspace-dock").dataset.workspaceView = key;
     update();
+    $(bodyFor(key)).scrollTop = dockScroll.get(route) || 0;
     draw();
-    if (previousPage !== page || previousView !== estateView)
-      window.scrollTo(0, 0);
+  }
+  function pageTo(value, mode = "push") {
+    const next = canonicalRoute(value);
+    // Preserve each pane’s own position without scrolling the map or document.
+    if (route && route !== next) {
+      dockScroll.delete(route);
+      dockScroll.set(route, $(bodyFor(routeKey())).scrollTop);
+      if (dockScroll.size > 36)
+        dockScroll.delete(dockScroll.keys().next().value);
+    }
+    // Owned browser entries and the local trail both work in the download.
+    // Embedded hosts may ignore history writes, so the dock keeps a fallback.
+    let previous = dockTrail;
+    if (mode === "browser") {
+      const stored = history.state?.fieldworkDock;
+      previous =
+        stored?.route === next && Array.isArray(stored.trail)
+          ? stored.trail
+              .slice(-24)
+              .filter((p) => typeof p === "string" && canonicalRoute(p) === p)
+          : next === "farm"
+            ? []
+            : route
+              ? [...dockTrail, route]
+              : ["farm"];
+    } else if (mode === "reset") previous = next === "farm" ? [] : ["farm"];
+    else if (next !== route && route) previous = [...dockTrail, route];
+    else if (!route && next !== "farm") previous = ["farm"];
+    const old = route;
+    route = next;
+    dockTrail = previous.slice(-24);
+    if (
+      mode !== "browser" ||
+      location.hash !== "#" + next ||
+      history.state?.fieldworkDock?.route !== next
+    ) {
+      try {
+        const push = mode === "push" && old && old !== route;
+        const priorState = history.state?.fieldworkDock;
+        const owned =
+          !!push ||
+          (mode !== "reset" &&
+            priorState?.route === next &&
+            priorState.owned === true);
+        (push
+          ? history.pushState.bind(history)
+          : history.replaceState.bind(history))(
+          { fieldworkDock: { route, trail: dockTrail, owned } },
+          "",
+          "#" + route,
+        );
+      } catch {}
+    }
+    if (old && mode === "push") {
+      workspace.reveal("right");
+      if (!narrow.matches && Object.hasOwn(stations, routeKey()))
+        workspace.reveal("left");
+    }
+    applyRoute();
+  }
+  function dockBack() {
+    if (!dockTrail.length) return;
+    const last = dockTrail[dockTrail.length - 1];
+    if (history.state?.fieldworkDock?.owned && location.hash === "#" + route) {
+      history.back();
+      return;
+    }
+    dockTrail = dockTrail.slice(0, -1);
+    route = canonicalRoute(last);
+    try {
+      history.replaceState(
+        { fieldworkDock: { route, trail: dockTrail, owned: false } },
+        "",
+        "#" + route,
+      );
+    } catch {}
+    applyRoute();
+  }
+  function resizeDock() {
+    // Move the existing controls so edits and focused inputs share one owner.
+    const holder = $(narrow.matches ? "handheld-station" : "station-mount");
+    if ($("control-content").parentElement !== holder)
+      holder.append($("control-content"));
+    if (route) applyRoute();
   }
   const tier = (k) => S.facilities[k].tiers[state.levels[k] - 1];
   function status(k) {
@@ -23831,33 +25602,34 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
   }
   function resetViews() {
     following = null;
+    selectedEntity = { kind: "plot", id: 0 };
+    dockScroll.clear();
+    workspace.reset();
+    window.FarmCostUI.reset();
     desk.reset();
     control.reset();
     shift.reset();
     agriculture.reset();
     works.reset();
   }
-  function focusEntity(kind, id) {
+  function focusEntity(kind, id, locate = true) {
     closeModal();
     if (kind === "trip" && typeof id === "number")
       id = state.trips.find((t) => t.cartId === id)?.id;
     if (kind === "plot") {
       S.action(state, "plot", "", id);
-      camera = "acre";
+      if (locate) camera = "acre";
       save();
-    } else {
+    } else if (locate) {
       camera = "estate";
     }
     following = {
       kind,
       id,
-      fromOrders:
-        page === "farm" && (estateView === "orders" || following?.fromOrders),
+      fromOrders: routeKey() === "orders" || following?.fromOrders,
     };
-    zoom = 1;
-    shift.inspect(kind, id);
-    pageTo("farm");
-    $("mapcard").scrollIntoView({ block: "nearest" });
+    if (locate) zoom = 1;
+    inspect(kind, id);
   }
   function followPanel() {
     const el = $("map-follow");
@@ -23915,14 +25687,18 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         "</div>",
     );
   }
+  function allDockHidden() {
+    return (
+      $("control-floor").classList.contains("workspace-right-closed") ||
+      $("control-floor").classList.contains("workspace-focus")
+    );
+  }
   function draw() {
-    if (page === "industry") {
-      works.draw(clock);
-      return;
-    }
-    if (page !== "farm" || estateView !== "map" || !window.FarmWorld) return;
+    if (routeKey() === "industry" && !allDockHidden()) works.draw(clock);
+    if (!window.FarmWorld) return;
     window.FarmWorld.draw($("world"), {
       time: clock,
+      roadOverlay: planner.overlayForMap(routeKey()),
       zoom,
       routes: state.settings.routes,
       levels: state.levels,
@@ -24196,11 +25972,13 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       blocked: "Barn full · awaiting space",
     }[w.state];
   }
-  function crewPanel() {
+  function crewPanel(showHiring = true) {
     const c = state.crew;
     return (
       '<div class="crew-head"><div><span class="eyebrow">Farmstead</span><h2>Field crew</h2></div>' +
-      button("crewshop", "Hire & equip", "secondary compact") +
+      (showHiring
+        ? button("crewshop", "Hire & equip", "secondary compact")
+        : "") +
       "</div>" +
       '<div class="roster">' +
       c.workers
@@ -24240,7 +26018,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       "</span></div>"
     );
   }
-  function shop() {
+  function shop(pageName = "staff") {
     const c = state.crew;
     const option = (verb, k, val, title, desc, cost, locked = false) =>
       '<div class="purchase"><div><strong>' +
@@ -24258,7 +26036,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       ) +
       "</div>";
     let html =
-      '<h2>Crew & land</h2><p class="hint">Each hand claims one tile at a time. Bigger baskets mean fewer walks to the loading barn.</p><div class="dialog-section"><h3>Crew quarters · ' +
+      '<div class="dialog-section"><h3>Crew quarters · ' +
       c.workers.length +
       " / " +
       C.beds(c) +
@@ -24288,7 +26066,8 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         "Add two beds beside the hauling barn.",
         C.roomPrice(c),
       );
-    html += '</div><div class="dialog-section"><h3>Field equipment</h3>';
+    if (pageName === "staff") return html + "</div>" + crewPanel(false);
+    html = '<div class="dialog-section"><h3>Field equipment</h3>';
     if (c.tools < 3)
       html += option(
         "tools",
@@ -24329,7 +26108,22 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         "Twelve additional tiles with a road to the barn. Each acre has its own crop and order.",
         C.landPrice(c),
       );
-    return html + "</div>";
+    const sites = Object.entries(S.facilities)
+      .map(
+        ([k, f]) =>
+          '<button class="secondary compact" data-facility="' +
+          k +
+          '">' +
+          esc(f.name) +
+          "</button>",
+      )
+      .join("");
+    return (
+      html +
+      '</div><div class="dialog-section"><h3>Facility upgrades</h3><div class="action-group">' +
+      sites +
+      "</div></div>"
+    );
   }
   function animalPanel(k) {
     const yard = S.husbandry.view(state, k),
@@ -24646,6 +26440,26 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     );
   }
   function showModal(name, k = null) {
+    if (
+      name === "crewshop" ||
+      name === "facility" ||
+      name === "contract" ||
+      name === "plant"
+    ) {
+      closeModal();
+      if (name === "plant") {
+        const target = works.location();
+        pageTo(industryRoute(target.district, target.view, k));
+      } else
+        pageTo(
+          name === "crewshop"
+            ? "staff"
+            : name === "facility"
+              ? "facility/" + k
+              : "contract",
+        );
+      return;
+    }
     modal = name;
     modalKey = k;
     feedback = "";
@@ -24663,22 +26477,6 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     if (!modal) return;
     let h = "",
       type = "";
-    if (modal === "crewshop") {
-      type = "Farm management";
-      h = shop();
-    }
-    if (modal === "plant") {
-      type = "District facility";
-      h = works.plant(modalKey);
-    }
-    if (modal === "facility") {
-      type = S.facilities[modalKey].group;
-      h = facilityPanel(modalKey);
-    }
-    if (modal === "contract") {
-      type = "Order book";
-      h = contractDetails();
-    }
     if (modal === "tour") {
       type = "Field guide";
       h = tour();
@@ -24781,6 +26579,33 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     );
   }
   function marketPage() {
+    const selected = route.split("/")[1] || "buyers";
+    const tabs = Object.entries(marketTabs)
+      .map(
+        ([key, label]) =>
+          '<button type="button" data-market-view="' +
+          key +
+          '" aria-pressed="' +
+          (selected === key) +
+          '">' +
+          label +
+          "</button>",
+      )
+      .join("");
+    const content =
+      selected === "spot"
+        ? spotSales()
+        : selected === "outgoing"
+          ? outgoingLoads()
+          : buyerBoard();
+    return (
+      '<nav class="desk-sections" aria-label="Market views">' +
+      tabs +
+      "</nav>" +
+      content
+    );
+  }
+  function spotSales() {
     const rows = S.keys
       .map((k) => {
         const count = state.stock[k],
@@ -24807,16 +26632,20 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         );
       })
       .join("");
+    return (
+      '<section class="sheet"><div class="sheet-head"><h2>Produce market</h2><span>Day ' +
+      S.day(state) +
+      ' prices</span></div><div class="table-row header"><span>Produce</span><span>In barn</span><span>Unit price</span><span>Sale</span></div>' +
+      rows +
+      '<p class="hint">Unit price quotes the next unit. Large spot sales fill progressively lower price tiers. Yesterday’s deliveries count at half weight. The amount shown for selling all locks in when you send the load.</p></section>'
+    );
+  }
+  function outgoingLoads() {
     const queued = [...state.trips, ...state.waiting].filter(
       (t) => t.to === "market",
     );
     return (
-      buyerBoard() +
-      '<div class="market-grid"><section class="sheet"><div class="sheet-head"><h2>Produce market</h2><span>Day ' +
-      S.day(state) +
-      ' prices</span></div><div class="table-row header"><span>Produce</span><span>In barn</span><span>Unit price</span><span>Sale</span></div>' +
-      rows +
-      '<p class="hint">Unit price quotes the next unit. Large spot sales fill progressively lower price tiers. Yesterday’s deliveries count at half weight. The amount shown for selling all locks in when you send the load.</p></section><div class="stack"><section class="panel contract">' +
+      '<div class="stack"><section class="panel contract">' +
       contractHTML() +
       '</section><section class="sheet"><h2>Outgoing loads</h2>' +
       (queued.length
@@ -24836,7 +26665,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
             )
             .join("")
         : '<p class="hint">Your next sale or contract dispatch will appear here.</p>') +
-      "</section></div></div>"
+      "</section></div>"
     );
   }
   function dateLabel(at) {
@@ -24870,37 +26699,37 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
           "</span></div>",
       )
       .join("");
-    return (
-      window.FarmCostUI.render(state) +
+    return window.FarmCostUI.render(
+      state,
       '<div class="ledger-grid cash-history"><section class="sheet"><div class="sheet-head"><h2>Cash history</h2><span>Lifetime</span></div>' +
-      summary("Starting capital", fmt(state.industry.capital)) +
-      summary("Credit outstanding", fmt(state.industry.debt)) +
-      summary("Sales & contracts", fmt(state.sales)) +
-      summary("Inputs, equipment & service", fmt(state.costs)) +
-      summary(
-        "Receipts less spending",
-        (state.sales - state.costs < 0 ? "−" : "") +
-          fmt(Math.abs(state.sales - state.costs)),
-      ) +
-      summary("Cash on hand", fmt(state.cash)) +
-      '<div class="dialog-section"><h3>Transactions</h3><div class="ledger-log">' +
-      (tx ||
-        '<p class="ledger-empty">Your first purchase or delivery will appear here.</p>') +
-      '</div></div></section><div class="stack"><section class="sheet"><h2>Farm throughput</h2>' +
-      summary("Received in last minute", flowRate("barn") + " units") +
-      summary("Shipped in last minute", flowRate("market") + " units") +
-      summary("Lifetime produce shipped", state.shipped + " units") +
-      summary("Contracts fulfilled", state.completed) +
-      '</section><section class="sheet"><h2>Farm milestones</h2>' +
-      (state.won
-        ? '<p class="notice">County fair blue ribbon earned</p>'
-        : '<p class="hint">' +
-          Math.min(6, state.completed) +
-          " of 6 county contracts completed</p>" +
-          gauge(Math.min(1, state.completed / 6), "County contracts")) +
-      (log ||
-        '<p class="ledger-empty">Upgrades and completed orders appear here.</p>') +
-      "</section></div></div>"
+        summary("Starting capital", fmt(state.industry.capital)) +
+        summary("Credit outstanding", fmt(state.industry.debt)) +
+        summary("Sales & contracts", fmt(state.sales)) +
+        summary("Inputs, equipment & service", fmt(state.costs)) +
+        summary(
+          "Receipts less spending",
+          (state.sales - state.costs < 0 ? "−" : "") +
+            fmt(Math.abs(state.sales - state.costs)),
+        ) +
+        summary("Cash on hand", fmt(state.cash)) +
+        '<div class="dialog-section"><h3>Transactions</h3><div class="ledger-log">' +
+        (tx ||
+          '<p class="ledger-empty">Your first purchase or delivery will appear here.</p>') +
+        '</div></div></section><div class="stack"><section class="sheet"><h2>Farm throughput</h2>' +
+        summary("Received in last minute", flowRate("barn") + " units") +
+        summary("Shipped in last minute", flowRate("market") + " units") +
+        summary("Lifetime produce shipped", state.shipped + " units") +
+        summary("Contracts fulfilled", state.completed) +
+        '</section><section class="sheet"><h2>Farm milestones</h2>' +
+        (state.won
+          ? '<p class="notice">County fair blue ribbon earned</p>'
+          : '<p class="hint">' +
+            Math.min(6, state.completed) +
+            " of 6 county contracts completed</p>" +
+            gauge(Math.min(1, state.completed / 6), "County contracts")) +
+        (log ||
+          '<p class="ledger-empty">Upgrades and completed orders appear here.</p>') +
+        "</section></div></div>",
     );
   }
   function update() {
@@ -24925,78 +26754,48 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       state.settings.sound ? "Mute sound" : "Enable sound",
     );
     $("sound").title = $("sound").getAttribute("aria-label");
-    $("order-clock").hidden = page === "farm" && estateView === "map";
-    if (!$("order-clock").hidden) {
-      const paused = state.settings.paused;
-      put(
-        $("order-clock"),
-        '<button data-do="pause" aria-label="' +
-          (paused ? "Resume simulation" : "Pause simulation") +
-          '">' +
-          icon(paused ? "play" : "pause") +
-          "</button>" +
-          [1, 2, 4]
-            .map(
-              (speed) =>
-                '<button data-speed="' +
-                speed +
-                '" aria-pressed="' +
-                (!paused && speed === state.settings.speed) +
-                '">' +
-                speed +
-                "×</button>",
-            )
-            .join(""),
-      );
+    const key = routeKey(),
+      body = bodyFor(key);
+    for (const id of dockBodies) $(id).hidden = id !== body;
+    const compact = Object.hasOwn(stations, key);
+    $("station-mount").hidden = narrow.matches || !compact;
+    $("control-content").hidden = !compact;
+    workspace.render();
+    if (compact) control.render();
+    shift.render();
+    followPanel();
+    if (key === "agriculture") agriculture.render();
+    else if (key === "orders") desk.render();
+    else if (key === "roads" || key === "flow")
+      planner.render(key === "roads" ? "plan" : "flow");
+    else if (key === "industry") works.render();
+    else if (key === "market") put($("market-page"), marketPage());
+    else if (key === "ledger") put($("ledger-page"), ledgerPage());
+    else if (body === "management-panel") {
+      const html =
+        key === "contract"
+          ? contractDetails()
+          : key === "facility"
+            ? facilityPanel(route.split("/")[1])
+            : shop(key);
+      put($("management-panel"), html);
     }
-    if (page === "farm") {
-      $("farm-map-view").hidden = estateView !== "map";
-      $("farm-extra").hidden = !["plan", "flow"].includes(estateView);
-      $("order-desk").hidden = estateView !== "orders";
-      $("agriculture-desk").hidden = estateView !== "agriculture";
-      document
-        .querySelectorAll("[data-estate]")
-        .forEach((b) =>
-          b.setAttribute(
-            "aria-pressed",
-            String(b.dataset.estate === estateView),
-          ),
-        );
-      if (estateView !== "map") {
-        if (estateView === "agriculture") agriculture.render();
-        else if (estateView === "orders") desk.render();
-        else planner.render(estateView);
-        renderDialog();
-        return;
-      }
-      control.render();
-      shift.render();
-      followPanel();
-      $("routes").setAttribute("aria-pressed", String(state.settings.routes));
-      const focused =
-        camera === "acre" ||
-        (camera === "auto" &&
-          state.crew.plots.length === 1 &&
-          !Object.values(state.crew.built).some(Boolean));
-      $("camera").textContent = focused ? "Estate view" : "Acre view";
-      $("zoom").textContent = Math.round(zoom * 100) + "%";
-      document.querySelectorAll("[data-speed]").forEach((b) => {
-        b.classList.toggle(
-          "chosen",
-          Number(b.dataset.speed) === state.settings.speed,
-        );
-        b.setAttribute(
-          "aria-pressed",
-          String(Number(b.dataset.speed) === state.settings.speed),
-        );
-      });
-    } else if (page === "industry") works.render();
-    else if (page === "market") put($("market-page"), marketPage());
-    else put($("ledger-page"), ledgerPage());
+    $("routes").setAttribute("aria-pressed", String(state.settings.routes));
+    const focused =
+      camera === "acre" ||
+      (camera === "auto" &&
+        state.crew.plots.length === 1 &&
+        !Object.values(state.crew.built).some(Boolean));
+    $("camera").textContent = focused ? "Estate view" : "Acre view";
+    $("zoom").textContent = Math.round(zoom * 100) + "%";
     renderDialog();
   }
   function command(v) {
     switch (v) {
+      case "dock-back":
+        return dockBack();
+      case "dock-home":
+        return inspect(selectedEntity.kind, selectedEntity.id);
       case "pause":
         state.settings.paused = !state.settings.paused;
         break;
@@ -25080,7 +26879,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
         zoom = 1;
         camera = "auto";
         closeModal();
-        pageTo("farm");
+        pageTo("farm", "reset");
         toast("A fresh season at Clover Creek Farm.");
         break;
       case "export": {
@@ -25135,6 +26934,15 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       pageTo("farm");
       return;
     }
+    if (workspace.click(b)) return;
+    if (Object.hasOwn(marketTabs, b.dataset.marketView)) {
+      pageTo(
+        b.dataset.marketView === "buyers"
+          ? "market"
+          : "market/" + b.dataset.marketView,
+      );
+      return;
+    }
     if (b.dataset.profile) {
       changeProfile(b.dataset.profile);
       return;
@@ -25161,13 +26969,42 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       return;
     }
     if (
-      control.click(b) ||
-      shift.click(b) ||
-      agriculture.click(b) ||
-      desk.click(b) ||
-      works.click(b)
-    )
+      b.dataset.shiftAction === "select" ||
+      b.dataset.shiftAction === "load"
+    ) {
+      inspect(
+        b.dataset.shiftAction === "load" ? "load" : "facility",
+        b.dataset.shiftId,
+      );
       return;
+    }
+    if (
+      b.dataset.shiftActor === "cart" &&
+      !state.trips.some((t) => t.cartId === Number(b.dataset.shiftId))
+    ) {
+      inspect("cart", Number(b.dataset.shiftId));
+      return;
+    }
+    if (control.click(b)) {
+      if (b.dataset.control === "tab")
+        pageTo(b.dataset.ref === "orders" ? "farm" : b.dataset.ref);
+      else if (["plot-plan", "fertilizer-plan"].includes(b.dataset.control))
+        pageTo("plan");
+      return;
+    }
+    if (shift.click(b) || agriculture.click(b) || desk.click(b)) return;
+    if (window.FarmCostUI.click(b)) {
+      update();
+      return;
+    }
+    if (works.click(b)) {
+      if (routeKey() === "industry") {
+        const where = works.location(),
+          next = industryRoute(where.district, where.view, where.plant);
+        if (next !== route) pageTo(next);
+      }
+      return;
+    }
     if (b.dataset.tab) pageTo(b.dataset.tab);
     else if (b.dataset.facility) {
       if (b.closest("#pins")) inspect("plot", state.crew.selected);
@@ -25184,6 +27021,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
   });
   document.addEventListener("change", (e) => {
     const b = e.target;
+    if (workspace.change(b)) return;
     if (planner.change(b.dataset.set, b.value)) {
       b.blur();
       update();
@@ -25212,7 +27050,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       e.clientY,
     );
     if (entity) {
-      focusEntity(entity.type, entity.id);
+      focusEntity(entity.type, entity.id, false);
       return;
     }
     const k = window.FarmWorld?.hit($("world"), e.clientX, e.clientY);
@@ -25286,7 +27124,13 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     e.target.value = "";
   });
   window.addEventListener("resize", draw);
-  window.addEventListener("hashchange", () => pageTo(location.hash.slice(1)));
+  function restoreLocation() {
+    const target = location.hash.slice(1) || "farm";
+    if (canonicalRoute(target) !== route) pageTo(target, "browser");
+  }
+  window.addEventListener("popstate", restoreLocation);
+  window.addEventListener("hashchange", restoreLocation);
+  narrow.addEventListener("change", resizeDock);
   document.addEventListener("visibilitychange", () => {
     lastTime = performance.now();
     if (document.hidden) save();
@@ -25349,6 +27193,7 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     fmt,
     esc,
     open: showModal,
+    closePlant: dockBack,
     after(msg) {
       if (msg) {
         if (modal) feedback = msg;
@@ -25404,20 +27249,15 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
     fmt,
   });
   function inspect(kind, id) {
-    if (
-      kind === "plot" &&
-      Number.isInteger(Number(id)) &&
-      state.crew.plots[id]
-    ) {
-      S.action(state, "plot", "", Number(id));
-      save();
+    if (kind === "field") {
+      kind = "plot";
+      id = state.crew.selected;
     }
-    shift.inspect(kind, id);
-    if (page !== "farm" || estateView !== "map") pageTo("farm");
-    else {
-      update();
-      draw();
+    if (kind === "barn") {
+      kind = "facility";
+      id = "barn";
     }
+    pageTo("inspect/" + kind + (id === undefined ? "" : "/" + id));
   }
   const control = window.FarmControl.create({
     state: () => state,
@@ -25458,18 +27298,22 @@ window.fieldworkAssets = {"barn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgA
       desk.selectOrder(id);
       pageTo("orders");
     },
-    managePlan: () => {
-      control.showTab("plan");
-      update();
-    },
-    showTab: (tab) => {
-      control.showTab(tab);
-      update();
-    },
+    managePlan: () => pageTo("plan"),
+    showTab: (tab) => pageTo(tab === "orders" ? "farm" : tab),
   });
+  const workspace = window.FarmWorkspaceNav.create({
+    put,
+    esc,
+    icon,
+    route: routeKey,
+    go: pageTo,
+    onLayout: draw,
+  });
+  resizeDock();
   clock = state.elapsed;
   pageTo(
     location.hash.slice(1) || (profile === "cooperative" ? "industry" : "farm"),
+    "browser",
   );
   save();
   if (loadIssue)

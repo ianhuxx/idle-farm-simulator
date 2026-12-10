@@ -93,6 +93,9 @@
       C = S.crew,
       esc = ctx.esc;
     let selection = { kind: "plot" };
+    const roomy = root.matchMedia?.("(min-width: 901px)");
+    let logPreference = null;
+    const logExpanded = () => logPreference ?? roomy?.matches ?? true;
     const item = (k) => S.items[k]?.name || k || "goods";
     const site = (k) => S.facilities[k]?.name || k;
     const money = (n) => (n <= -0.5 ? "−" : "") + ctx.fmt(Math.abs(n));
@@ -519,10 +522,15 @@
         );
         if (top.length === 6) break;
       }
+      const expanded = logExpanded();
+      const latest = ordered[0]?.text || "No operations recorded yet.";
       return (
         '<header class="shift-log-head"><h2>Operations log</h2>' +
-        nav("ledger", "Open ledger") +
-        '</header><div class="shift-log-list">' +
+        '<span class="shift-latest"' + (expanded ? " hidden" : "") + '>' + esc(latest) + '</span>' +
+        '<button type="button" class="shift-log-toggle" data-shift-action="toggleLog" aria-controls="shift-log-list" aria-expanded="' +
+        expanded + '">' + (expanded ? "Collapse log" : "Expand log") + '</button>' +
+        (expanded ? nav("ledger", "Open ledger") : "") +
+        '</header><div class="shift-log-list" id="shift-log-list"' + (expanded ? "" : " hidden") + '>' +
         (top.join("") || '<p class="hint">No operations recorded yet.</p>') +
         "</div>"
       );
@@ -536,7 +544,10 @@
         ["shift-log", eventLog],
       ]) {
         const el = document.getElementById(id);
-        if (el) ctx.put(el, html(s));
+        if (el) {
+          if (id === "shift-log") el.dataset.expanded = String(logExpanded());
+          ctx.put(el, html(s));
+        }
       }
     }
     function inspect(kind, id) {
@@ -583,6 +594,10 @@
       }
       if (!d.shiftAction) return false;
       switch (d.shiftAction) {
+        case "toggleLog":
+          logPreference = !logExpanded();
+          render();
+          break;
         case "page":
           ctx.pageTo(d.shiftId);
           break;

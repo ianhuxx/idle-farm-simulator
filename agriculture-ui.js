@@ -162,9 +162,9 @@
         bare === 0
           ? "No bare tiles"
           : "Sow " +
-            c.name.toLowerCase() +
-            " · " +
-            (orderCost ? fmt(orderCost) : "free seed"),
+              c.name.toLowerCase() +
+              " · " +
+              (orderCost ? fmt(orderCost) : "free seed"),
         "field",
         "",
         "primary",
@@ -172,11 +172,12 @@
       );
       return `<section class="sheet ag-detail"><header class="ag-specimen">${art(key, "sprout", "ag-large")}
         <div><p class="ag-kicker">${esc(c.family)} · Seed</p><h3>${esc(c.name)}</h3><p>${esc(c.use)}</p></div></header>
+        <div class="ag-actionbar"><div><b>${esc(product(lot.next))} seed selected</b><small>${lot.order ? esc(S.crew.tasks[lot.order.task]) + (lot.order.task === "sow" ? " " + esc(product(lot.order.crop).toLowerCase()) : "") + " · " + lot.order.done + " / " + lot.order.total + " tiles" : units(bare, "bare tile") + " on " + esc(name)}</small></div>${lot.next === key ? sow : selectSeed}</div>
         <dl class="ag-metrics">${metric("Best seasons", c.preferred.join(" / "))}${metric("Time to ripen", seconds(p.seconds))}${metric("Full field harvest", units(p.baseYield, "unit"))}${metric("Seed for " + fieldSize + " tiles", fmt(seedCost))}</dl>
         <div class="ag-crop-plan"><div class="ag-head"><h4>${esc(name)} forecast</h4><small>${esc(S.season(s))} · soil ${Math.round(p.meanSoil)}%</small></div>
         <dl class="ag-list">${metric("Seasonal growth", changeRate(p.seasonRate))}${metric("Rotation growth", changeRate(p.rotation))}${metric("Soil after harvest", signed(c.soil) + " points / tile")}${metric("Spot revenue less seed", fmt(spot))}</dl>
         <p class="ag-note">${esc(history)} The forecast uses a full dry field and the spot quote for the whole harvest.</p></div>
-        <div class="ag-actionbar"><div><b>${esc(product(lot.next))} seed selected</b><small>${lot.order ? esc(S.crew.tasks[lot.order.task]) + (lot.order.task === "sow" ? " " + esc(product(lot.order.crop).toLowerCase()) : "") + " · " + lot.order.done + " / " + lot.order.total + " tiles" : units(bare, "bare tile") + " on " + esc(name)}</small></div>${lot.next === key ? sow : selectSeed}</div>
+
         ${buyers(s, key)}</section>`;
     }
     function catalog(s) {

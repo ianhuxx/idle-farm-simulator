@@ -3076,6 +3076,72 @@
       }
     }
   }
+  function markSurveyRoad(points, width, color, dashed = false) {
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1],
+        b = points[i];
+      if (!dashed) {
+        ribbon(a, b, width, color);
+        continue;
+      }
+      const dx = b[0] - a[0],
+        dy = b[1] - a[1],
+        length = Math.hypot(dx, dy);
+      if (!length) continue;
+      const pointAt = (n) => [
+        a[0] + (dx * n) / length,
+        a[1] + (dy * n) / length,
+      ];
+      for (let start = 0; start < length; start += 8) {
+        ribbon(
+          pointAt(start),
+          pointAt(Math.min(length, start + 3)),
+          width,
+          color,
+        );
+      }
+    }
+  }
+  function surveyOverlay(overlay) {
+    if (!overlay) return;
+    const geo = window.FarmCrew?.geo;
+    const active = network.find((r) => r.id === overlay.selected);
+    const selected =
+      active ||
+      (geo?.links[overlay.selected] && geo.sections[overlay.selected]);
+    const dashed = !active || active.enabled === false;
+    if (selected) {
+      markSurveyRoad(selected.points, 2.85, "#845b39", dashed);
+      markSurveyRoad(selected.points, 1.85, "#f4c77b", dashed);
+    }
+    if (overlay.mode === "traffic" && overlay.observed > 0) {
+      const usage = overlay.roads || {};
+      const max = Math.max(1, ...Object.values(usage));
+      for (const road of network) {
+        const seconds = usage[road.id];
+        if (!(seconds > 0)) continue;
+        const share = seconds / max;
+        const tint =
+          share > 0.6 ? "#bc6139" : share > 0.2 ? "#c5a14d" : "#698f78";
+        markSurveyRoad(road.points, 0.65 + share, tint, road.enabled === false);
+      }
+    }
+    if (overlay.mode === "wait" && overlay.dockWait > 0 && geo?.barn) {
+      const [x, y] = geo.barn,
+        busy = overlay.dockWait > 5;
+      iso(x, y + 3, 6, 6, busy ? "rgba(179,87,51,.6)" : "rgba(212,161,76,.6)");
+      line(x - 4, y + 1, x, y + 3, "#f2cf90");
+      line(x, y + 3, x + 5, y, "#f2cf90");
+    }
+    if (selected) {
+      for (const [x, y] of [selected.points[0], selected.points.at(-1)]) {
+        // Stakes show the exact endpoints even when the traffic tint fills the road.
+        line(x, y, x, y - 4, "#76573b", 2);
+        rect(x, y - 5, 4, 2, "#f3bf71");
+        rect(x, y - 5, 1, 1, "#fff2ba");
+      }
+    }
+  }
   function draw(canvas, options = {}) {
     if (!canvas) return;
     const crew = options.crew,
@@ -3149,6 +3215,7 @@
     brush.drawImage(staticCanvas, -OX, -OY);
     fieldLayer(plots, selected);
     if (options.routes) routeOverlay();
+    surveyOverlay(options.roadOverlay);
     if (built.mill) sails(millTime);
     livestock(built, options.husbandry, t);
     // All working positions come from simulation claims, paths and cargo state.
