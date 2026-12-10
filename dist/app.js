@@ -166,6 +166,11 @@
     }
     if (v && !Object.hasOwn(v, "crew") && v.field && v.version === 1)
       S.crew.migrate(v);
+    if (v && v.version === 1) {
+      S.agriculture.migrate(v);
+      S.husbandry.migrate(v);
+      if (!Object.hasOwn(v, "marketTrade")) v.marketTrade = S.economy.fresh();
+    }
     const stock = (o) =>
       o &&
       Object.keys(o).every((k) => goods.includes(k)) &&
@@ -238,6 +243,8 @@
       !v.journal.every((j) => j && num(j.at) && typeof j.message === "string")
     )
       throw Error("Invalid save");
+    if (!S.husbandry.verify(v) || !S.economy.verify(v))
+      throw Error("Invalid farm enterprises");
     if (!Object.hasOwn(v, "orderBook")) S.orders.init(v);
     if (!S.orders.verify(v)) throw Error("Invalid order book");
     if (v.dock === null) throw Error("Invalid loading bays");
@@ -425,9 +432,12 @@
     } catch {}
   }
   function pageTo(p) {
+    const previousPage = page,
+      previousView = estateView;
     const subview = {
       farm: "map",
       orders: "orders",
+      agriculture: "agriculture",
       roads: "plan",
       flow: "flow",
     };
@@ -461,6 +471,8 @@
     }
     update();
     draw();
+    if (previousPage !== page || previousView !== estateView)
+      window.scrollTo(0, 0);
   }
   const tier = (k) => S.facilities[k].tiers[state.levels[k] - 1];
   function status(k) {
@@ -479,14 +491,18 @@
           : "Ready to mill";
     if (k === "market")
       return state.waiting.length ? "Dispatch queued" : "Open for trade";
-    const a = state.animals[k];
-    return a.ready
-      ? a.ready + (k === "coop" ? " eggs" : " milk") + " to collect"
-      : a.feed
-        ? k === "coop"
-          ? "Laying eggs"
-          : "Producing milk"
-        : "Needs feed";
+    const yard = S.husbandry.view(state, k);
+    if (!yard.built) return "Surveyed yard";
+    const active = yard.species.filter((a) => a.heads);
+    const ready = active.filter((a) => a.ready);
+    if (ready.length)
+      return (
+        ready
+          .map((a) => a.ready + " " + S.items[a.item].name.toLowerCase())
+          .join(" · ") + " to collect"
+      );
+    if (active.some((a) => a.feed < a.feedPerCycle)) return "Needs feed";
+    return active.map((a) => a.heads + " " + a.unitLabel).join(" · ");
   }
   function contractHTML(detailed = false) {
     const c = S.order(state),
@@ -580,6 +596,7 @@
   function resetViews() {
     following = null;
     desk.reset();
+    agriculture.reset();
     works.reset();
   }
   function focusEntity(kind, id) {
@@ -674,6 +691,11 @@
       paused: state.settings.paused,
       crew: state.crew,
       milling: state.mill.active,
+      season: S.season(state),
+      husbandry: {
+        dairy: S.husbandry.view(state, "dairy"),
+        coop: S.husbandry.view(state, "coop"),
+      },
       dock: S.dock.view(state),
       waiting: state.waiting,
       focusWorker: following?.kind === "worker" ? following.id : null,
@@ -807,10 +829,14 @@
       lot = c.plots[c.selected],
       o = lot.order;
     const read = (phase) => lot.tiles.filter((t) => t.phase === phase).length;
-    const choices = Object.entries(S.crops).map(([k, v]) => [
-      k,
-      S.items[k].name + " · " + (v.seed ? fmt(v.seed) : "free seed"),
-    ]);
+    const bare = read("empty");
+    const choices = Object.keys(S.crops).map((k) => {
+      const seedCost = S.agriculture.seedCost(k, bare || lot.tiles.length);
+      return [
+        k,
+        S.items[k].name + " · " + (seedCost ? fmt(seedCost) : "free seed"),
+      ];
+    });
     const act = (v, label, style = "secondary") =>
       btn(
         v,
@@ -820,7 +846,8 @@
         style,
         !!o ||
           !lot.tiles.some((t) => C.eligible(t, v)) ||
-          (v === "sow" && state.cash < S.crops[lot.next].seed) ||
+          (v === "sow" &&
+            state.cash < S.agriculture.seedCost(lot.next, bare)) ||
           (v === "fertilize" && !state.compost && state.cash < 12),
       );
     const phase = read("ready")
@@ -1067,31 +1094,36 @@
     return html + "</div>";
   }
   function animalPanel(k) {
-    const a = state.animals[k],
-      item = k === "coop" ? "eggs" : "milk";
+    const yard = S.husbandry.view(state, k),
+      a = yard.species.find((row) => row.key === k),
+      item = S.items[a.item].name.toLowerCase();
     return (
       '<div class="dialog-section"><div class="between"><h3>' +
       status(k) +
       '</h3><span class="badge">' +
-      (k === "coop" ? "Flock" : "Herd") +
+      a.heads +
+      " " +
+      a.unitLabel +
       "</span></div>" +
       gauge(a.progress, "Next production cycle") +
-      summary("Feeder", a.feed + " / 6") +
-      summary("Animal comfort", a.care + "%") +
+      summary("Feeder", a.feed + " / " + a.feedMax) +
+      summary("Animal comfort", Math.round(a.care) + "%") +
       summary("Ready to collect", a.ready + " " + item) +
       summary("Waiting for pickup", pickupText(k)) +
       '<div class="action-group">' +
-      btn("collect", "Collect " + item, k, "", "primary", !a.ready) +
-      btn("feed", "Fill feeder", k, "", "secondary", a.feed >= 6) +
+      btn("collect", "Collect " + item, k, "", "primary", !a.canCollect) +
+      btn("feed", "Fill feeder", k, "", "secondary", !a.canFeed) +
       btn(
         "care",
         k === "coop" ? "Lay bedding" : "Groom herd",
         k,
         "",
         "secondary",
-        a.care >= 100,
+        !a.canCare,
       ) +
-      '</div><p class="hint">Feed uses 1 clover, corn, or wheat for 3 cycles. Purchased feed costs $6 when the barn has no grain.</p></div>'
+      '</div><p class="hint">Manage feed choices, group size and yard extensions in the livestock yards.</p>' +
+      agriculture.facilityLink(k) +
+      "</div>"
     );
   }
   function flowRate(to) {
@@ -1261,6 +1293,14 @@
       [
         "Sow, water and fertilize",
         "Choose the next crop and sow an empty field. Water once per growing cycle for faster growth and a larger harvest. Use compost from livestock or buy fertilizer to restore fertility. A clover harvest also improves the soil.",
+      ],
+      [
+        "Plan a rotation",
+        "Open Crops & livestock to compare eight crops on the selected parcel. Check the sowing cost, expected growth, soil effect and current buyer before you choose seed.",
+      ],
+      [
+        "Sell a specialty",
+        "The Market posts three daily buyers with a fixed quota and premium. Book what you have in the barn. Carts deliver it at the agreed price, even after the day changes. Today's local market gets cheaper as more of a single good is offered.",
       ],
       [
         "Care for your animals",
@@ -1441,38 +1481,100 @@
           : ""),
     );
   }
+  function buyerBoard() {
+    const today = S.day(state),
+      offers = S.economy.offers(state),
+      tomorrow = S.economy.offers(state, today + 1);
+    const cards = offers
+      .map((offer) => {
+        const stock = state.stock[offer.item],
+          qty = Math.min(offer.remaining, stock);
+        const good = S.items[offer.item].name,
+          image = window.FarmWorld.itemArt(offer.item);
+        return (
+          '<article class="buyer-card"><header><img alt="" src="' +
+          image +
+          '"><div><small>' +
+          good +
+          "</small><h3>" +
+          offer.name +
+          "</h3></div></header>" +
+          summary("Fixed price", fmt(offer.unit) + " / unit") +
+          summary("Booked today", offer.booked + " / " + offer.limit) +
+          summary("In your barn", stock + " units") +
+          btn(
+            "buyerOffer",
+            qty
+              ? "Book " + qty + " · " + fmt(qty * offer.unit)
+              : offer.remaining
+                ? "Awaiting " + good.toLowerCase()
+                : "Quota filled",
+            "",
+            offer.id,
+            "secondary",
+            !qty,
+          ) +
+          "</article>"
+        );
+      })
+      .join("");
+    return (
+      '<section class="sheet buyer-board"><div class="sheet-head"><h2>Local buyers</h2><span>Day ' +
+      today +
+      '</span></div><div class="buyer-grid">' +
+      cards +
+      "</div>" +
+      '<p class="hint">Cart delivery pays the booked price. Tomorrow’s buyers want ' +
+      tomorrow
+        .map(
+          (o) =>
+            o.limit +
+            " " +
+            S.items[o.item].name.toLowerCase() +
+            " at " +
+            fmt(o.unit),
+        )
+        .join(" · ") +
+      ".</p></section>"
+    );
+  }
   function marketPage() {
     const rows = S.keys
-      .map(
-        (k) =>
+      .map((k) => {
+        const count = state.stock[k],
+          unit = S.price(state, k),
+          value = count ? S.economy.quote(state, k, count).total : 0;
+        return (
           '<div class="table-row"><strong>' +
           S.items[k].name +
           "</strong><span>" +
-          state.stock[k] +
+          count +
           "</span><span>" +
-          fmt(S.price(state, k)) +
+          fmt(unit) +
           '</span><span class="button-line">' +
-          btn("sell", "Sell 1", k, 1, "secondary compact", state.stock[k] < 1) +
+          btn("sell", "Sell 1", k, 1, "secondary compact", count < 1) +
           btn(
             "sell",
-            "Sell all",
+            count ? "All · " + fmt(value) : "Sell all",
             k,
-            state.stock[k],
+            count,
             "secondary compact",
-            state.stock[k] < 1,
+            count < 1,
           ) +
-          "</span></div>",
-      )
+          "</span></div>"
+        );
+      })
       .join("");
     const queued = [...state.trips, ...state.waiting].filter(
       (t) => t.to === "market",
     );
     return (
+      buyerBoard() +
       '<div class="market-grid"><section class="sheet"><div class="sheet-head"><h2>Produce market</h2><span>Day ' +
       S.day(state) +
       ' prices</span></div><div class="table-row header"><span>Produce</span><span>In barn</span><span>Unit price</span><span>Sale</span></div>' +
       rows +
-      '<p class="hint">Prices change daily. Each sale locks in today’s price and pays when the cart reaches the market.</p></section><div class="stack"><section class="panel contract">' +
+      '<p class="hint">Unit price quotes the next unit. Large spot sales fill progressively lower price tiers. Yesterday’s deliveries count at half weight. The amount shown for selling all locks in when you send the load.</p></section><div class="stack"><section class="panel contract">' +
       contractHTML() +
       '</section><section class="sheet"><h2>Outgoing loads</h2>' +
       (queued.length
@@ -1480,7 +1582,11 @@
             .slice(0, 6)
             .map((t) =>
               summary(
-                (t.purpose === "sale" ? "Sale" : "Contract") +
+                (t.buyer
+                  ? "Local buyer"
+                  : t.purpose === "sale"
+                    ? "Spot sale"
+                    : "Contract") +
                   " · " +
                   S.items[t.item].name,
                 t.qty + " units",
@@ -1581,8 +1687,9 @@
       $("farm-map-view").hidden = estateView !== "map";
       $("farm-extra").hidden = !["plan", "flow"].includes(estateView);
       $("order-desk").hidden = estateView !== "orders";
-      $("order-clock").hidden = estateView !== "orders";
-      if (estateView === "orders") {
+      $("agriculture-desk").hidden = estateView !== "agriculture";
+      $("order-clock").hidden = !["agriculture", "orders"].includes(estateView);
+      if (!$("order-clock").hidden) {
         const paused = state.settings.paused;
         put(
           $("order-clock"),
@@ -1614,7 +1721,8 @@
           ),
         );
       if (estateView !== "map") {
-        if (estateView === "orders") desk.render();
+        if (estateView === "agriculture") agriculture.render();
+        else if (estateView === "orders") desk.render();
         else planner.render(estateView);
         renderDialog();
         return;
@@ -1738,6 +1846,10 @@
         closeModal();
         pageTo("orders");
         break;
+      case "agriculture":
+        closeModal();
+        pageTo("agriculture");
+        break;
       case "market":
         closeModal();
         pageTo("market");
@@ -1816,7 +1928,13 @@
       focusEntity("worker", Number(b.dataset.followWorker));
       return;
     }
-    if (desk.click(b) || works.click(b)) return;
+    if (b.dataset.yardLink) {
+      closeModal();
+      agriculture.showSpecies(b.dataset.yardLink);
+      pageTo("agriculture");
+      return;
+    }
+    if (agriculture.click(b) || desk.click(b) || works.click(b)) return;
     if (b.dataset.tab) pageTo(b.dataset.tab);
     else if (b.dataset.facility) showModal("facility", b.dataset.facility);
     else if (b.dataset.act)
@@ -1836,7 +1954,7 @@
       update();
       return;
     }
-    if (desk.change(b) || works.change(b)) return;
+    if (agriculture.change?.(b) || desk.change(b) || works.change(b)) return;
     if (b.dataset.set) {
       b.blur();
       perform(b.dataset.set, b.dataset.key, b.value);
@@ -2018,6 +2136,20 @@
       draw();
       save();
     },
+  });
+  const agriculture = window.AgricultureUI.create({
+    state: () => state,
+    put,
+    btn,
+    select,
+    summary,
+    gauge,
+    fmt,
+    icon,
+    esc,
+    sprite,
+    perform,
+    open: showModal,
   });
   const planner = window.FarmPlanning.create({
     state: () => state,

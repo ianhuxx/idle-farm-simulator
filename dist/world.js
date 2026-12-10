@@ -205,7 +205,34 @@
     );
     iso(x, y - h, a, b, top);
   }
-  const grass = "#a1bb72";
+  const landscapes = {
+    Spring: {
+      grass: "#a1bb72",
+      lawns: ["#a7bf75", "#98b66c", "#a6bc70", "#9db86e", "#a9bf77"],
+      tufts: ["#8aa664", "#92ab66", "#b8ca80", "#a8be71"],
+      flowers: ["#e3d491", "#eedb92", "#e9e9c1", "#cbc8ac"],
+    },
+    Summer: {
+      grass: "#a7b86f",
+      lawns: ["#acbd73", "#9fb36c", "#b0ba71", "#a3b36a", "#b1c078"],
+      tufts: ["#90a665", "#9cab68", "#bdc780", "#acba71"],
+      flowers: ["#e9cb80", "#e2d38d", "#e8ddad", "#d9c396"],
+    },
+    Autumn: {
+      grass: "#b2b180",
+      lawns: ["#b9b783", "#a9a979", "#b5ae79", "#afa978", "#beb989"],
+      tufts: ["#969668", "#a4a271", "#c6bf92", "#aeb17c"],
+      flowers: ["#b9a177", "#c4ae7b", "#c1a977", "#d8bf8f"],
+    },
+    Winter: {
+      grass: "#b7c4ad",
+      lawns: ["#c0cbb5", "#aebba3", "#b5c3ac", "#b1bfa7", "#c0cab4"],
+      tufts: ["#9daa94", "#adb99d", "#d5dccc", "#b1bda7"],
+      flowers: ["#cbd5c1", "#dae0d1", "#d2dac9", "#c4ceba"],
+    },
+  };
+  let landscape = landscapes.Spring,
+    currentSeason = "";
   function streamX(y) {
     // In the survey area the stream bends around the largest western plot.
     const inset = 30 * Math.exp(-((y - 99) ** 2) / (2 * 25 ** 2));
@@ -245,8 +272,8 @@
     line(x + 2 * s, y, x + 4 * s, y - s, "#63776a");
   }
   function terrain() {
-    rect(-OX, -OY, BW, BH, grass);
-    const lawns = ["#a7bf75", "#98b66c", "#a6bc70", "#9db86e", "#a9bf77"];
+    rect(-OX, -OY, BW, BH, landscape.grass);
+    const { lawns, tufts, flowers } = landscape;
     for (let n = 0; n < 520; n++) {
       const x = random() * BW - OX,
         y = random() * BH - OY;
@@ -271,17 +298,10 @@
       const x = integer(random() * BW - OX),
         y = integer(random() * BH - OY);
       if (random() < 0.23) {
-        line(x - 2, y - 2, x, y, "#8aa664");
-        rect(x + 1, y - 2, 1, 2, "#92ab66");
-        rect(x - 2, y - 3, 1, 1, "#b8ca80");
-      } else
-        rect(
-          x,
-          y,
-          1 + random() * 2,
-          1,
-          choose(["#93ae67", "#b4c67e", "#a9c179", "#a8be71"]),
-        );
+        line(x - 2, y - 2, x, y, tufts[0]);
+        rect(x + 1, y - 2, 1, 2, tufts[1]);
+        rect(x - 2, y - 3, 1, 1, tufts[2]);
+      } else rect(x, y, 1 + random() * 2, 1, choose(tufts));
     }
     for (let n = 0; n < 760; n++) {
       const x = random() * BW - OX,
@@ -289,14 +309,8 @@
       for (let a = 0; a < 2 + random() * 6; a++) {
         const fx = x + (random() - 0.5) * 15,
           fy = y + (random() - 0.5) * 7;
-        rect(fx, fy, 1, 2, "#769456");
-        rect(
-          fx,
-          fy - 1,
-          2,
-          1,
-          choose(["#e3d491", "#eedb92", "#e9e9c1", "#cbc8ac"]),
-        );
+        rect(fx, fy, 1, 2, tufts[0]);
+        rect(fx, fy - 1, 2, 1, choose(flowers));
       }
     }
     for (let y = -OY; y < BH - OY; y++) {
@@ -644,13 +658,20 @@
     rect(x - 5 * s, y - 13 * s, 2 * s, s, pine[3]);
   }
   function oak(x, y, s, warm = false) {
-    const p = warm
-      ? ["#667c4c", "#829650", "#99a859", "#b6b66c"]
-      : choose([
-          ["#577d50", "#71935a", "#8ca763", "#a3b773"],
-          ["#5d8150", "#809d5a", "#99ae61", "#b1be73"],
-          ["#5a7f56", "#739660", "#8fae6d", "#a7b97c"],
-        ]);
+    const p =
+      currentSeason === "Autumn"
+        ? warm
+          ? ["#8c7653", "#a78956", "#c59a63", "#ddad73"]
+          : ["#807d55", "#a19659", "#bca764", "#d1b77a"]
+        : currentSeason === "Winter"
+          ? ["#7f8e79", "#95a18a", "#abb79f", "#c9d2b8"]
+          : warm
+            ? ["#667c4c", "#829650", "#99a859", "#b6b66c"]
+            : choose([
+                ["#577d50", "#71935a", "#8ca763", "#a3b773"],
+                ["#5d8150", "#809d5a", "#99ae61", "#b1be73"],
+                ["#5a7f56", "#739660", "#8fae6d", "#a7b97c"],
+              ]);
     ellipse(x + 3 * s, y + 1, 12 * s, 3 * s, "#859f66");
     const q = (pts) => pts.map(([xx, yy]) => [x + xx * s, y + yy * s]);
     poly(
@@ -1192,6 +1213,86 @@
     rect(x + dir * 3, y - 4 + dip, 1, 1, "#52584d");
     rect(x + dir * 4, y - 3 + dip, 1, 1, "#c59c57");
   }
+  function sheep(x, y, dir, phase, fleece = true) {
+    const r = (u, v, w, h, c) =>
+      rect(x + (dir > 0 ? u : 1 - u - w), y + v, w, h, c);
+    ellipse(x + 1, y + 1, 7, 2, "#8c9b70");
+    for (const u of [-4, 3]) {
+      r(u, -3, 2, 4, "#686859");
+      r(u, -1, 1, 2, "#565b4f");
+    }
+    ellipse(x, y - 5, 6, 3, fleece ? "#b5b49e" : "#aca48c");
+    if (fleece) {
+      for (const [u, v] of [
+        [-4, -6],
+        [-2, -8],
+        [1, -8],
+        [4, -7],
+        [-3, -4],
+        [0, -4],
+        [3, -5],
+      ]) {
+        ellipse(x + u * dir, y + v, 2.5, 2, "#dddcc4");
+        r(u - 1, v - 1, 2, 1, "#efead3");
+      }
+    } else {
+      ellipse(x, y - 6, 5, 3, "#c8c6ab");
+      r(-6, -6, 2, 2, "#dfd9bd");
+      r(-3, -8, 2, 1, "#e0d4b9");
+    }
+    const dip = Math.sin(phase) > 0.6 ? 2 : 0;
+    r(4, -9 + dip, 4, 5, "#646858");
+    r(6, -6 + dip, 3, 2, "#555e50");
+    r(3, -9 + dip, 3, 2, "#868675");
+    r(5, -10 + dip, 3, 1, "#e7dfc3");
+    r(7, -8 + dip, 1, 1, "#e7dfc8");
+  }
+  function goat(x, y, dir, phase, tan = false) {
+    const r = (u, v, w, h, c) =>
+      rect(x + (dir > 0 ? u : 1 - u - w), y + v, w, h, c);
+    const ln = (u, v, uu, vv, c) =>
+      line(x + u * dir, y + v, x + uu * dir, y + vv, c);
+    const coat = tan ? "#bd966b" : "#c4c4aa",
+      lit = tan ? "#d9b685" : "#dfdcc0",
+      shade = tan ? "#917856" : "#989b87";
+    ellipse(x + 1, y + 1, 6, 2, "#8c9b70");
+    r(-4, -4, 1, 6, "#747563");
+    r(-2, -4, 1, 5, shade);
+    r(2, -5, 1, 6, shade);
+    r(4, -4, 1, 6, "#747563");
+    r(-5, -8, 9, 4, coat);
+    r(-4, -9, 8, 2, lit);
+    r(-4, -5, 8, 2, shade);
+    ln(-5, -7, -7, -10, lit);
+    const dip = Math.sin(phase) > 0.74 ? 1 : 0;
+    r(3, -10 + dip, 3, 6, coat);
+    r(4, -12 + dip, 4, 4, lit);
+    r(7, -10 + dip, 2, 2, shade);
+    ln(6, -8 + dip, 6, -5 + dip, "#8a8975");
+    r(7, -11 + dip, 1, 1, "#555e4d");
+    ln(5, -12 + dip, 4, -15 + dip, "#817761");
+    ln(4, -15 + dip, 2, -15 + dip, "#b4a17c");
+    ln(7, -12 + dip, 6, -15 + dip, "#ad9b78");
+    r(2, -11 + dip, 2, 2, shade);
+  }
+  function duck(x, y, dir, phase, mallard = false) {
+    const r = (u, v, w, h, c) =>
+      rect(x + (dir > 0 ? u : 1 - u - w), y + v, w, h, c);
+    const back = mallard ? "#9b846b" : "#e1dcc0",
+      head = mallard ? "#5f8777" : "#eae0bf";
+    ellipse(x, y + 1, 4, 1, "#8c9d7c");
+    r(-2, 0, 2, 1, "#c69053");
+    r(2, 0, 2, 1, "#bd8750");
+    r(-4, -4, 7, 3, back);
+    r(-3, -2, 7, 2, mallard ? "#b8aa91" : "#c7c9ad");
+    r(-5, -5, 3, 2, back);
+    r(-2, -4, 4, 2, mallard ? "#77887e" : "#f0e8cb");
+    const dip = Math.sin(phase) > 0.85 ? 1 : 0;
+    r(2, -7 + dip, 3, 4, head);
+    r(2, -7 + dip, 2, 1, mallard ? "#82a18a" : "#f4ecd3");
+    r(3, -5 + dip, 4, 1, "#d4a05a");
+    r(4, -6 + dip, 1, 1, "#536554");
+  }
   function milkCan(x, y) {
     rect(x - 2, y - 5, 5, 6, "#9aa9a2");
     rect(x - 2, y - 4, 2, 4, "#c5cbb6");
@@ -1212,13 +1313,14 @@
     );
     line(x - 3, y - 11, x + 4, y - 12, "#ddbd84");
   }
-  function pasture() {
-    const x = 223,
-      y = 220,
+  function pasture(expansions = 0) {
+    const extension = expansions * 14,
+      x = 223 - extension,
+      y = 220 + extension / 2,
       a = 59,
-      b = 45;
-    iso(x, y, a, b, "#aaba74");
-    for (let k = 0; k < 190; k++) {
+      b = 45 + extension;
+    iso(x, y, a, b, "#a9ba78");
+    for (let k = 0; k < 175 + 55 * expansions; k++) {
       const i = random() * a,
         j = random() * b;
       rect(
@@ -1226,43 +1328,135 @@
         y - (i + j) / 2,
         2,
         1,
-        choose(["#a3b16d", "#b5c480", "#99ad69"]),
+        choose(["#a0b16c", "#b8c681", "#98ad69"]),
       );
     }
-    fence(164, 190, 209, 168);
+    fence(x - a, y - a / 2, 209, 168);
     fence(209, 168, 268, 197);
     building(194, 190, 19, 15, 11, 7, shedPalette, "shed");
     hay(178, 191, 0.8);
     milkCan(199, 193);
     milkCan(203, 191);
-    fence(164, 190, 223, 220);
-    fence(223, 220, 242, 211);
+    if (expansions) {
+      block(x + 6, y - 5, 9, 4, 3, "#93856b", "#b39568", "#9b815b");
+      iso(x + 6, y - 8, 7, 2, "#8bb3ac");
+    }
+    fence(x - a, y - a / 2, x, y);
+    fence(x, y, 242, 211);
     fence(256, 204, 268, 197);
-    for (const [x, y] of [
+    for (const [tx, ty] of [
       [205, 201],
       [213, 204],
       [243, 200],
       [221, 214],
       [235, 187],
     ])
-      tuft(x, y);
+      tuft(tx, ty);
   }
-  function henHouse() {
-    iso(384, 204, 27, 29, "#c0b67c");
-    for (let k = 0; k < 80; k++) {
-      const i = random() * 25,
-        j = random() * 27;
-      rect(384 - i + j, 203 - (i + j) / 2, 1, 1, "#aa9e68");
+  function henHouse(expansions = 0, hasDucks = false) {
+    const x = 384,
+      y = 204,
+      a = 27,
+      b = 29 + 12 * expansions;
+    iso(x, y, a, b, "#bfb47b");
+    for (let k = 0; k < 75 + expansions * 28; k++) {
+      const i = random() * (a - 2),
+        j = random() * (b - 2);
+      rect(x - i + j, y - 1 - (i + j) / 2, 1, 1, "#aa9e68");
     }
-    fence(358, 190, 385, 177);
-    fence(385, 177, 413, 190);
+    fence(x - a, y - a / 2, x - a + b, y - (a + b) / 2);
+    fence(x - a + b, y - (a + b) / 2, x + b, y - b / 2);
     building(381, 178, 21, 20, 13, 9, coopPalette, "coop");
     block(374, 180, 4, 4, 1, "#be9f70", "#937d56", "#9f845b");
     barrel(399, 171, 0.75);
     crate(399, 176, 4, 4);
+    if (hasDucks) {
+      const px = x - 4 + b - 17,
+        py = y - (4 + b - 17) / 2;
+      iso(px, py, 17, 13, "#9ca591");
+      iso(px, py - 1, 15, 11, "#79a7a3");
+      line(px - 4, py - 3, px + 1, py - 5, "#9fc3b5");
+      rect(px, py - 5, 4, 1, "#afd0c2");
+    }
     fence(358, 190, 368, 195);
-    fence(377, 200, 384, 204);
-    fence(384, 204, 413, 190);
+    fence(377, 200, x, y);
+    fence(x, y, x + b, y - b / 2);
+  }
+  const grazingSpots = [
+    [9, 6],
+    [25, 18],
+    [39, 6],
+    [8, 20],
+    [25, 5],
+    [38, 20],
+    [9, -8],
+    [25, -8],
+    [41, -8],
+    [53, 6],
+    [9, -22],
+    [25, -22],
+    [41, -22],
+    [53, -8],
+  ];
+  function herdAnimation(row, t, number) {
+    const speed = Number(row.care) < 35 || row.feed === 0 ? 0.3 : 0.58;
+    return t * speed + number * 1.73;
+  }
+  function livestock(built, husbandry, t) {
+    const beasts = [];
+    if (built.dairy) {
+      const rows = husbandry?.dairy?.species || [{ key: "dairy", heads: 2 }];
+      let slot = 0;
+      for (const row of rows) {
+        for (
+          let i = 0;
+          i < row.heads && slot < grazingSpots.length;
+          i++, slot++
+        ) {
+          const [u, v] = grazingSpots[slot],
+            phase = herdAnimation(row, t, i + slot);
+          const x = 223 - u + v + Math.sin(phase * 0.14) * 0.7,
+            y = 220 - (u + v) / 2,
+            dir = slot % 3 === 1 ? -1 : 1;
+          if (row.key === "dairy")
+            beasts.push([y, () => cow(x, y, dir, phase, i % 3 === 2)]);
+          if (row.key === "sheep") {
+            const fleece =
+              row.ready > 0 || row.progress >= 0.22 || row.feed === 0;
+            beasts.push([y, () => sheep(x, y, dir, phase, fleece)]);
+          }
+          if (row.key === "goats")
+            beasts.push([y, () => goat(x, y, dir, phase, i % 3 !== 2)]);
+        }
+      }
+    }
+    if (built.coop) {
+      const yard = husbandry?.coop,
+        rows = yard?.species || [{ key: "coop", heads: 4 }];
+      const ext = yard?.expansions || 0,
+        depth = 29 + ext * 12,
+        lanes = 3 + 2 * ext;
+      let near = 0,
+        far = lanes * 4 - 1;
+      for (const row of rows) {
+        for (let i = 0; i < row.heads && near <= far; i++) {
+          const isDuck = row.key === "ducks",
+            idx = isDuck ? far-- : near++;
+          const lane = Math.floor(idx / 4),
+            u = 4 + 6 * (idx % 4),
+            v = 4 + (lane * (depth - 8)) / (lanes - 1);
+          const phase = herdAnimation(row, t, idx);
+          const x = 384 - u + v + Math.sin(phase * 0.3) * 0.6,
+            y = 204 - (u + v) / 2,
+            dir = idx % 2 ? -1 : 1;
+          if (isDuck)
+            beasts.push([y, () => duck(x, y, dir, phase, i % 3 === 0)]);
+          else beasts.push([y, () => hen(x, y, dir, phase, i % 4 === 2)]);
+        }
+      }
+    }
+    beasts.sort((a, b) => a[0] - b[0]);
+    for (const [, paint] of beasts) paint();
   }
   function canvasLayer(width = BW, height = BH) {
     const c = document.createElement("canvas");
@@ -1307,8 +1501,10 @@
     }
     surveyPosts(corners, false);
   }
-  function background() {
-    if (terrainCanvas) return;
+  function background(season = "Spring") {
+    if (terrainCanvas && season === currentSeason) return;
+    currentSeason = season;
+    landscape = landscapes[season] || landscapes.Spring;
     terrainCanvas = canvasLayer();
     staticCanvas = canvasLayer();
     frameCanvas = canvasLayer();
@@ -1444,8 +1640,23 @@
       line(x - 6, y + 2, x - 1, y + 4, "#d2c49c", 2);
     }
   }
-  function facilities(built, rooms, crew, plots, dock, levels) {
-    background();
+  function facilities(
+    built,
+    rooms,
+    crew,
+    plots,
+    dock,
+    levels,
+    husbandry,
+    season,
+  ) {
+    background(season);
+    const dairyExpansion = husbandry?.dairy?.expansions || 0,
+      coopExpansion = husbandry?.coop?.expansions || 0;
+    const hasDucks =
+      husbandry?.coop?.species?.some(
+        (row) => row.key === "ducks" && row.heads > 0,
+      ) || false;
     const bayCount = apronCapacity(dock, levels);
     const queueCapacity = Math.max(
       1,
@@ -1455,6 +1666,10 @@
       ),
     );
     const key = JSON.stringify([
+      season,
+      dairyExpansion,
+      coopExpansion,
+      hasDucks,
       !!built.mill,
       !!built.dairy,
       !!built.coop,
@@ -1490,9 +1705,9 @@
     hay(316, 134, 0.92);
     hay(322, 132, 0.84);
     hay(319, 129, 0.71);
-    if (built.dairy) pasture();
+    if (built.dairy) pasture(dairyExpansion);
     else reserveMeadow(223, 220, 59, 45);
-    if (built.coop) henHouse();
+    if (built.coop) henHouse(coopExpansion, hasDucks);
     else reserveMeadow(384, 204, 27, 29);
     market();
     rect(303, 140, 7, 3, "#a47f51");
@@ -1511,6 +1726,108 @@
   function fertile(tile) {
     const soil = Number(tile.soil);
     return Number.isFinite(soil) && soil >= (soil <= 1 ? 0.95 : 95);
+  }
+  // These plant crowns share a root position with the surveyed cell. The ripe
+  // form changes shape as well as hue so it is readable on all four landscapes.
+  const specialtyCrops = new Set([
+    "oats",
+    "barley",
+    "peas",
+    "potatoes",
+    "sunflower",
+  ]);
+  function specialtyPlant(x, y, crop, stage) {
+    const ripe = stage === 4;
+    if (stage === 1) {
+      const broad = ["peas", "potatoes", "sunflower"].includes(crop);
+      line(x, y, x, y - 2, broad ? "#577a49" : "#799256");
+      rect(x - 2, y - 3, broad ? 2 : 1, 1, broad ? "#8ca967" : "#b0bb75");
+      rect(x + 1, y - 2, 2, 1, "#a0ae68");
+      return;
+    }
+    if (crop === "oats") {
+      const h = stage === 2 ? 4 : stage === 3 ? 6 : 8;
+      line(x, y, x - 1, y - h, ripe ? "#a19668" : "#87975f");
+      line(x, y - 1, x + 2, y - 4, ripe ? "#c6b58a" : "#a3b37a");
+      if (stage >= 3) {
+        line(x - 1, y - h, x - 4, y - h + 2, ripe ? "#d2c398" : "#a6b181");
+        line(x - 1, y - h + 1, x + 2, y - h + 3, ripe ? "#cec096" : "#a2b07a");
+        rect(x - 4, y - h + 2, 1, 3, ripe ? "#f1e3b4" : "#c6ce98");
+        rect(x + 2, y - h + 3, 2, 2, ripe ? "#e6d7a8" : "#bdc98d");
+      }
+    } else if (crop === "barley") {
+      const h = stage === 2 ? 3 : stage === 3 ? 5 : 7;
+      line(x, y, x + 2, y - h, ripe ? "#a8814c" : "#879343");
+      line(x, y - 1, x - 2, y - 3, ripe ? "#c49a5c" : "#a9af60");
+      if (stage >= 3) {
+        line(
+          x + 1,
+          y - h + 2,
+          x + 3,
+          y - h - 1,
+          ripe ? "#d99f50" : "#b7aa58",
+          2,
+        );
+        line(x + 3, y - h - 1, x + 4, y - h - 4, ripe ? "#efd193" : "#d3cc83");
+        line(x + 1, y - h, x + 1, y - h - 3, ripe ? "#eaba75" : "#c9c97b");
+        rect(x + 1, y - h + 1, 2, 1, ripe ? "#f1cb86" : "#d3cd81");
+      }
+    } else if (crop === "peas") {
+      const h = stage === 2 ? 3 : stage === 3 ? 5 : 6;
+      line(x, y, x + 1, y - h, "#5c814e");
+      line(x + 1, y - h, x - 1, y - h - 1, "#91aa6a");
+      rect(x - 2, y - 3, 3, 2, "#709255");
+      rect(x + 1, y - 4, 3, 2, "#9cb377");
+      if (stage >= 3) {
+        rect(x - 2, y - h, 2, 2, ripe ? "#67884a" : "#d7c6ce");
+        rect(x + 1, y - h - 1, 2, 1, ripe ? "#acc26e" : "#ede1d7");
+        line(
+          x + 3,
+          y - h + 2,
+          x + 1,
+          y - h + 5,
+          ripe ? "#91b658" : "#78975b",
+          2,
+        );
+        if (ripe) rect(x + 2, y - h + 3, 1, 2, "#d1d98f");
+      }
+    } else if (crop === "potatoes") {
+      ellipse(x, y, 3, 1, "#99774f");
+      if (ripe) {
+        // Exposed tubers sit beside the fading haulm at maturity.
+        line(x - 3, y - 3, x + 2, y - 1, "#758154", 2);
+        rect(x + 1, y - 4, 3, 2, "#98a163");
+        ellipse(x - 1, y, 3, 1, "#866e50");
+        ellipse(x - 1, y - 1, 2, 2, "#cfaa78");
+        rect(x - 2, y - 2, 2, 1, "#e9cc94");
+        rect(x + 2, y, 2, 1, "#c59765");
+      } else {
+        rect(x - 2, y - 2, 5, 2, "#627d49");
+        rect(x - 3, y - 4, 3, 3, "#77935a");
+        rect(x, y - 5, 3, 3, "#91a768");
+        rect(x + 2, y - 3, 2, 2, "#a3b174");
+        if (stage === 3) {
+          rect(x - 2, y - 6, 2, 2, "#ab90b3");
+          rect(x - 1, y - 6, 1, 1, "#e5d3ac");
+        }
+      }
+    } else {
+      const h = stage === 2 ? 4 : stage === 3 ? 7 : 10;
+      line(x, y, x, y - h, "#66854d", 2);
+      line(x, y - 3, x - 3, y - 5, "#749557", 2);
+      line(x + 1, y - 4, x + 4, y - 7, "#89a35c", 2);
+      if (stage === 3) {
+        rect(x - 1, y - h - 1, 3, 3, "#8c9c54");
+        rect(x - 1, y - h - 1, 2, 1, "#bec071");
+      }
+      if (ripe) {
+        rect(x - 2, y - h - 2, 5, 4, "#e5ae4f");
+        rect(x - 1, y - h - 3, 3, 6, "#f0c85e");
+        rect(x - 3, y - h - 1, 7, 2, "#edc154");
+        rect(x - 1, y - h - 1, 3, 3, "#8c653e");
+        rect(x - 1, y - h - 1, 2, 1, "#aa8250");
+      }
+    }
   }
   function cropCell(x, y, tile) {
     const stage = growthStage(tile),
@@ -1553,6 +1870,29 @@
       );
     }
     if (!stage) return;
+    if (specialtyCrops.has(tile.crop)) {
+      const planting =
+        tile.crop === "sunflower"
+          ? [
+              [-2, -1],
+              [2, 2],
+            ]
+          : tile.crop === "potatoes" || tile.crop === "peas"
+            ? [
+                [-2, -2],
+                [2, 0],
+                [-1, 3],
+              ]
+            : [
+                [-2, -2],
+                [2, -2],
+                [-1, 1],
+                [2, 2],
+              ];
+      for (const [u, v] of planting)
+        specialtyPlant(x + u - v, y + (u + v) / 2, tile.crop, stage);
+      return;
+    }
     for (const [u, v] of [
       [-2, -2],
       [2, -2],
@@ -1776,8 +2116,15 @@
     return [...path[path.length - 1], 1];
   }
   function parcel(x, y, item, large = false) {
-    if (item === "milk") {
+    if (item === "wool") {
+      ellipse(x, y - 2, 4, 3, "#c1bba5");
+      ellipse(x - 1, y - 3, 3, 2, "#e5dfca");
+      rect(x, y - 5, 1, 6, "#9b8a69");
+      return;
+    }
+    if (item === "milk" || item === "goatMilk") {
       milkCan(x, y);
+      if (item === "goatMilk") rect(x - 2, y - 3, 5, 1, "#769187");
       if (large) milkCan(x + 4, y - 2);
       return;
     }
@@ -1789,6 +2136,12 @@
       return;
     }
     const goods = {
+      oats: ["#d8c99f", "#eee0b5", "#d2c196"],
+      barley: ["#c69b5b", "#e4bb73", "#bd985d"],
+      peas: ["#8fa757", "#abb967", "#79984c"],
+      potatoes: ["#cb9b70", "#d7b187", "#b48964"],
+      sunflower: ["#dac05d", "#977747", "#d9ae4a"],
+      duckEggs: ["#c1d3c2", "#dfdebf", "#afc6b7"],
       eggs: ["#ede3c1", "#d8d2ad", "#e3d7b9"],
       clover: ["#a9b86f", "#8ca865", "#c999a1"],
       corn: ["#d6ae59", "#e4bb61", "#bea259"],
@@ -2242,6 +2595,8 @@
       plots,
       options.dock,
       options.levels,
+      options.husbandry,
+      options.season || "Spring",
     );
     const rect = canvas.getBoundingClientRect();
     const w = rect.width,
@@ -2286,6 +2641,7 @@
       selected,
       built,
       millTime,
+      husbandry: options.husbandry,
       scale,
       left,
       top,
@@ -2300,19 +2656,7 @@
     fieldLayer(plots, selected);
     if (options.routes) routeOverlay();
     if (built.mill) sails(millTime);
-    if (built.dairy) {
-      cow(210 + Math.sin(t * 0.09) * 2, 198, 1, t * 0.64);
-      cow(237, 193, -1, t * 0.71 + 2);
-      cow(229, 209, -1, t * 0.52 + 1, true);
-    }
-    if (built.coop)
-      for (const [i, x, y, dir] of [
-        [0, 380, 194, 1],
-        [1, 396, 190, -1],
-        [2, 385, 198, 1],
-        [3, 389, 186, -1],
-      ])
-        hen(x + Math.sin(t * 0.19 + i) * 2, y, dir, t * 0.9 + i, i === 3);
+    livestock(built, options.husbandry, t);
     // All working positions come from simulation claims, paths and cargo state.
     drawOperations(contexts.get(canvas), options, t);
     // Tiny highlights drifting downstream.
@@ -2324,7 +2668,7 @@
     const ctx = canvas.getContext("2d");
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = grass;
+    ctx.fillStyle = landscape.grass;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(
       frameCanvas,
@@ -2367,6 +2711,23 @@
       const [cols, rows] = plotSize(v.plots[p].tiles?.length || 12);
       if (u >= -4 && u <= cols * 8 - 4 && vv >= -4 && vv <= rows * 8 - 4)
         return "plot-" + p;
+    }
+    // Expanded paddocks extend past the original building selection ellipses.
+    for (const yard of ["dairy", "coop"]) {
+      const tier = v.husbandry?.[yard]?.expansions || 0;
+      if (!tier || !v.built[yard]) continue;
+      const poultry = yard === "coop",
+        frontX = poultry ? 384 : 223 - 14 * tier,
+        frontY = poultry ? 204 : 220 + 7 * tier;
+      const u = frontY - y - (x - frontX) / 2,
+        vv = frontY - y + (x - frontX) / 2;
+      if (
+        u >= 0 &&
+        u <= (poultry ? 27 : 59) &&
+        vv >= 0 &&
+        vv <= (poultry ? 29 + 12 * tier : 45 + 14 * tier)
+      )
+        return yard;
     }
     let nearest = null,
       best = 1;
@@ -2411,5 +2772,777 @@
     }
     return chosen ? { type: chosen.type, id: chosen.id } : null;
   }
-  window.FarmWorld = { draw, hit, anchors, entityHit };
+  // The catalogue and field sprites use the same transparent pixel canvas.
+  // Store each finished PNG once so market and stock views can share an image.
+  const thumbnails = new Map();
+  function grainIcon(key) {
+    const oats = key === "oats",
+      barley = key === "barley",
+      base = oats ? "#aba079" : barley ? "#a17b4e" : "#ad8854";
+    const gold = oats ? "#d2c3a0" : barley ? "#d2a05b" : "#dfba77",
+      light = oats ? "#f0e2c1" : barley ? "#eed29a" : "#f4d99b";
+    for (const [x, y, dir] of [
+      [11, 11, -1],
+      [21, 6, 0],
+      [28, 11, 1],
+    ]) {
+      line(19, 31, x, y + 3, base, 2);
+      if (oats) {
+        for (const [u, v] of [
+          [-4, 1],
+          [4, 4],
+          [-3, 7],
+        ]) {
+          line(x, y + v - 2, x + u, y + v, base);
+          line(x + u, y + v, x + u + dir, y + v + 4, gold, 2);
+          rect(x + u, y + v + 1, 1, 3, light);
+        }
+      } else {
+        for (let i = 0; i < 4; i++) {
+          const sx = x + (i % 2),
+            sy = y + 2 * i;
+          line(sx - 3, sy - 2, sx, sy + 1, gold, 2);
+          line(sx + 2, sy - 2, sx, sy + 2, light, 2);
+          if (barley) {
+            line(sx - 3, sy - 2, sx - 4, sy - 5, base);
+            line(sx + 3, sy - 2, sx + 4, sy - 6, light);
+          }
+        }
+        line(x, y - 2, x, y - 4, light, 2);
+      }
+    }
+    line(15, 24, 22, 26, "#795d44", 2);
+    line(15, 23, 22, 25, "#bb8c63", 2);
+    line(20, 27, 24, 30, "#aa7750", 2);
+  }
+  function cornIcon() {
+    const cob = [
+      [13, 25],
+      [15, 12],
+      [21, 5],
+      [26, 5],
+      [29, 10],
+      [26, 20],
+      [21, 27],
+    ];
+    poly(cob, "#bc8b46");
+    outline(cob, "#937348");
+    for (let r = 0; r < 7; r++)
+      for (let c = 0; c < 3; c++) {
+        if ((r === 0 || r === 6) && c === 2) continue;
+        const x = 21 + c * 2 - Math.floor(r * 0.85),
+          y = 7 + r * 2 + (c % 2);
+        rect(x, y, 2, 2, c === 0 ? "#f9d990" : c === 1 ? "#eab85c" : "#d5a254");
+      }
+    poly(
+      [
+        [9, 29],
+        [9, 20],
+        [5, 13],
+        [12, 17],
+        [16, 26],
+        [22, 22],
+        [29, 15],
+        [34, 13],
+        [28, 21],
+        [24, 28],
+        [15, 32],
+      ],
+      "#638152",
+    );
+    poly(
+      [
+        [10, 28],
+        [10, 20],
+        [8, 16],
+        [15, 24],
+        [16, 28],
+      ],
+      "#91a867",
+    );
+    line(15, 30, 29, 18, "#aaba76", 2);
+    line(11, 31, 15, 29, "#8b804e", 2);
+  }
+  function cloverIcon() {
+    line(12, 30, 21, 15, "#527c54", 2);
+    line(16, 24, 10, 16, "#6a925d", 2);
+    for (const [x, y, dx, dy] of [
+      [13, 20, -1, -1],
+      [20, 15, 1, -1],
+      [25, 20, 1, 1],
+      [9, 14, -1, -1],
+    ]) {
+      ellipse(x, y, 5, 4, "#5b845a");
+      ellipse(x + dx, y - 1, 4, 3, "#87a96e");
+      line(x - 2, y - 1, x, y + 1, "#bad18c");
+      line(x, y + 1, x + 2, y - 1, "#a8c382");
+      rect(x + dx * 4, y + dy * 2, 1, 1, "#577d52");
+    }
+    line(21, 20, 27, 8, "#688451", 2);
+    ellipse(27, 8, 4, 5, "#a47485");
+    ellipse(26, 7, 3, 4, "#d295a5");
+    rect(24, 5, 2, 2, "#f0c1c5");
+    rect(27, 7, 2, 2, "#e2aeb4");
+  }
+  function peaIcon() {
+    const pod = [
+      [5, 25],
+      [8, 20],
+      [14, 19],
+      [20, 17],
+      [27, 12],
+      [30, 8],
+      [32, 7],
+      [32, 14],
+      [29, 21],
+      [22, 27],
+      [15, 30],
+      [8, 29],
+    ];
+    poly(pod, "#4e7957");
+    outline(pod, "#496d50");
+    poly(
+      [
+        [7, 25],
+        [13, 21],
+        [20, 20],
+        [27, 15],
+        [29, 12],
+        [27, 19],
+        [20, 25],
+        [14, 28],
+        [8, 28],
+      ],
+      "#8fae66",
+    );
+    line(7, 26, 13, 23, "#c5d792", 2);
+    for (const [x, y] of [
+      [13, 24],
+      [19, 22],
+      [25, 18],
+    ]) {
+      ellipse(x, y, 3, 3, "#6b9254");
+      ellipse(x - 1, y - 1, 2, 2, "#bdd37d");
+      rect(x - 2, y - 2, 2, 1, "#e1e3a2");
+    }
+    line(31, 9, 32, 5, "#69915a");
+    line(32, 5, 29, 3, "#69915a");
+    line(29, 3, 26, 4, "#8eb366");
+    poly(
+      [
+        [26, 10],
+        [24, 6],
+        [20, 5],
+        [19, 7],
+        [23, 10],
+      ],
+      "#76995b",
+    );
+  }
+  function potatoIcon() {
+    for (const [x, y, rx, ry] of [
+      [12, 16, 8, 6],
+      [25, 16, 8, 7],
+      [19, 24, 10, 6],
+    ]) {
+      ellipse(x, y, rx, ry, "#886c50");
+      ellipse(x, y - 1, rx - 1, ry - 1, "#b89169");
+      ellipse(x - 2, y - 2, rx - 3, ry - 3, "#caa87a");
+      line(x - 4, y - 3, x - 1, y - 4, "#e1c397");
+      for (const [u, v] of [
+        [-3, 1],
+        [2, -2],
+        [4, 2],
+      ]) {
+        rect(x + u, y + v, 2, 1, "#9b7858");
+        rect(x + u, y + v + 1, 1, 1, "#c9aa83");
+      }
+    }
+  }
+  function sunflowerIcon() {
+    line(19, 31, 21, 13, "#617e4f", 2);
+    poly(
+      [
+        [19, 27],
+        [12, 25],
+        [7, 18],
+        [12, 18],
+        [17, 21],
+      ],
+      "#829d5f",
+    );
+    poly(
+      [
+        [20, 24],
+        [24, 18],
+        [31, 16],
+        [28, 21],
+        [22, 24],
+      ],
+      "#92a967",
+    );
+    line(11, 20, 18, 25, "#a1b777");
+    for (let j = 0; j < 10; j++) {
+      const a = (j * Math.PI) / 5,
+        dx = Math.round(7 * Math.cos(a)),
+        dy = Math.round(7 * Math.sin(a));
+      ellipse(
+        21 + dx,
+        12 + dy,
+        Math.abs(dx) > 4 ? 4 : 3,
+        Math.abs(dy) > 4 ? 4 : 3,
+        j % 2 ? "#ddb055" : "#f0c55c",
+      );
+    }
+    ellipse(21, 12, 6, 6, "#8f6d46");
+    ellipse(21, 12, 4, 4, "#775b41");
+    for (const [x, y] of [
+      [18, 10],
+      [21, 9],
+      [24, 11],
+      [20, 12],
+      [22, 14],
+      [18, 13],
+    ])
+      rect(x, y, 1, 1, "#ba9763");
+  }
+  function churnIcon(goatMilk) {
+    const band = goatMilk ? "#729b80" : "#7298ab";
+    const shape = [
+      [13, 29],
+      [12, 26],
+      [12, 15],
+      [16, 10],
+      [16, 7],
+      [25, 7],
+      [25, 10],
+      [28, 15],
+      [28, 28],
+      [25, 30],
+      [16, 31],
+    ];
+    poly(shape, "#a9b4a7");
+    outline(shape, "#697c75");
+    poly(
+      [
+        [14, 16],
+        [18, 12],
+        [19, 15],
+        [18, 28],
+        [14, 27],
+      ],
+      "#d6dac6",
+    );
+    line(24, 14, 26, 16, "#c0c8b9");
+    rect(24, 16, 2, 11, "#899b92");
+    rect(12, 19, 16, 5, band);
+    rect(15, 20, 3, 3, goatMilk ? "#a3baa0" : "#a1b9c0");
+    line(9, 15, 10, 10, "#788c81", 2);
+    line(10, 10, 15, 9, "#9aa99c", 2);
+    line(27, 10, 30, 12, "#889b91", 2);
+    line(30, 12, 29, 17, "#74897e");
+    ellipse(20, 7, 6, 2, "#879b91");
+    line(15, 6, 24, 6, "#dce0c8");
+    rect(18, 4, 5, 1, "#8b9b91");
+    line(14, 28, 24, 29, "#c5cbbb");
+  }
+  function basketIcon(duckEggs) {
+    const dark = duckEggs ? "#a4b7a4" : "#c3ac8e",
+      light = duckEggs ? "#d9e1c8" : "#f0e1bd";
+    poly(
+      [
+        [6, 20],
+        [11, 16],
+        [28, 15],
+        [34, 20],
+        [32, 27],
+        [22, 31],
+        [10, 28],
+      ],
+      "#886c51",
+    );
+    for (const [x, y, d] of [
+      [14, 18, 5],
+      [24, 15, 6],
+      [21, 21, 5],
+      [29, 20, 4],
+    ]) {
+      ellipse(x, y, 4, d, dark);
+      ellipse(x - 1, y - 1, 3, d - 1, light);
+      rect(x - 2, y - 3, 2, 2, duckEggs ? "#eaf0d6" : "#fff1ce");
+      if (duckEggs) {
+        rect(x + 1, y + 2, 1, 1, "#95b0a0");
+        rect(x - 2, y + 1, 1, 1, "#a5b8a2");
+      }
+    }
+    poly(
+      [
+        [6, 20],
+        [12, 23],
+        [22, 25],
+        [34, 20],
+        [32, 27],
+        [22, 31],
+        [10, 28],
+      ],
+      "#b78e63",
+    );
+    line(7, 20, 22, 25, "#d9ad77", 2);
+    line(22, 25, 33, 20, "#a78059", 2);
+    line(11, 26, 21, 29, "#d0a371");
+    line(23, 29, 30, 26, "#8b7153");
+  }
+  function fleeceIcon() {
+    for (const [x, y, r] of [
+      [12, 18, 6],
+      [17, 13, 6],
+      [23, 12, 6],
+      [27, 16, 6],
+      [30, 22, 5],
+      [22, 25, 6],
+      [14, 25, 6],
+      [10, 22, 5],
+      [19, 19, 7],
+    ]) {
+      ellipse(x, y, r, r - 1, "#aba997");
+      ellipse(x, y - 1, r - 1, r - 2, "#d5d3bd");
+      rect(x - 2, y - 3, 3, 1, "#eeead4");
+    }
+    line(17, 10, 19, 15, "#ae8b67", 2);
+    line(19, 15, 25, 19, "#ae8b67", 2);
+    line(25, 19, 29, 25, "#9c795b", 2);
+    line(13, 25, 22, 18, "#be9c72", 2);
+    line(22, 18, 27, 15, "#aa8762", 2);
+  }
+  function flourIcon() {
+    const p = [
+      [15, 5],
+      [25, 5],
+      [23, 11],
+      [24, 15],
+      [29, 21],
+      [30, 28],
+      [25, 31],
+      [14, 31],
+      [10, 28],
+      [11, 21],
+      [17, 12],
+    ];
+    poly(p, "#cabca0");
+    outline(p, "#907e67");
+    poly(
+      [
+        [13, 25],
+        [14, 20],
+        [18, 15],
+        [18, 27],
+        [23, 30],
+        [16, 30],
+      ],
+      "#e5dac0",
+    );
+    line(16, 10, 24, 11, "#a9875e", 2);
+    line(17, 8, 23, 9, "#f0e4c6");
+    rect(12, 22, 17, 3, "#ac755d");
+    rect(14, 22, 4, 2, "#c18c72");
+    rect(20, 15, 2, 4, "#a8997f");
+    rect(18, 16, 2, 1, "#b2a68b");
+  }
+  function grazingIcon(kind) {
+    const goat = kind === "goats",
+      sheep = kind === "sheep";
+    const leg = goat ? "#967957" : "#83816e",
+      hoof = goat ? "#685c4d" : "#62675a";
+    for (const [x, y] of [
+      [12, 21],
+      [21, 21],
+      [9, 23],
+      [23, 23],
+    ]) {
+      poly(
+        [
+          [x, y],
+          [x + 3, y],
+          [x + 2, y + 4],
+          [x + 1, y + 8],
+          [x - 1, y + 8],
+        ],
+        leg,
+      );
+      rect(x - 1, y + 7, 3, 2, hoof);
+    }
+    if (sheep) {
+      ellipse(17, 18, 12, 8, "#a8a996");
+      for (const [x, y, rx, ry] of [
+        [8, 17, 4, 5],
+        [11, 13, 4, 4],
+        [16, 12, 5, 4],
+        [22, 12, 5, 4],
+        [25, 16, 5, 5],
+        [23, 20, 5, 5],
+        [17, 22, 5, 4],
+        [12, 22, 4, 4],
+        [8, 20, 4, 3],
+        [15, 18, 5, 4],
+        [20, 18, 5, 4],
+      ]) {
+        ellipse(x, y, rx, ry, "#d0ceba");
+        ellipse(x, y - 1, rx - 1, ry - 1, "#e5e2ce");
+        rect(x - 1, y - ry + 1, 2, 1, "#f3ecd7");
+      }
+      poly(
+        [
+          [24, 13],
+          [27, 10],
+          [32, 11],
+          [34, 13],
+          [33, 17],
+          [35, 19],
+          [34, 21],
+          [30, 21],
+          [27, 18],
+        ],
+        "#686e61",
+      );
+      ellipse(28, 11, 4, 2, "#d7d4bd");
+      line(24, 13, 22, 15, "#7e8171", 2);
+      rect(32, 14, 1, 1, "#e3dcc5");
+      line(31, 20, 34, 20, "#515c51");
+      return;
+    }
+    const base = goat ? "#bc966e" : "#e5dfc7",
+      light = goat ? "#dfbb8b" : "#f3ecd5",
+      shade = goat ? "#a2815f" : "#bbbba7";
+    const torso = goat
+      ? [
+          [6, 15],
+          [10, 12],
+          [22, 13],
+          [27, 8],
+          [29, 10],
+          [27, 18],
+          [24, 20],
+          [23, 23],
+          [17, 23],
+          [10, 22],
+          [7, 21],
+        ]
+      : [
+          [5, 14],
+          [8, 10],
+          [16, 10],
+          [22, 11],
+          [26, 10],
+          [30, 13],
+          [28, 18],
+          [25, 21],
+          [23, 24],
+          [15, 23],
+          [9, 22],
+          [6, 20],
+        ];
+    poly(torso, base);
+    outline(torso, shade);
+    line(9, goat ? 13 : 11, 16, goat ? 13 : 11, light, 2);
+    if (goat) {
+      line(7, 17, 4, 12, "#b79875", 2);
+      line(4, 12, 4, 10, light, 2);
+      poly(
+        [
+          [23, 14],
+          [24, 9],
+          [27, 7],
+          [29, 6],
+          [32, 7],
+          [32, 10],
+          [35, 12],
+          [34, 14],
+          [30, 14],
+          [28, 12],
+          [27, 17],
+        ],
+        light,
+      );
+      poly(
+        [
+          [26, 8],
+          [22, 9],
+          [21, 11],
+          [25, 10],
+        ],
+        "#a68966",
+      );
+      line(28, 7, 25, 4, "#8f8267", 2);
+      line(25, 4, 22, 4, "#a79a7a", 2);
+      line(30, 7, 29, 3, "#a99670", 2);
+      line(29, 3, 26, 2, "#b5a480");
+      poly(
+        [
+          [29, 13],
+          [33, 14],
+          [31, 17],
+          [30, 19],
+        ],
+        "#9f8c70",
+      );
+      rect(31, 9, 1, 1, "#605b4c");
+      rect(33, 12, 2, 1, "#8c775c");
+      line(11, 20, 18, 21, "#c4a77d");
+      line(19, 20, 23, 19, "#a98c68");
+    } else {
+      const patch = "#526058";
+      poly(
+        [
+          [8, 11],
+          [12, 10],
+          [15, 12],
+          [14, 15],
+          [12, 15],
+          [10, 18],
+          [7, 17],
+        ],
+        patch,
+      );
+      poly(
+        [
+          [15, 19],
+          [18, 16],
+          [20, 16],
+          [21, 18],
+          [20, 21],
+          [17, 23],
+          [14, 22],
+        ],
+        patch,
+      );
+      poly(
+        [
+          [20, 11],
+          [25, 11],
+          [26, 14],
+          [23, 16],
+          [21, 15],
+        ],
+        patch,
+      );
+      rect(13, 22, 4, 2, "#c5a99a");
+      line(6, 14, 3, 19, "#8d8f78");
+      line(3, 19, 3, 23, "#686f61", 2);
+      poly(
+        [
+          [26, 11],
+          [27, 8],
+          [32, 8],
+          [34, 10],
+          [33, 13],
+          [35, 16],
+          [33, 18],
+          [30, 17],
+          [27, 14],
+        ],
+        base,
+      );
+      poly(
+        [
+          [27, 9],
+          [30, 8],
+          [31, 10],
+          [30, 12],
+          [28, 12],
+        ],
+        patch,
+      );
+      line(26, 11, 23, 10, patch, 2);
+      line(32, 9, 34, 8, "#ab9c78", 2);
+      rect(31, 10, 1, 1, "#51594e");
+      rect(32, 14, 4, 3, "#c7a08d");
+      rect(35, 15, 1, 1, "#987a70");
+    }
+  }
+  function poultryIcon(mallard) {
+    // Draw the larger portrait at its native resolution to preserve feather details.
+    if (mallard) {
+      line(15, 23, 15, 28, "#aa8256", 2);
+      line(15, 28, 10, 30, "#ca965b", 2);
+      line(22, 24, 21, 29, "#c18651", 2);
+      line(21, 29, 25, 30, "#dba764", 2);
+      const body = [
+        [4, 14],
+        [9, 16],
+        [16, 14],
+        [22, 15],
+        [23, 11],
+        [26, 9],
+        [30, 12],
+        [28, 19],
+        [29, 22],
+        [25, 25],
+        [19, 27],
+        [12, 26],
+        [7, 23],
+        [5, 19],
+      ];
+      poly(body, "#a99580");
+      outline(body, "#736e60");
+      poly(
+        [
+          [7, 17],
+          [12, 17],
+          [16, 15],
+          [22, 17],
+          [23, 21],
+          [17, 22],
+          [11, 21],
+        ],
+        "#798a7d",
+      );
+      poly(
+        [
+          [10, 18],
+          [15, 17],
+          [20, 17],
+          [19, 19],
+          [12, 21],
+        ],
+        "#687d80",
+      );
+      line(13, 20, 17, 19, "#93a7a1", 2);
+      line(9, 22, 17, 25, "#c7b69a");
+      poly(
+        [
+          [22, 15],
+          [28, 14],
+          [29, 19],
+          [28, 22],
+          [24, 24],
+          [23, 20],
+        ],
+        "#9e775e",
+      );
+      line(24, 15, 28, 15, "#e1d6b5", 2);
+      ellipse(27, 10, 5, 5, "#4f7166");
+      ellipse(27, 9, 4, 4, "#648c72");
+      line(25, 7, 29, 7, "#86a38a");
+      rect(29, 9, 1, 1, "#414e44");
+      poly(
+        [
+          [30, 11],
+          [34, 11],
+          [36, 13],
+          [36, 14],
+          [29, 14],
+        ],
+        "#d7a45e",
+      );
+      line(31, 13, 35, 14, "#b98551");
+    } else {
+      line(16, 23, 15, 29, "#a58859", 2);
+      line(15, 29, 11, 30, "#ba955e", 2);
+      line(22, 24, 22, 29, "#c19a62", 2);
+      line(22, 29, 26, 30, "#cea66b", 2);
+      const body = [
+        [4, 11],
+        [8, 12],
+        [14, 16],
+        [18, 13],
+        [22, 12],
+        [24, 8],
+        [28, 7],
+        [31, 10],
+        [29, 13],
+        [29, 18],
+        [26, 23],
+        [21, 26],
+        [14, 26],
+        [9, 23],
+        [8, 19],
+        [5, 17],
+      ];
+      poly(body, "#d5c2a0");
+      outline(body, "#96816a");
+      poly(
+        [
+          [5, 12],
+          [9, 14],
+          [13, 18],
+          [9, 18],
+          [7, 16],
+        ],
+        "#b7a387",
+      );
+      poly(
+        [
+          [10, 19],
+          [13, 16],
+          [19, 15],
+          [23, 17],
+          [22, 20],
+          [16, 23],
+          [12, 22],
+        ],
+        "#c7b390",
+      );
+      line(12, 18, 17, 17, "#ebd9b5", 2);
+      line(14, 20, 19, 18, "#dfccaa");
+      poly(
+        [
+          [19, 16],
+          [23, 12],
+          [24, 8],
+          [28, 7],
+          [30, 10],
+          [28, 15],
+          [27, 19],
+          [25, 19],
+          [24, 16],
+          [22, 18],
+        ],
+        "#eddfbc",
+      );
+      line(24, 7, 25, 4, "#aa5e47", 2);
+      line(26, 7, 28, 4, "#b9654a", 2);
+      rect(29, 6, 2, 2, "#cb7959");
+      rect(28, 9, 1, 1, "#4b5146");
+      rect(29, 12, 2, 4, "#b76c50");
+      rect(30, 10, 4, 2, "#d0a15d");
+    }
+  }
+  const inventoryArt = {
+    wheat: () => grainIcon("wheat"),
+    oats: () => grainIcon("oats"),
+    barley: () => grainIcon("barley"),
+    corn: cornIcon,
+    clover: cloverIcon,
+    peas: peaIcon,
+    potatoes: potatoIcon,
+    sunflower: sunflowerIcon,
+    milk: () => churnIcon(false),
+    goatMilk: () => churnIcon(true),
+    eggs: () => basketIcon(false),
+    duckEggs: () => basketIcon(true),
+    wool: fleeceIcon,
+    flour: flourIcon,
+    dairy: () => grazingIcon("dairy"),
+    sheep: () => grazingIcon("sheep"),
+    goats: () => grazingIcon("goats"),
+    coop: () => poultryIcon(false),
+    ducks: () => poultryIcon(true),
+  };
+  function itemArt(key) {
+    if (!Object.hasOwn(inventoryArt, key)) return "";
+    if (thumbnails.has(key)) return thumbnails.get(key);
+    const image = canvasLayer(40, 36),
+      previous = brush;
+    try {
+      brush = image.getContext("2d");
+      brush.imageSmoothingEnabled = false;
+      inventoryArt[key]();
+    } finally {
+      brush = previous;
+    }
+    const url = image.toDataURL("image/png");
+    thumbnails.set(key, url);
+    return url;
+  }
+  window.FarmWorld = { draw, hit, anchors, entityHit, itemArt };
 })();

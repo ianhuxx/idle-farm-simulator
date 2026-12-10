@@ -2,20 +2,14 @@
 (function (root) {
   "use strict";
   const sites = ["farm", "0", "1", "2"];
-  const products = [
-    "wheat",
-    "corn",
-    "clover",
-    "flour",
-    "milk",
-    "eggs",
-    "butter",
-    "cheese",
-    "bread",
-    "biscuits",
-    "crate",
-    "hamper",
+  // Both simulators register their catalogues after this module is loaded.
+  const productKeys = () => [
+    ...new Set([
+      ...Object.keys(root.FarmSim?.items || {}),
+      ...(root.FactorySim?.goods || []),
+    ]),
   ];
+  const channels = ["spot", "buyer", "contract"];
   const cashKinds = [
     "sales",
     "materials",
@@ -54,9 +48,10 @@
     cell.basis += basis;
   }
   function physicalStock(s) {
-    const count = bySite();
+    const count = bySite(),
+      products = new Set(productKeys());
     function tally(site, key, qty) {
-      if (qty > 0 && products.includes(key))
+      if (qty > 0 && products.has(key))
         count[site][key] = (count[site][key] || 0) + qty;
     }
     const tallyAll = (site, stock) =>
@@ -69,13 +64,22 @@
     for (const w of s.crew?.workers || []) tally("farm", w.item, w.cargo);
     for (const t of s.trips || [])
       if (t.purpose === "pickup") tally("farm", t.item, t.qty);
-    tally("farm", "milk", s.animals?.dairy?.ready);
-    tally("farm", "eggs", s.animals?.coop?.ready);
+    const species = root.FarmSim?.husbandry?.species;
+    for (const [yard, animal] of Object.entries(s.animals || {})) {
+      const product =
+        species?.[yard]?.item || { dairy: "milk", coop: "eggs" }[yard];
+      tally("farm", product, animal.ready);
+    }
     (s.industry?.regions || []).forEach((d, i) => tallyAll(i, d.stock));
     return count;
   }
   function open(s, restart = false) {
-    if (s.costing && !restart) return s.costing;
+    if (s.costing && !restart) {
+      // Older ledgers already track lifetime sales, but have no production history.
+      if (s.costing.enterprise === undefined)
+        s.costing.enterprise = { from: s.elapsed, rows: {} };
+      return s.costing;
+    }
     const balances = physicalStock(s),
       stock = bySite(),
       pending = bySite();
@@ -101,6 +105,7 @@
       shifts: [],
       settlements: [],
       sold: {},
+      enterprise: { from: s.elapsed, rows: {} },
       transferred: {},
       loss: 0,
       unpaidInterest: 0,
@@ -128,6 +133,26 @@
   function put(s, site, item, qty, basis) {
     add(open(s).stock[site], item, qty, basis);
   }
+  function enterpriseProduct(accounts, item) {
+    const rows = accounts.enterprise.rows;
+    return (
+      rows[item] ||
+      (rows[item] = {
+        output: 0,
+        outputBasis: 0,
+        sold: 0,
+        revenue: 0,
+        cogs: 0,
+        outlets: {},
+      })
+    );
+  }
+  function produce(s, site, item, qty, basis) {
+    put(s, site, item, qty, basis);
+    const row = enterpriseProduct(open(s), item);
+    row.output += qty;
+    row.outputBasis += basis;
+  }
   function take(s, site, item, qty) {
     const store = open(s).stock[site],
       cell = store[item];
@@ -153,20 +178,34 @@
   function transfer(s, item, qty, basis) {
     add(open(s).transferred, item, qty, basis);
   }
-  function sale(s, site, item, qty, basis, revenue, contract = false) {
+  function sale(s, site, item, qty, basis, revenue, channel = "spot") {
     const sold = open(s).sold;
     const row =
       sold[item] ||
       (sold[item] = {
         spotQty: 0,
         spotRevenue: 0,
+        buyerQty: 0,
+        buyerRevenue: 0,
         contractQty: 0,
         contractRevenue: 0,
         basis: 0,
       });
-    row[contract ? "contractQty" : "spotQty"] += qty;
-    row[contract ? "contractRevenue" : "spotRevenue"] += revenue;
+    const quantityKey = channel + "Qty",
+      revenueKey = channel + "Revenue";
+    row[quantityKey] = (row[quantityKey] || 0) + qty;
+    row[revenueKey] = (row[revenueKey] || 0) + revenue;
     row.basis += basis;
+    const enterprise = enterpriseProduct(open(s), item);
+    enterprise.sold += qty;
+    enterprise.revenue += revenue;
+    enterprise.cogs += basis;
+    const outlet =
+      enterprise.outlets[channel] ||
+      (enterprise.outlets[channel] = { qty: 0, revenue: 0, cogs: 0 });
+    outlet.qty += qty;
+    outlet.revenue += revenue;
+    outlet.cogs += basis;
     const current = shift(s);
     current.revenue += revenue;
     current.cogs += basis;
@@ -186,7 +225,7 @@
         i === delivered.length - 1
           ? remaining
           : (reward * weights[i]) / totalWeight;
-      sale(s, site, item, c.qty, c.basis, amount, true);
+      sale(s, site, item, c.qty, c.basis, amount, "contract");
       remaining -= amount;
     });
     const farm = site === "farm",
@@ -257,13 +296,27 @@
     const saleRows = Object.entries(a.sold).map(([key, v]) => ({
       key,
       ...v,
-      revenue: v.spotRevenue + v.contractRevenue,
-      qty: v.spotQty + v.contractQty,
-      contribution: v.spotRevenue + v.contractRevenue - v.basis,
+      buyerQty: v.buyerQty || 0,
+      buyerRevenue: v.buyerRevenue || 0,
+      revenue: v.spotRevenue + (v.buyerRevenue || 0) + v.contractRevenue,
+      qty: v.spotQty + (v.buyerQty || 0) + v.contractQty,
+      contribution:
+        v.spotRevenue + (v.buyerRevenue || 0) + v.contractRevenue - v.basis,
     }));
     const stock = sites.flatMap((site) =>
       Object.entries(a.stock[site]).map(([key, v]) => ({ site, key, ...v })),
     );
+    const enterprises = Object.entries(a.enterprise.rows).map(([key, v]) => ({
+      key,
+      ...v,
+      unitsHeld: sum(
+        stock.filter((lot) => lot.key === key),
+        (lot) => lot.qty,
+      ),
+      productionUnitCost: v.output ? v.outputBasis / v.output : null,
+      contribution: v.revenue - v.cogs,
+      marginPerSoldUnit: v.sold ? (v.revenue - v.cogs) / v.sold : null,
+    }));
     const cogs = sum(saleRows, (row) => row.basis),
       revenue = sum(saleRows, (row) => row.revenue);
     const depreciation = sum(a.assets, (asset) =>
@@ -293,6 +346,16 @@
     const cashChange = sum(Object.values(f), (n) => n);
     return {
       saleRows,
+      enterprises,
+      outletRows: enterprises.flatMap((v) =>
+        Object.entries(v.outlets).map(([channel, outlet]) => ({
+          key: v.key,
+          channel,
+          ...outlet,
+          contribution: outlet.revenue - outlet.cogs,
+        })),
+      ),
+      enterprisesSince: a.enterprise.from,
       stock,
       revenue,
       cogs,
@@ -323,7 +386,8 @@
   const close = (a, b) =>
     Math.abs(a - b) <= 1e-5 * Math.max(1, Math.abs(a) / 1e6, Math.abs(b) / 1e6);
   function verify(s) {
-    const a = s.costing;
+    const a = s.costing,
+      products = productKeys();
     const regions = s.industry?.regions || [];
     const externalBasis = [
       ...(s.trips || []).concat(s.waiting || []).map((t) => t.costUnit),
@@ -380,6 +444,9 @@
       !Object.values(a.sold).every(
         (v) =>
           dict(v) &&
+          (v.buyerQty === undefined ||
+            (Number.isSafeInteger(v.buyerQty) && v.buyerQty >= 0)) &&
+          (v.buyerRevenue === undefined || nonnegative(v.buyerRevenue)) &&
           ["spotQty", "contractQty"].every(
             (k) => Number.isSafeInteger(v[k]) && v[k] >= 0,
           ) &&
@@ -389,6 +456,66 @@
       )
     )
       return false;
+    if (a.enterprise !== undefined) {
+      const e = a.enterprise;
+      if (
+        !dict(e) ||
+        !nonnegative(e.from) ||
+        e.from < a.openedAt ||
+        e.from > s.elapsed ||
+        !keysAre(e.rows, products) ||
+        !Object.entries(e.rows).every(([item, v]) => {
+          const sales = a.sold[item];
+          if (!dict(v) || !keysAre(v.outlets, channels)) return false;
+          const outlets = Object.values(v.outlets);
+          if (
+            !outlets.every(
+              (o) =>
+                dict(o) &&
+                Number.isSafeInteger(o.qty) &&
+                o.qty > 0 &&
+                nonnegative(o.revenue) &&
+                nonnegative(o.cogs),
+            ) ||
+            !close(
+              sum(outlets, (o) => o.qty),
+              v.sold,
+            ) ||
+            !close(
+              sum(outlets, (o) => o.revenue),
+              v.revenue,
+            ) ||
+            !close(
+              sum(outlets, (o) => o.cogs),
+              v.cogs,
+            )
+          )
+            return false;
+          return (
+            dict(v) &&
+            [v.output, v.sold].every(
+              (n) => Number.isSafeInteger(n) && n >= 0,
+            ) &&
+            [v.outputBasis, v.revenue, v.cogs].every(nonnegative) &&
+            (v.output > 0 || v.outputBasis === 0) &&
+            v.sold <=
+              (sales
+                ? sales.spotQty + (sales.buyerQty || 0) + sales.contractQty
+                : 0) &&
+            (v.sold > 0 || (v.revenue === 0 && v.cogs === 0)) &&
+            v.revenue <=
+              (sales
+                ? sales.spotRevenue +
+                  (sales.buyerRevenue || 0) +
+                  sales.contractRevenue
+                : 0) +
+                1e-5 &&
+            v.cogs <= (sales?.basis || 0) + 1e-5
+          );
+        })
+      )
+        return false;
+    }
     const validFlows = (flow) =>
       keysAre(flow, cashKinds) &&
       cashKinds.every(
@@ -494,6 +621,7 @@
     open,
     cash,
     put,
+    produce,
     take,
     sale,
     deliver,

@@ -134,7 +134,7 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     assert page.locator("#cash").inner_text() == farm_cash
     button("Game settings").click()
     # Saves exported by the tagged releases, including a cart and a partly filled basket.
-    for filename in ["hand-tools-v1.json", "cooperative-v2.json", "bakery-in-transit-v3.json"]:
+    for filename in ["hand-tools-v1.json", "cooperative-v2.json", "cooperative-v4.json", "bakery-in-transit-v3.json"]:
         fixture = ROOT / "tests" / "fixtures" / filename
         original = json.loads(fixture.read_text())
         page.locator("#save-import").set_input_files(fixture)
@@ -193,5 +193,5 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     assert page.locator("#cash").inner_text() == "$1,463"
     assert not errors, errors
     assert not external, external
-    print("Offline farm and factory actions, isolated scenarios, three real legacy release imports, order tracking, one-time settlement and responsive layouts passed with networking disabled.")
+    print("Offline farm and factory actions, isolated scenarios, four real legacy release imports, order tracking, one-time settlement and responsive layouts passed with networking disabled.")
     browser.close()

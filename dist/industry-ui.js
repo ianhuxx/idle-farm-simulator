@@ -9,6 +9,7 @@
       view = "map",
       freightGood = "wheat",
       traceGood = "",
+      marginRecipe = "flour",
       showDecisionHistory = false,
       destination = 0,
       zoom = 1,
@@ -229,14 +230,15 @@
       );
     }
     const product = (k) =>
-      I.raw.includes(k) || k === "clover" || k === "flour"
-        ? ""
-        : sprite("goods-" + k);
+      ["butter", "cheese", "bread", "biscuits", "crate", "hamper"].includes(k)
+        ? sprite("goods-" + k)
+        : "";
     function tender(detailed = false) {
       const s = state(),
         d = local(),
         t = I.info(s, district),
-        items = Object.entries(t.goods);
+        items = Object.entries(t.goods),
+        upcoming = I.info(s, district, d.outlet);
       return (
         '<section class="panel contract industrial-order"><div class="contract-top eyebrow"><span>' +
         icon("contract") +
@@ -271,6 +273,25 @@
                   : "base rate applies") +
                 (ind().offices.quality ? " · certified +6%" : ""),
             )
+          : "") +
+        (detailed
+          ? sel(
+              "outlet",
+              "",
+              "Buyer market for next booking",
+              Object.entries(I.outlets).map(([k, o]) => [k, o.name]),
+              d.outlet,
+            ) +
+            (d.booked && d.outlet !== d.bookedOutlet
+              ? line(
+                  "Next buyer · " +
+                    upcoming.buyer +
+                    " · " +
+                    inventory(upcoming.goods) +
+                    " · " +
+                    fmt(upcoming.reward),
+                )
+              : "")
           : "") +
         (!d.booked
           ? action("book", "Book freight order", "", "", "contract-action")
@@ -789,6 +810,14 @@
                 "Inspect " + I.names[selected.item] + " freight",
               )
           : "") +
+        (Object.keys(selected.batches).length > 1
+          ? summary(
+              "Planned batches",
+              Object.entries(selected.batches)
+                .map(([key, n]) => n + " × " + I.recipes[key].name)
+                .join(" · "),
+            )
+          : "") +
         (parts ? '<div class="action-group">' + parts + "</div>" : "") +
         (outstanding.length
           ? line(
@@ -1094,22 +1123,36 @@
             line(
               "Estimated contribution per unit at today’s spot price, after replacement inputs and batch energy.",
             ) +
-            Object.values(I.recipes)
-              .filter(
-                (r) => r.out !== "flour" || r.name === "Roller-milled flour",
-              )
-              .map((r) =>
-                summary(
-                  I.names[r.out],
-                  fmt(
-                    Math.round(
-                      I.gross(s, district, r.out) -
-                        I.replacement(s, district, r.out),
-                    ),
-                  ),
+            sel(
+              "marginRecipe",
+              "",
+              "Compare recipe",
+              Object.entries(I.recipes).map(([k, r]) => [k, r.name]),
+              marginRecipe,
+            ) +
+            summary(
+              "Replacement cost per unit",
+              fmt(Math.round(I.recipeCost(s, district, marginRecipe))),
+            ) +
+            summary(
+              "Wholesale price per unit",
+              fmt(I.gross(s, district, I.recipes[marginRecipe].out)),
+            ) +
+            summary(
+              "Estimated margin per unit",
+              fmt(
+                Math.round(
+                  I.gross(s, district, I.recipes[marginRecipe].out) -
+                    I.recipeCost(s, district, marginRecipe),
                 ),
-              )
-              .join("") +
+              ),
+            ) +
+            summary(
+              "Finished per batch",
+              I.recipes[marginRecipe].qty +
+                " " +
+                I.names[I.recipes[marginRecipe].out],
+            ) +
             "</section>"
           : "") +
         '</div><div class="stack">' +
@@ -1233,6 +1276,8 @@
       const verb = b.dataset.workSelect;
       b.blur();
       if (verb === "traceGood") traceGood = b.value;
+      else if (verb === "marginRecipe" && Object.hasOwn(I.recipes, b.value))
+        marginRecipe = b.value;
       else if (verb === "good") freightGood = b.value;
       else if (verb === "destination") destination = Number(b.value);
       else {

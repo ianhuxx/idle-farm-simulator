@@ -20,7 +20,9 @@ In **Fieldwork**, you decide where the next dollar goes. Hire a grower, buy a bi
 
 Follow a bakery order from the furrow to the customer. Click a load to find its cart on the map. Send each basket as it arrives, wait for a full cart, or stage a whole order. If workers and wagons start queuing at the barn, buy a second loading bay and measure the difference.
 
-Build a coop for eggs, a dairy for milk and a mill for flour. Clover restores soil, and livestock provide compost for the next crop.
+Choose among eight crops. Follow spring oats with field peas, compare the seasonal forecast with tomorrow’s buyers, or plant sunflowers for the oil press. A big spot sale can push the local price down. Book a buyer’s quota to lock in a premium before sending the cart.
+
+Stock cattle, sheep or dairy goats in the pasture and hens or ducks in the poultry yard. Expand the pens, grow feed and choose a ration. Sell wool to a spinner, turn goat milk into chèvre, or bake duck-egg biscuits at the railhead. Your Ledger shows what each product cost to make and what each buyer actually paid.
 
 The first bakery delivery unlocks a lease at **Clover Railhead**. Here, a biscuit order can keep half the farm busy. The mill needs wheat, the creamery needs milk, and the bakery needs their flour and butter along with eggs. Watch the loads move, find out what’s holding up the ovens, and decide where your next dollar goes.
 
@@ -65,4 +67,4 @@ If an explanation field appears, use “Generative AI was used to create the gam
 1. Upload `uploads/Fieldwork-itch.zip` and select **This file will be played in the browser**. Suggested embed size is 1100 × 650 with the fullscreen button enabled.
 2. For an optional offline download, upload `uploads/Fieldwork-offline.html` as a separate downloadable file. Name it **Fieldwork — Offline Edition**. For the download instructions, use “Open the HTML file in your desktop browser. The game, graphics, and fonts are included.”
 3. Under **Cover image**, choose `media/00-cover-630x500.png`.
-4. Under **Screenshots**, add the five numbered JPGs in order, showing the farm, road survey, bakery order, industrial district and freight desk.
+4. Under **Screenshots**, add the five numbered JPGs in order, showing the farm, seed catalog, livestock yards, industrial district and local buyers.

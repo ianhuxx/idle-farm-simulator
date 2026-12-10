@@ -310,6 +310,14 @@
       if (s.orderBook.history.length > HISTORY_LIMIT)
         s.orderBook.history.length = HISTORY_LIMIT;
     }
+    function livestockSources(s) {
+      return Object.entries(getSim().husbandry.species).map(([key, spec]) => ({
+        item: spec.item,
+        facility: spec.yard,
+        name: spec.name,
+        ready: s.crew.built[spec.yard] ? s.animals[key].ready : 0,
+      }));
+    }
     function view(s) {
       init(s);
       const S = getSim(),
@@ -327,10 +335,8 @@
       for (const q of Object.values(s.queued))
         for (const [k, n] of Object.entries(q))
           source[k] = (source[k] || 0) + n;
-      if (s.crew.built.coop)
-        source.eggs = (source.eggs || 0) + s.animals.coop.ready;
-      if (s.crew.built.dairy)
-        source.milk = (source.milk || 0) + s.animals.dairy.ready;
+      for (const product of livestockSources(s))
+        source[product.item] = (source[product.item] || 0) + product.ready;
       for (const t of s.trips)
         if (t.purpose === "pickup") {
           const bucket = t.phase === "collect" ? source : carried;
@@ -591,6 +597,7 @@
       paid,
       event,
       source,
+      livestockSources,
       nextLoad,
       availableCart,
     };

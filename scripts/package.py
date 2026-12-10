@@ -36,10 +36,10 @@ with ZipFile(OUT / "Fieldwork-itch.zip", "w", compression=ZIP_DEFLATED) as archi
 listing_media = {
     "fieldwork-cover.png": "00-cover-630x500.png",
     "fieldwork-gameplay.jpg": "01-clover-creek-farm.jpg",
-    "fieldwork-survey.jpg": "02-land-and-roads.jpg",
-    "fieldwork-orders.jpg": "03-bakery-order.jpg",
+    "fieldwork-crops.jpg": "02-seed-catalog.jpg",
+    "fieldwork-livestock.jpg": "03-livestock-yards.jpg",
     "fieldwork-industry.jpg": "04-clover-railhead.jpg",
-    "fieldwork-freight.jpg": "05-freight-desk.jpg",
+    "fieldwork-buyers.jpg": "05-local-buyers.jpg",
 }
 with ZipFile(OUT / "Fieldwork-itch-listing-kit.zip", "w", compression=ZIP_DEFLATED) as archive:
     archive.write(ROOT / "docs" / "itch-listing.md", "itch-listing.md")

@@ -2,23 +2,14 @@
 (function (root) {
   "use strict";
   const C = root.FarmCrew || require("./crew.js");
+  const H = root.FarmHusbandry || require("./husbandry.js");
   const N = C.geo;
   const D = root.FarmDock || require("./dock.js");
   const K = root.FarmCosting || require("./costing.js");
+  const E = (root.FarmEconomy || require("./economy.js")).create(() => api);
   const O = (root.FarmOrders || require("./orders.js")).create(() => api);
-  const items = {
-    wheat: { name: "Wheat", price: 9 },
-    corn: { name: "Corn", price: 15 },
-    clover: { name: "Clover", price: 7 },
-    flour: { name: "Flour", price: 24 },
-    milk: { name: "Milk", price: 21 },
-    eggs: { name: "Eggs", price: 13 },
-  };
-  const crops = {
-    wheat: { seconds: 38, seed: 0, yield: 12 },
-    corn: { seconds: 52, seed: 16, yield: 12 },
-    clover: { seconds: 28, seed: 5, yield: 14 },
-  };
+  const A = root.FarmAgriculture || require("./agriculture.js");
+  const { items, crops, day, season, conditions } = A;
   const facilities = {
     field: {
       name: "Crop field",
@@ -101,15 +92,6 @@
       due: 500,
     },
   ];
-  const weather = [
-    "Sunny",
-    "Breezy",
-    "Rainy",
-    "Sunny",
-    "Overcast",
-    "Rainy",
-    "Breezy",
-  ];
   const producers = ["field", "dairy", "coop", "mill"];
   const keys = Object.keys(items);
   const blankStock = () => Object.fromEntries(keys.map((k) => [k, 0]));
@@ -118,6 +100,7 @@
   function fresh() {
     const s = {
       dock: D.fresh(),
+      marketTrade: E.fresh(),
       version: 1,
       crew: C.create(),
       elapsed: 0,
@@ -140,10 +123,8 @@
         soil: 80,
         boosted: false,
       },
-      animals: {
-        dairy: { feed: 3, care: 90, progress: 0.3, ready: 0 },
-        coop: { feed: 3, care: 90, progress: 0.55, ready: 0 },
-      },
+      animals: H.freshAnimals(),
+      husbandry: H.fresh(),
       mill: { active: false, progress: 0, batch: 0, reserve: 4 },
       priority: "balanced",
       cursor: 0,
@@ -162,22 +143,8 @@
     O.init(s);
     return s;
   }
-  function day(s) {
-    return 1 + Math.floor(s.elapsed / 180);
-  }
-  function season(s) {
-    return ["Spring", "Summer", "Autumn", "Winter"][
-      Math.floor((day(s) - 1) / 7) % 4
-    ];
-  }
-  function conditions(s) {
-    return weather[(day(s) - 1) % weather.length];
-  }
   function price(s, k) {
-    const n = keys.indexOf(k);
-    return Math.round(
-      items[k].price * (1 + 0.17 * Math.sin((day(s) - 1) * 1.6 + n * 0.9)),
-    );
+    return E.price(s, k);
   }
   function capacity(s) {
     return [64, 110, 180][s.levels.barn - 1];
@@ -226,44 +193,13 @@
     return keys.reduce((n, k) => n + Math.min(s.stock[k], needed(s, k)), 0);
   }
   function stage(s) {
-    if (s.field.phase === "empty") return "Awaiting seed";
-    if (s.field.phase === "ready") return "Ready to harvest";
-    return s.field.growth < 0.25
-      ? "Germinating"
-      : s.field.growth < 0.72
-        ? "Growing"
-        : "Ripening";
+    return A.stage(s.field);
   }
   function yieldSize(s) {
     return s.crew.plots[s.crew.selected].tiles.reduce(
       (n, t, i) => n + (t.phase === "ready" ? C.amount(s, t, i) : 0),
       0,
     );
-  }
-  function feed(s, k) {
-    const a = s.animals[k];
-    if (a.feed >= 6) return "The feeder is full.";
-    const food = ["clover", "corn", "wheat"].find((i) => s.stock[i] >= 1);
-    if (!food && s.cash < 6)
-      return "Bring grain to the barn or earn $6 for feed.";
-    const basis = food ? K.take(s, "farm", food, 1) : 6;
-    a.feedBasis = (a.feedBasis || 0) + basis;
-    if (food) s.stock[food]--;
-    else ledger(s, -6, "Animal feed", "materials");
-    a.feed = Math.min(6, a.feed + 3);
-    return "Filled the feeder with " + (food || "purchased feed") + ".";
-  }
-  function collect(s, k) {
-    const a = s.animals[k],
-      item = k === "coop" ? "eggs" : "milk";
-    if (!a.ready) return "Production is still underway.";
-    if (total(s.queued[k]) + a.ready > 48) return "Pickup crates are full.";
-    const n = a.ready;
-    s.queued[k][item] += n;
-    O.source(s, "collected", item, n, { facility: k });
-    a.ready = 0;
-    s.compost = Math.min(20, s.compost + 1);
-    return "Collected " + n + " " + item + " and one compost.";
   }
   function startMill(s, available = s.stock.wheat) {
     if (s.mill.active) return "The mill is running.";
@@ -307,22 +243,34 @@
   function dispatch(s) {
     return O.reserve(s, true, takeFarmCost);
   }
+  function queueSale(s, item, lots) {
+    const quantity = lots.reduce((n, lot) => n + lot.qty, 0);
+    const costUnit = takeFarmCost(s, item, quantity) / quantity;
+    s.stock[item] -= quantity;
+    for (const lot of lots)
+      s.waiting.push({
+        id: O.nextLoad(s),
+        costUnit,
+        from: "barn",
+        to: "market",
+        item,
+        purpose: "sale",
+        ...lot,
+      });
+  }
   function sell(s, k, amount) {
     const qty = Math.min(s.stock[k], Math.floor(amount));
     if (qty <= 0) return "No stock available to sell.";
-    const costUnit = takeFarmCost(s, k, qty) / qty;
-    s.stock[k] -= qty;
-    s.waiting.push({
-      id: O.nextLoad(s),
-      costUnit,
-      from: "barn",
-      to: "market",
-      item: k,
-      qty,
-      purpose: "sale",
-      unit: price(s, k),
-    });
-    return qty + " " + k + " queued at $" + price(s, k) + " each.";
+    const trade = E.quote(s, k, qty);
+    queueSale(s, k, trade.lots);
+    return (
+      qty +
+      " " +
+      items[k].name.toLowerCase() +
+      " queued for $" +
+      trade.total +
+      "."
+    );
   }
   function complete(s) {
     if (
@@ -364,7 +312,7 @@
     );
     if (producers.includes(s.priority)) ordered.unshift(s.priority);
     for (const from of ordered) {
-      const item = keys.find((k) => s.queued[from][k] > 0);
+      const item = H.pickup(s, from) || keys.find((k) => s.queued[from][k] > 0);
       if (!item) continue;
       const qty = Math.min(load(s), s.queued[from][item], space);
       s.queued[from][item] -= qty;
@@ -408,31 +356,7 @@
     sample.fleet += s.trips.length * dt;
     while (s.flow.length && s.flow[0].at < s.elapsed - 60) s.flow.shift();
     C.tick(s, dt, api);
-    for (const k of ["dairy", "coop"]) {
-      if (!s.crew.built[k]) continue;
-      const a = s.animals[k],
-        l = s.levels[k];
-      if (l === 3 && a.feed <= 2) feed(s, k);
-      if (a.feed && a.ready < 18) {
-        a.progress +=
-          (dt / (k === "coop" ? 25 : 36)) *
-          (0.6 + a.care / 200) *
-          (0.65 + s.wear[k] * 0.0035) *
-          (1 + (l - 1) * 0.3);
-        if (a.progress >= 1) {
-          a.progress = 0;
-          const yieldQty = k === "coop" ? 4 : 3,
-            used = (a.feedBasis || 0) / a.feed;
-          a.feedBasis = Math.max(0, (a.feedBasis || 0) - used);
-          K.put(s, "farm", k === "coop" ? "eggs" : "milk", yieldQty, used);
-          a.ready += yieldQty;
-          a.feed--;
-          a.care = Math.max(25, a.care - 6);
-          s.wear[k] = Math.max(35, s.wear[k] - 2);
-        }
-      }
-      if (l >= 2 && a.ready) collect(s, k);
-    }
+    H.tick(s, dt, api);
     if (s.mill.active) {
       s.mill.progress = Math.min(
         1,
@@ -440,7 +364,7 @@
           (dt / (15 / s.levels.mill)) * (0.55 + s.wear.mill * 0.0045),
       );
       if (s.mill.progress >= 1 && s.queued.mill.flour + s.mill.batch <= 48) {
-        K.put(s, "farm", "flour", s.mill.batch, s.mill.costBasis || 0);
+        K.produce(s, "farm", "flour", s.mill.batch, s.mill.costBasis || 0);
         s.mill.costBasis = 0;
         s.queued.mill.flour += s.mill.batch;
         O.source(s, "production", "flour", s.mill.batch, { facility: "mill" });
@@ -461,7 +385,8 @@
         O.departed(s, trip);
       }
       const travelTime = Math.min(dt, Math.max(0, trip.duration - trip.time));
-      if (trip.phase === "loaded" && trip.qty > 0) sample.cartLoaded += travelTime;
+      if (trip.phase === "loaded" && trip.qty > 0)
+        sample.cartLoaded += travelTime;
       else sample.cartEmpty += travelTime;
       if (trip.weights) N.measureRoad(s, N.legAt(trip)?.id, travelTime);
       trip.time += dt;
@@ -508,8 +433,23 @@
             trip.qty,
             trip.qty * (trip.costUnit || 0),
             trip.qty * trip.unit,
+            trip.buyer ? "buyer" : "spot",
           );
-          ledger(s, trip.qty * trip.unit, "Sold " + trip.qty + " " + trip.item);
+          E.arrival(s, trip);
+          const counter =
+            trip.buyer &&
+            E.offers(s, Number(trip.buyer.split(".")[0]))[
+              Number(trip.buyer.split(".")[1])
+            ].name;
+          ledger(
+            s,
+            trip.qty * trip.unit,
+            (counter ? counter + " · " : "Sold ") +
+              trip.qty +
+              " " +
+              items[trip.item].name.toLowerCase(),
+          );
+          delete trip.buyer;
         } else if (O.delivered(s, trip)) {
           K.deliver(
             s,
@@ -569,14 +509,8 @@
     const facility = verb === "mill" ? "mill" : k;
     if (Object.hasOwn(C.buildCosts, facility) && !s.crew.built[facility])
       return "Build the " + facilities[facility].name.toLowerCase() + " first.";
-    if (verb === "feed" && s.animals[k]) return feed(s, k);
-    if (verb === "care" && s.animals[k]) {
-      s.animals[k].care = 100;
-      return k === "dairy"
-        ? "Cows groomed. Herd comfort restored."
-        : "Fresh bedding laid. Flock comfort restored.";
-    }
-    if (verb === "collect" && s.animals[k]) return collect(s, k);
+    const animalAction = H.action(s, verb, k, value, api);
+    if (animalAction !== null) return animalAction;
     if (verb === "mill") return startMill(s);
     if (verb === "reserve") {
       s.mill.reserve = bounded(Number(value) || 0, 0, 24);
@@ -604,6 +538,7 @@
       }
       return "Contract accepted.";
     }
+    if (verb === "buyerOffer") return E.accept(s, value, queueSale);
     if (verb === "sell" && items[k] && Number.isFinite(Number(value)))
       return sell(s, k, Number(value));
     if (verb === "tradeAuto" && s.levels.market === 3) {
@@ -616,9 +551,12 @@
   }
   const api = {
     crew: C,
+    husbandry: H,
     dock: D,
     costing: K,
     orders: O,
+    agriculture: A,
+    economy: E,
     items,
     crops,
     facilities,
