@@ -1,0 +1,1940 @@
+/* Fieldwork: three industrial landscapes, painted at a fixed virtual pixel size.
+   All infrastructure is original procedural artwork. Only the animated layer
+   is repainted each frame; building upgrades invalidate the cached landscape. */
+(() => {
+  "use strict";
+  const W = 850,
+    H = 565,
+    OX = 145,
+    OY = 119;
+  const names = ["power", "mill", "creamery", "depot", "bakery", "packing"];
+  const lots = {
+    power: { x: 275, y: 88, a: 35, b: 32 },
+    mill: { x: 203, y: 144, a: 39, b: 40 },
+    creamery: { x: 338, y: 139, a: 36, b: 36 },
+    depot: { x: 165, y: 210, a: 37, b: 34 },
+    bakery: { x: 265, y: 208, a: 37, b: 34 },
+    packing: { x: 372, y: 208, a: 39, b: 33 },
+  };
+  const starter = { mill: 1, power: 1, depot: 1 };
+  const cameras = new WeakMap(),
+    caches = new Map();
+  let ctx, frame, rng;
+  const round = Math.round;
+  function seed(start) {
+    return () =>
+      (start = (Math.imul(start, 1664525) + 1013904223) >>> 0) / 4294967296;
+  }
+  const pick = (a) => a[Math.floor(rng() * a.length)];
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  function surface() {
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    return c;
+  }
+  function use(surface) {
+    ctx = surface.getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, OX, OY);
+    ctx.imageSmoothingEnabled = false;
+  }
+  function rect(x, y, w, h, color) {
+    if (w <= 0 || h <= 0) return;
+    ctx.fillStyle = color;
+    ctx.fillRect(
+      round(x),
+      round(y),
+      Math.max(1, round(w)),
+      Math.max(1, round(h)),
+    );
+  }
+  function line(x, y, tx, ty, color, pen = 1) {
+    x = round(x);
+    y = round(y);
+    tx = round(tx);
+    ty = round(ty);
+    let dx = Math.abs(tx - x),
+      dy = -Math.abs(ty - y),
+      sx = x < tx ? 1 : -1,
+      sy = y < ty ? 1 : -1,
+      e = dx + dy;
+    ctx.fillStyle = color;
+    for (;;) {
+      ctx.fillRect(x, y, pen, pen);
+      if (x === tx && y === ty) break;
+      const e2 = 2 * e;
+      if (e2 >= dy) {
+        e += dy;
+        x += sx;
+      }
+      if (e2 <= dx) {
+        e += dx;
+        y += sy;
+      }
+    }
+  }
+  function poly(p, c) {
+    ctx.fillStyle = c;
+    const bottom = Math.ceil(Math.max(...p.map((k) => k[1])));
+    for (
+      let yy = Math.ceil(Math.min(...p.map((k) => k[1])));
+      yy < bottom;
+      yy++
+    ) {
+      const y = yy + 0.5,
+        hits = [];
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+        const [ax, ay] = p[j],
+          [bx, by] = p[i];
+        if (ay > y !== by > y)
+          hits.push(ax + ((bx - ax) * (y - ay)) / (by - ay));
+      }
+      hits.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < hits.length; k += 2) {
+        const x = round(hits[k]);
+        ctx.fillRect(x, yy, round(hits[k + 1]) - x, 1);
+      }
+    }
+  }
+  function oval(x, y, rx, ry, c) {
+    ctx.fillStyle = c;
+    for (let h = -Math.floor(ry); h <= Math.floor(ry); h++) {
+      const n = Math.floor(
+        rx * Math.sqrt(Math.max(0, 1 - (h * h) / (ry * ry))),
+      );
+      ctx.fillRect(round(x) - n, round(y) + h, 2 * n + 1, 1);
+    }
+  }
+  function lot(x, y, a, b, c) {
+    poly(
+      [
+        [x, y],
+        [x - a, y - a / 2],
+        [x - a + b, y - (a + b) / 2],
+        [x + b, y - b / 2],
+      ],
+      c,
+    );
+  }
+  function block(x, y, a, b, h, roof, front, side) {
+    poly(
+      [
+        [x, y],
+        [x - a, y - a / 2],
+        [x - a, y - a / 2 - h],
+        [x, y - h],
+      ],
+      front,
+    );
+    poly(
+      [
+        [x, y],
+        [x + b, y - b / 2],
+        [x + b, y - b / 2 - h],
+        [x, y - h],
+      ],
+      side,
+    );
+    lot(x, y - h, a, b, roof);
+  }
+  function stud(x, y, c) {
+    rect(x, y, 2, 1, c);
+  }
+  const palette = [
+    {
+      ground: "#aab781",
+      verge: "#93a774",
+      accent: "#b7c18c",
+      soil: "#a8a475",
+      water: "#7ca8ab",
+      deep: "#669aa2",
+      ballast: "#8d8f78",
+    },
+    {
+      ground: "#a8aa91",
+      verge: "#969a82",
+      accent: "#b4b6a0",
+      soil: "#a49e85",
+      water: "#779292",
+      deep: "#6c888b",
+      ballast: "#84857a",
+    },
+    {
+      ground: "#afbbad",
+      verge: "#98ab9b",
+      accent: "#bfc7b7",
+      soil: "#abae9e",
+      water: "#72aab1",
+      deep: "#5d969f",
+      ballast: "#8a938a",
+    },
+  ];
+  function waterEdge(y, region) {
+    return region === 0
+      ? 67 + Math.sin(y / 60) * 12 + y * 0.1
+      : region === 1
+        ? 52 + y * 0.18
+        : 471 - y * 0.23;
+  }
+  function terrain(r) {
+    const p = palette[r];
+    rect(-OX, -OY, W, H, p.ground);
+    for (let i = 0; i < 800; i++) {
+      const x = rng() * W - OX,
+        y = rng() * H - OY;
+      const sx = 5 + rng() * 18,
+        sy = 2 + rng() * 6;
+      if (r === 0)
+        poly(
+          [
+            [x - sx, y],
+            [x - sx * 0.7, y - sy * 0.9],
+            [x, y - sy],
+            [x + sx * 0.72, y - sy * 0.5],
+            [x + sx, y + 1],
+            [x + sx * 0.55, y + sy],
+            [x - sx * 0.35, y + sy * 0.8],
+          ],
+          pick(["#a8b47d", "#b0bb84", "#a4b17b"]),
+        );
+      else lot(x, y, sx, sy * 2, pick([p.verge, p.accent, p.ground, p.ground]));
+    }
+    for (let i = 0; i < 8400; i++) {
+      const x = rng() * W - OX,
+        y = rng() * H - OY;
+      rect(x, y, 1 + rng() * 2, 1, pick([p.verge, p.accent, p.soil]));
+    }
+    for (let y = -OY; y < H - OY; y++) {
+      const edge = round(waterEdge(y, r)),
+        k = r === 0 ? round(Math.sin(y * 0.47) * 1.3) : 0;
+      if (r < 2) {
+        const width = r === 0 ? 25 : 36,
+          x = edge - width;
+        rect(x - 4 + k, y, width + 7, 1, r ? "#8e958a" : "#a5aa85");
+        rect(x - 2 + k, y, width + 3, 1, r ? "#c5c0a9" : "#c1bf9b");
+        rect(x + k, y, width, 1, p.water);
+        rect(x + 3 + k, y, width - 6, 1, p.deep);
+      } else {
+        rect(edge - 4, y, W - OX - edge + 6, 1, "#899a91");
+        rect(edge - 2, y, W - OX - edge + 3, 1, "#b9baa6");
+        rect(edge + 2, y, W - OX - edge, 1, p.water);
+        rect(edge + 7, y, W - OX - edge, 1, p.deep);
+      }
+    }
+    for (let i = 0; i < (r === 2 ? 1500 : 310); i++) {
+      const y = rng() * H - OY,
+        x =
+          waterEdge(y, r) +
+          (r === 2 ? 5 + rng() * 170 : -5 - rng() * (r ? 25 : 15));
+      rect(x, y, 2 + rng() * 6, 1, pick([p.water, "#96b6b3", "#89adae"]));
+    }
+  }
+  function roadSegment(a, b, rx, color) {
+    const [x, y] = a,
+      [ex, ey] = b;
+    const d = Math.hypot(ex - x, ey - y),
+      nx = (-(ey - y) * rx) / d,
+      ny = ((ex - x) * rx) / d;
+    poly(
+      [
+        [x + nx, y + ny],
+        [ex + nx, ey + ny],
+        [ex - nx, ey - ny],
+        [x - nx, y - ny],
+      ],
+      color,
+    );
+    oval(x, y, rx, rx, color);
+    oval(ex, ey, rx, rx, color);
+  }
+  const roadPaths = [
+    [
+      [-80, 22],
+      [78, 101],
+      [142, 69],
+      [244, 120],
+      [289, 142],
+      [418, 207],
+      [491, 171],
+      [617, 234],
+    ],
+    [
+      [-77, 324],
+      [81, 245],
+      [121, 225],
+      [208, 181],
+      [289, 142],
+      [405, 84],
+      [448, 63],
+      [565, 121],
+    ],
+    [
+      [96, 149],
+      [158, 180],
+      [208, 205],
+      [252, 227],
+      [327, 190],
+      [369, 169],
+      [460, 124],
+    ],
+    [
+      [209, 143],
+      [236, 156],
+      [257, 166],
+    ],
+    [
+      [273, 90],
+      [295, 101],
+      [316, 111],
+    ],
+    [
+      [169, 212],
+      [181, 217],
+      [206, 205],
+    ],
+    [
+      [339, 142],
+      [355, 150],
+      [370, 143],
+    ],
+    [
+      [268, 209],
+      [283, 217],
+      [311, 203],
+    ],
+    [
+      [373, 209],
+      [392, 218],
+      [416, 206],
+    ],
+  ];
+  function roads(r) {
+    const colors =
+      r === 0
+        ? ["#9c9f80", "#c0b69b", "#b0aa91", "#aaa890"]
+        : ["#949b8c", "#cdc8b2", "#aeb1a2", "#a2aa9e"];
+    for (const [i, w] of [
+      [0, 7],
+      [1, 6],
+      [2, 5],
+      [3, 3.3],
+    ])
+      for (const path of roadPaths)
+        for (let j = 1; j < path.length; j++)
+          roadSegment(path[j - 1], path[j], w, colors[i]);
+    for (const path of roadPaths)
+      for (let j = 1; j < path.length; j++) {
+        const a = path[j - 1],
+          b = path[j],
+          len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        for (let k = 0; k < len / 3; k++) {
+          const [x, y] = mix(a, b, rng());
+          rect(x, y + (rng() - 0.5) * 8, 1 + rng() * 2, 1, pick(colors));
+        }
+      }
+  }
+  function tree(x, y, s = 1, warm = false) {
+    oval(x + 2 * s, y + 1, 9 * s, 2.4 * s, "#899a77");
+    rect(x - s, y - 10 * s, 3 * s, 11 * s, "#766956");
+    rect(x - s, y - 5 * s, s, 5 * s, "#9a8366");
+    const tone = warm
+      ? ["#758450", "#8c9b5e", "#abb270", "#bdc082"]
+      : ["#5e805d", "#779968", "#92aa73", "#acbd87"];
+    for (const [xx, yy, a, b] of [
+      [-4, -12, 6, 7],
+      [2, -12, 6, 6],
+      [0, -17, 7, 7],
+      [-2, -21, 5, 5],
+      [4, -16, 5, 5],
+    ]) {
+      oval(x + xx * s, y + yy * s, a * s, b * s, tone[0]);
+      oval(
+        x + (xx - 0.7) * s,
+        y + (yy - 1.2) * s,
+        (a - 1) * s,
+        (b - 1) * s,
+        tone[1],
+      );
+    }
+    for (const [xx, yy, a, b] of [
+      [-4, -21, 3, 4],
+      [-2, -24, 3, 3],
+      [-4, -15, 5, 4],
+      [2, -18, 3, 3],
+      [2, -12, 3, 2],
+    ])
+      oval(x + xx * s, y + yy * s, a * s, b * s, tone[2]);
+    for (const [xx, yy] of [
+      [-4, -25],
+      [-7, -17],
+      [1, -20],
+      [-3, -14],
+    ])
+      rect(x + xx * s, y + yy * s, 3 * s, s, tone[3]);
+  }
+  function tank(x, y, r, h, c = "silver") {
+    const colors = {
+      silver: ["#a9b6b0", "#cbd0bd", "#e1deca", "#899b95", "#798c86"],
+      blue: ["#78999b", "#9cb5ad", "#bec9b9", "#64878b", "#5b797d"],
+      cream: ["#c4b59a", "#daceb5", "#e8dac0", "#ac9f88", "#928c7c"],
+      rust: ["#ac7458", "#c48b68", "#d4a47c", "#91664f", "#795c4a"],
+    }[c];
+    oval(x + 2, y + 1, r + 1, Math.max(2, r * 0.33), "#959e86");
+    rect(x - r, y - h, 2 * r + 1, h, colors[0]);
+    oval(x, y, r, Math.max(2, r * 0.3), colors[0]);
+    rect(x - r, y - h, 2, h, colors[3]);
+    rect(x - r + 2, y - h, Math.max(1, r * 0.25), h, colors[1]);
+    rect(x - r + 3 + r * 0.2, y - h, Math.max(1, r * 0.22), h, colors[2]);
+    rect(x + r - 2, y - h, 3, h, colors[3]);
+    for (let i = 3; i < h; i += Math.max(5, round(h / 3))) {
+      for (let k = -r; k <= r; k++)
+        rect(
+          x + k,
+          y - i + Math.sqrt(Math.max(0, 1 - (k * k) / (r * r))) * r * 0.23,
+          1,
+          1,
+          colors[3],
+        );
+    }
+    oval(x, y - h, r, Math.max(2, r * 0.3), colors[4]);
+    oval(x, y - h - 1, r - 1, Math.max(1, r * 0.25), colors[1]);
+    line(x - r + 2, y - h - 2, x - 2, y - h - 3, colors[2]);
+    rect(x - 1, y - h - 4, 3, 3, colors[3]);
+    if (r > 6) {
+      for (const dx of [r - 2, r + 1])
+        rect(x + dx, y - h + 1, 1, h - 1, colors[4]);
+      for (let z = 2; z < h; z += 4) rect(x + r - 2, y - z, 4, 1, colors[4]);
+    }
+  }
+  function pipe(points, width = 3, color = "#859b95", shine = "#bac7b8") {
+    for (let j = 1; j < points.length; j++) {
+      line(...points[j - 1], ...points[j], "#687d76", width + 1);
+      line(...points[j - 1], ...points[j], color, width);
+    }
+    for (let j = 1; j < points.length; j++)
+      line(...points[j - 1], ...points[j], shine);
+    for (const [x, y] of points.slice(1, -1))
+      rect(x - 1, y - 1, width + 2, 2, color);
+  }
+  function crates(x, y, n = 1, blue = false) {
+    for (let i = 0; i < n; i++) {
+      const xx = x + (i % 2) * 6,
+        yy = y - (i % 2) * 3 - Math.floor(i / 2) * 5;
+      block(
+        xx,
+        yy,
+        6,
+        6,
+        5,
+        blue ? "#8aa599" : "#c3a071",
+        blue ? "#6e9288" : "#ae8458",
+        blue ? "#5e8078" : "#8b6c4d",
+      );
+      line(xx - 5, yy - 6, xx - 1, yy - 2, blue ? "#9cb5a6" : "#dbc092");
+      line(xx - 5, yy - 3, xx - 1, yy - 7, blue ? "#9cb5a6" : "#d1ae7f");
+    }
+  }
+  function chimney(x, y, r, h, banded = false) {
+    rect(x - r, y - h, r * 2, h, banded ? "#b57d62" : "#a97b65");
+    rect(x - r, y - h, 2, h, banded ? "#cb9373" : "#bd8c71");
+    rect(x + r - 2, y - h, 2, h, banded ? "#99674f" : "#8e6656");
+    for (let z = 3; z < h; z += 5)
+      rect(x - r, y - z, r * 2, 1, banded ? "#ae785b" : "#946c59");
+    if (banded)
+      for (let z = h - 8; z > 2; z -= 15) {
+        rect(x - r, y - z, r * 2, 5, "#d7c8a8");
+        rect(x + r - 2, y - z, 2, 5, "#b7ad97");
+      }
+    rect(x - r - 1, y - h - 1, r * 2 + 2, 3, "#8a7766");
+    oval(x, y - h - 1, r + 1, 1.6, "#b3a593");
+    rect(x - r + 1, y - h - 1, r * 2 - 2, 1, "#6b665c");
+  }
+  const styles = {
+    brick: {
+      wall: "#b47b62",
+      side: "#9f6c57",
+      joint: "#cc9273",
+      shade: "#936650",
+      trim: "#d5c6a6",
+      roof: "#7b8c86",
+      cap: "#a7b3a3",
+    },
+    red: {
+      wall: "#b87458",
+      side: "#996048",
+      joint: "#cb8b6b",
+      shade: "#945d48",
+      trim: "#d6b98e",
+      roof: "#937962",
+      cap: "#b49a78",
+    },
+    cream: {
+      wall: "#d1c7a8",
+      side: "#b8b69c",
+      joint: "#ded6b7",
+      shade: "#afb29a",
+      trim: "#e7dbb8",
+      roof: "#739295",
+      cap: "#adc1b5",
+    },
+    teal: {
+      wall: "#8eabab",
+      side: "#789694",
+      joint: "#a6b9af",
+      shade: "#78948e",
+      trim: "#d2cfad",
+      roof: "#688583",
+      cap: "#a1b3a2",
+    },
+    timber: {
+      wall: "#b7a17c",
+      side: "#9c8b6c",
+      joint: "#cbbb92",
+      shade: "#9d896b",
+      trim: "#dccbaa",
+      roof: "#74877d",
+      cap: "#b3bd9f",
+    },
+  };
+  function building(x, y, a, b, h, style, options = {}) {
+    const p = styles[style],
+      lx = x - a,
+      ly = y - a / 2;
+    const at = (u, z, right = false) =>
+      right
+        ? [x + b * u, y - (b * u) / 2 - z]
+        : [lx + a * u, ly + (a * u) / 2 - z];
+    function panel(u, v, z, t, color, right) {
+      poly(
+        [at(u, z, right), at(v, z, right), at(v, t, right), at(u, t, right)],
+        color,
+      );
+    }
+    function beam(u, z, v, t, color, right, w = 1) {
+      line(...at(u, z, right), ...at(v, t, right), color, w);
+    }
+    lot(x + 3, y + 3, a + 1, b + 1, "#8e9980");
+    block(x, y, a, b, h, p.roof, p.wall, p.side);
+    for (const side of [false, true]) {
+      const span = side ? b : a,
+        base = side ? p.shade : p.joint;
+      beam(0, 1, 1, 1, "#8b8f7a", side, 2);
+      beam(0, 3, 1, 3, p.trim, side);
+      for (let z = 5; z < h - 1; z += 3) {
+        for (let i = (Math.floor(z / 3) % 2) * 3; i < span - 1; i += 6) {
+          if (rng() > 0.29)
+            beam(
+              i / span,
+              z,
+              Math.min((i + 2 + rng() * 2) / span, 0.99),
+              z,
+              base,
+              side,
+            );
+        }
+      }
+      const doors = options.door && !side;
+      const rows =
+        options.windows === false ? 0 : Math.max(1, Math.floor((h - 3) / 10));
+      const cols = Math.max(2, Math.floor(span / 8));
+      for (let row = 0; row < rows; row++) {
+        const z = h - 8 - 10 * row;
+        if (z < 3) continue;
+        for (let j = 0; j < cols; j++) {
+          if (doors && z < 12 && j > 0 && j < cols - 1) continue;
+          const u = (j + 0.15) / cols,
+            v = (j + 0.85) / cols;
+          panel(u, v, z - 1, z + 5, p.trim, side);
+          panel(
+            u + 0.013,
+            v - 0.013,
+            z,
+            z + 4,
+            side ? "#4c6562" : "#506e6b",
+            side,
+          );
+          if (options.arch)
+            beam(u + 0.035, z + 5, v - 0.035, z + 5, p.trim, side);
+          panel(
+            u + 0.024,
+            u + (v - u) * 0.45,
+            z + 2,
+            z + 4,
+            side ? "#76918a" : "#92b0a6",
+            side,
+          );
+          beam((u + v) / 2, z, (u + v) / 2, z + 4, p.roof, side);
+          beam(u, z + 2, v, z + 2, p.roof, side);
+        }
+      }
+      beam(0, h - 2, 1, h - 2, p.trim, side, 2);
+      beam(0, 2, 0, h - 2, p.trim, side);
+    }
+    if (options.door) {
+      panel(0.26, 0.72, 2, options.oven ? 11 : 12, p.trim, false);
+      panel(0.29, 0.69, 2, 10, options.oven ? "#814e3e" : "#5a716c", false);
+      if (options.oven) {
+        panel(0.34, 0.64, 3, 7, "#ba744a", false);
+        panel(0.4, 0.61, 3, 6, "#e6a251", false);
+        panel(0.47, 0.55, 3, 5, "#f5c774", false);
+      } else
+        for (let z = 4; z < 10; z += 2) beam(0.3, z, 0.69, z, "#7d9185", false);
+    }
+    const roofY = y - h;
+    if (options.roof === "saw") {
+      const teeth = options.big ? 4 : 3,
+        rise = options.big ? 6 : 5;
+      for (let k = teeth - 1; k >= 0; k--) {
+        const offset = (k * b) / teeth,
+          x0 = x + offset,
+          y0 = roofY - offset / 2,
+          step = b / teeth;
+        poly(
+          [
+            [x0 - a, y0 - a / 2],
+            [x0, y0],
+            [x0 + step, y0 - step / 2 - rise],
+            [x0 - a + step, y0 - a / 2 - step / 2 - rise],
+          ],
+          p.roof,
+        );
+        for (let l = 4; l < a; l += 6)
+          line(
+            x0 - l,
+            y0 - l / 2,
+            x0 - l + step,
+            y0 - l / 2 - step / 2 - rise,
+            "#91a198",
+          );
+        line(
+          x0 - a + step,
+          y0 - a / 2 - step / 2 - rise,
+          x0 + step,
+          y0 - step / 2 - rise,
+          p.cap,
+        );
+        poly(
+          [
+            [x0, y0],
+            [x0 + step, y0 - step / 2],
+            [x0 + step, y0 - step / 2 - rise],
+          ],
+          "#637c78",
+        );
+        line(
+          x0 + step - 2,
+          y0 - step / 2 - 2,
+          x0 + step - 2,
+          y0 - step / 2 - rise + 1,
+          "#a2b8ad",
+        );
+      }
+    } else if (options.roof === "gable") {
+      const peak = [x - a / 2, roofY - a / 4 - (options.peak || 8)],
+        end = [peak[0] + b, peak[1] - b / 2];
+      const l = [lx - 2, ly - h],
+        f = [x + 2, roofY],
+        rr = [x + b + 2, roofY - b / 2];
+      poly([l, [l[0] + b, l[1] - b / 2], end, peak], p.cap);
+      poly([peak, end, rr, f], p.roof);
+      for (let i = 3; i < b; i += 4)
+        line(peak[0] + i, peak[1] - i / 2, f[0] + i, f[1] - i / 2, p.cap);
+      poly([l, peak, f], p.wall);
+      line(...l, ...peak, p.trim, 2);
+      line(...peak, ...f, p.trim, 2);
+      line(...peak, ...end, p.cap, 2);
+      line(...f, ...rr, p.shade, 2);
+    } else {
+      block(x, roofY, a, b, 2, p.roof, p.trim, p.cap);
+      line(lx, ly - h - 2, lx + b, ly - h - b / 2 - 2, p.cap);
+      line(x + b, roofY - b / 2 - 2, lx + b, ly - h - b / 2 - 2, p.cap);
+      for (let i = 4; i < a; i += 7)
+        line(
+          x - i,
+          roofY - 2 - i / 2,
+          x - i + b,
+          roofY - 2 - i / 2 - b / 2,
+          p.cap,
+        );
+    }
+  }
+  function railLineY(x, track = 0) {
+    return 289 - x * 0.225 + track * 12;
+  }
+  function rails(r) {
+    const p = palette[r];
+    for (const track of [0, 1]) {
+      for (let x = -OX; x < W - OX; x++) {
+        const y = railLineY(x, track);
+        rect(x, y - 6, 1, 12, p.ballast);
+        for (let i = 0; i < 3; i++)
+          rect(
+            x,
+            y - 5 + rng() * 10,
+            1,
+            1,
+            pick(["#a9aa94", "#919382", "#a1a28e"]),
+          );
+      }
+      for (let x = -OX; x < W - OX; x += 4) {
+        const y = railLineY(x, track);
+        line(x - 2, y - 4, x + 2, y + 4, "#776e5e", 2);
+        line(x - 2, y - 4, x + 1, y + 3, "#99886d");
+      }
+      for (const y of [-2.5, 2.5]) {
+        line(
+          -OX,
+          railLineY(-OX, track) + y,
+          W - OX,
+          railLineY(W - OX, track) + y,
+          "#66746b",
+          2,
+        );
+        line(
+          -OX,
+          railLineY(-OX, track) + y,
+          W - OX,
+          railLineY(W - OX, track) + y,
+          "#b7beb0",
+        );
+      }
+    }
+  }
+  function signal(x, side = 1) {
+    const y = railLineY(x, side > 0 ? 1 : 0) + side * 8;
+    block(x + 1, y, 2, 2, 2, "#b2b6a4", "#8c9787", "#7c887c");
+    rect(x, y - 19, 2, 18, "#63776d");
+    rect(x, y - 16, 1, 14, "#9fab99");
+    rect(x - 2, y - 23, 5, 9, "#54675e");
+    rect(x - 1, y - 22, 3, 2, side > 0 ? "#ac5c4d" : "#85aa72");
+    rect(x - 1, y - 18, 3, 2, side > 0 ? "#809d71" : "#a3594b");
+  }
+  function lamp(x, y) {
+    rect(x, y - 14, 1, 14, "#63776a");
+    line(x, y - 14, x + 4, y - 16, "#66796c");
+    rect(x + 3, y - 16, 4, 2, "#9ea28a");
+    rect(x + 4, y - 14, 2, 1, "#e8dcaa");
+  }
+  function gate(x, y, n = 13) {
+    for (let d = 0; d < n; d += 3)
+      line(x + d, y - d / 2 - 2, x + d + 2, y - d / 2 - 5, "#9ca592");
+    line(x, y - 5, x + n, y - n / 2 - 5, "#bec3ab");
+    rect(x, y - 7, 2, 8, "#84917e");
+    rect(x + n, y - n / 2 - 7, 2, 8, "#84917e");
+  }
+  function waterTower(x, y, h = 24, s = 1) {
+    for (const dx of [-7, -2, 6]) {
+      rect(x + dx * s, y - h, 2 * s, h, "#7b7e66");
+    }
+    for (let z = 3; z < h - 4; z += 8) {
+      line(x - 7 * s, y - z, x + 6 * s, y - z - 7, "#7e856e");
+      line(x + 6 * s, y - z, x - 7 * s, y - z - 7, "#a09d7b");
+    }
+    tank(x, y - h, 9 * s, 10 * s, "rust");
+    poly(
+      [
+        [x - 10 * s, y - h - 10 * s],
+        [x, y - h - 16 * s],
+        [x + 10 * s, y - h - 10 * s],
+      ],
+      "#82958a",
+    );
+    rect(x, y - h - 18 * s, 2, 3, "#6b8278");
+  }
+  function crane(x, y, size = 1, c = "#b69a61") {
+    const p = (a, b) => [x + a * size, y + b * size],
+      l = (a, b, d, e, col, w) => line(...p(a, b), ...p(d, e), col, w || 1);
+    block(x, y, 9 * size, 11 * size, 3 * size, "#a5a697", "#979d8c", "#858f82");
+    l(-6, -2, -3, -27, "#7f8169", 2);
+    l(6, -2, 3, -27, "#7f8169", 2);
+    for (let z = 4; z < 25; z += 6) {
+      l(-5, -z, 4, -z - 5, c, 2);
+      l(5, -z, -4, -z - 5, "#92906b");
+    }
+    block(
+      x + 1,
+      y - 26 * size,
+      6 * size,
+      7 * size,
+      5 * size,
+      "#c6b377",
+      c,
+      "#9f8d61",
+    );
+    rect(x - 3 * size, y - 33 * size, 3 * size, 3 * size, "#657e77");
+    l(-8, -30, 24, -49, c, 3);
+    l(-8, -34, 24, -49, "#d0bb80", 2);
+    for (let i = -5; i < 20; i += 5)
+      l(i, -32 - (i + 8) * 0.53, i + 4, -32 - (i + 8) * 0.53, "#938561");
+    l(23, -48, 23, -22, "#687d73");
+    l(23, -22, 21, -20, "#718276", 2);
+    l(-7, -30, -10, -24, "#958966");
+    block(
+      x - 8 * size,
+      y - 24 * size,
+      5 * size,
+      4 * size,
+      4 * size,
+      "#9ba79a",
+      "#929c8f",
+      "#7b8c80",
+    );
+  }
+  function harbor(r) {
+    const x = 477,
+      y = 163;
+    // Tied-up freighter with a tide line, stacked containers and a cream wheelhouse.
+    poly(
+      [
+        [x - 15, y - 35],
+        [x - 9, y - 42],
+        [x + 8, y - 39],
+        [x + 21, y - 13],
+        [x + 31, y + 26],
+        [x + 25, y + 34],
+        [x + 12, y + 29],
+        [x - 2, y - 1],
+      ],
+      "#537a7c",
+    );
+    poly(
+      [
+        [x - 17, y - 38],
+        [x - 9, y - 45],
+        [x + 6, y - 41],
+        [x + 20, y - 14],
+        [x + 29, y + 23],
+        [x + 24, y + 30],
+        [x + 10, y + 25],
+        [x - 4, y - 4],
+      ],
+      "#956c5b",
+    );
+    poly(
+      [
+        [x - 16, y - 39],
+        [x - 9, y - 45],
+        [x + 5, y - 41],
+        [x + 20, y - 13],
+        [x + 27, y + 23],
+        [x + 23, y + 26],
+        [x + 12, y + 22],
+        [x - 3, y - 5],
+      ],
+      "#b0a48b",
+    );
+    for (let k = 0; k < 5; k++)
+      block(
+        x - 2 + k * 3,
+        y - 20 + k * 8,
+        8,
+        7,
+        5,
+        k % 2 ? "#aaba9a" : "#c89470",
+        k % 2 ? "#7b9b8f" : "#b78060",
+        k % 2 ? "#698c83" : "#91684f",
+      );
+    building(x + 20, y + 19, 10, 7, 8, "cream", { windows: true });
+    chimney(x + 18, y + 8, 2, 8);
+    for (let n = 0; n < 6; n++) {
+      const yy = 30 + n * 41,
+        xx = waterEdge(yy, r) - 6;
+      block(xx, yy, 8, 6, 4, "#bcb7a1", "#aaa38c", "#949c8e");
+      rect(xx - 2, yy - 5, 2, 4, "#718479");
+    }
+    crane(435, 90, 0.95);
+    crane(440, 173, 1.2);
+    crane(397, 287, 1.1);
+    for (const [x, y] of [
+      [418, 92],
+      [425, 99],
+      [421, 106],
+      [406, 267],
+      [416, 272],
+    ])
+      crates(x, y, 4, true);
+  }
+  function rowHouses(x, y, n) {
+    for (let i = n - 1; i >= 0; i--) {
+      const xx = x + i * 14,
+        yy = y - i * 7;
+      chimney(xx + 5, yy - 9, 2, 18);
+      building(
+        xx,
+        yy,
+        15,
+        13,
+        15 + (i % 2) * 2,
+        i % 3 === 0 ? "cream" : "red",
+        { roof: "gable", peak: 5 },
+      );
+    }
+  }
+  function fringe(r) {
+    if (r === 0) {
+      for (const [x, y, sz] of [
+        [115, 47, 18],
+        [155, 28, 25],
+        [387, 46, 21],
+        [88, 157, 12],
+        [430, 269, 18],
+        [105, 271, 18],
+        [558, 157, 18],
+        [-50, 182, 22],
+        [520, 18, 22],
+        [299, -35, 28],
+      ]) {
+        const trees = [];
+        for (let i = 0; i < sz; i++) {
+          const a = rng() * Math.PI * 2,
+            d = Math.sqrt(rng()) * 33;
+          trees.push([
+            x + Math.cos(a) * d,
+            y + Math.sin(a) * d * 0.42,
+            0.7 + rng() * 0.6,
+          ]);
+        }
+        trees.sort((a, b) => a[1] - b[1]);
+        for (const [tx, ty, s] of trees) tree(tx, ty, s, rng() < 0.2);
+      }
+      for (const [x, y] of [
+        [194, 36],
+        [453, 139],
+        [128, 314],
+      ]) {
+        lot(x, y, 22, 32, "#bbad76");
+        for (let z = 1; z < 22; z += 3)
+          line(x - z, y - z / 2 - 2, x - z + 31, y - z / 2 - 17, "#89985e", 2);
+      }
+      building(103, 104, 23, 17, 13, "timber", { roof: "gable" });
+      tank(124, 97, 6, 18, "cream");
+      building(451, 78, 26, 23, 13, "red", { roof: "gable" });
+      waterTower(464, 84, 15, 0.8);
+      building(436, 275, 27, 21, 12, "cream", { roof: "gable" });
+    } else if (r === 1) {
+      for (const [x, y, n] of [
+        [92, 52, 7],
+        [177, 28, 7],
+        [322, 30, 7],
+        [419, 95, 5],
+        [447, 153, 5],
+        [83, 180, 3],
+        [401, 280, 7],
+        [-38, 115, 5],
+      ])
+        rowHouses(x, y, n);
+      building(104, 102, 22, 21, 22, "brick", { roof: "saw", arch: true });
+      waterTower(130, 87, 20, 0.85);
+      building(424, 131, 20, 18, 27, "brick", { arch: true });
+      building(419, 118, 8, 8, 35, "cream");
+      const cx = 417,
+        cy = 79;
+      oval(cx, cy, 3, 3, "#d8cfab");
+      line(cx, cy, cx + 1, cy - 2, "#62776c");
+      line(cx, cy, cx - 2, cy, "#62776c");
+      for (const [x, y] of [
+        [122, 138],
+        [130, 142],
+        [388, 58],
+        [399, 54],
+        [108, 235],
+        [402, 254],
+        [415, 246],
+      ])
+        tree(x, y, 0.86);
+    } else {
+      for (const [x, y, n] of [
+        [106, 66, 4],
+        [170, 37, 3],
+        [309, 31, 4],
+        [-32, 161, 4],
+      ])
+        rowHouses(x, y, n);
+      building(105, 108, 30, 28, 13, "teal", { roof: "saw" });
+      crates(125, 103, 4);
+      building(374, 49, 26, 23, 15, "red", { roof: "gable" });
+      tank(392, 52, 6, 14, "blue");
+      for (const [x, y] of [
+        [141, 51],
+        [78, 132],
+        [109, 163],
+        [429, 217],
+        [100, 260],
+        [223, 26],
+      ])
+        tree(x, y, 0.9);
+      harbor(r);
+    }
+    // Bridge girders and stone abutments remain visible across the canal.
+    if (r < 2) {
+      const y = 247,
+        edge = waterEdge(y, r),
+        x = edge - 3;
+      const length = r ? 47 : 37;
+      for (let k = -length; k < 5; k++)
+        line(x + k, y - k * 0.5 - 5, x + k + 5, y - k * 0.5 + 4, "#abae99");
+      for (const off of [-6, 5]) {
+        line(
+          x - length,
+          y + length * 0.5 + off - 6,
+          x + 4,
+          y - 2 + off - 6,
+          "#738979",
+          2,
+        );
+        for (let k = -length; k < 4; k += 7) {
+          line(
+            x + k,
+            y - k * 0.5 + off,
+            x + k + 7,
+            y - (k + 7) * 0.5 + off - 6,
+            "#8e9d8a",
+            2,
+          );
+          rect(x + k, y - k * 0.5 + off - 6, 1, 7, "#718777");
+        }
+      }
+    }
+  }
+  function plot(x, y, a, b, r) {
+    lot(x, y + 1, a + 3, b + 3, "#9da28b");
+    lot(x, y, a + 2, b + 2, r === 2 ? "#bebfb0" : "#c1baa1");
+    lot(x, y - 2, a, b, r === 2 ? "#b2b6a8" : "#b4b19a");
+    for (let i = 0; i < (a + b) * 1.5; i++) {
+      const ax = rng() * a,
+        bx = rng() * b;
+      rect(
+        x - ax + bx,
+        y - 2 - (ax + bx) / 2,
+        2,
+        1,
+        pick(["#c3bfa8", "#a8ac99", "#bcb9a4"]),
+      );
+    }
+  }
+  function vacant(x, y, a, b, r, key) {
+    const ground = r === 2 ? "#afb4a5" : "#acae91";
+    lot(x, y, a - 3, b - 3, ground);
+    const corners = [
+      [x, y - 2],
+      [x - a + 2, y - a / 2 - 1],
+      [x - a + b, y - (a + b) / 2],
+      [x + b - 2, y - b / 2 - 1],
+    ];
+    for (let j = 0; j < 4; j++) {
+      const aa = corners[j],
+        bb = corners[(j + 1) % 4],
+        steps = Math.ceil(Math.hypot(aa[0] - bb[0], aa[1] - bb[1]) / 6);
+      for (let k = 0; k < steps; k++) {
+        line(
+          ...mix(aa, bb, k / steps),
+          ...mix(aa, bb, (k + 0.58) / steps),
+          "#ddd2a7",
+        );
+      }
+      rect(aa[0] - 1, aa[1] - 5, 2, 5, "#a68d62");
+      rect(aa[0] - 1, aa[1] - 5, 2, 1, "#e4c98f");
+    }
+    for (let z = 0; z < 11; z++) {
+      const a1 = rng() * a * 0.78 + 2,
+        b1 = rng() * b * 0.78 + 2,
+        xx = x - a1 + b1,
+        yy = y - (a1 + b1) / 2 - 1;
+      line(xx, yy, xx + 1, yy - 3, "#8e9b70");
+      rect(xx - 2, yy - 2, 2, 1, "#a7af7f");
+    }
+    // Survey stakes, small stockpiles and pipe bundles mark the construction lots.
+    const xx = x - a / 2 + 3,
+      yy = y - a / 4 - 1;
+    for (let z = 0; z < 3; z++)
+      block(xx + z * 2, yy - z, 8, 3, 1, "#c0ad82", "#9f8967", "#9a8968");
+    if (key === "creamery") {
+      for (let z = 0; z < 3; z++)
+        pipe(
+          [
+            [x + 15, y - 15 - z * 2],
+            [x + 22, y - 19 - z * 2],
+          ],
+          2,
+          "#9ca99b",
+          "#bbc4b1",
+        );
+    } else crates(x + b / 2, y - b / 4 - 2, 1);
+  }
+  function mill(x, y, l) {
+    if (l >= 3) building(x - 13, y - 20, 21, 17, 27, "teal", { roof: "saw" });
+    tank(x + 17, y - 22, 6, 25 + (l - 1) * 4, "cream");
+    tank(x + 28, y - 22, 6, 24 + (l - 1) * 4, "cream");
+    if (l >= 2) tank(x + 38, y - 21, 6, 26, "silver");
+    const h = 23 + Math.min(l - 1, 2) * 4;
+    building(x, y, 32, 26, h, "brick", {
+      roof: "saw",
+      door: true,
+      arch: true,
+      big: l >= 3,
+    });
+    // Elevator house, headhouse and enclosed conveyor run above the bin battery.
+    block(x + 10, y - 15, 8, 9, h + 9, "#93a69a", "#c5b895", "#adac90");
+    pipe(
+      [
+        [x + 11, y - 17 - h - 6],
+        [x + 22, y - 23 - h - 6],
+        [x + 22, y - 23 - h],
+      ],
+      2,
+      "#95a899",
+      "#b0bbaa",
+    );
+    for (let z = 3; z < h + 9; z += 5) rect(x + 7, y - 16 - z, 2, 2, "#718a80");
+    if (l >= 2) {
+      crates(x + 25, y - 9, 4);
+      block(x - 23, y - 12 - h, 5, 7, 4, "#a9b5a5", "#83988d", "#748c82");
+    }
+    if (l >= 3) {
+      pipe(
+        [
+          [x - 21, y - 28],
+          [x - 25, y - 29],
+          [x - 25, y - 40],
+          [x - 12, y - 47],
+        ],
+        3,
+      );
+      waterTower(x + 38, y - 13, 14, 0.65);
+    }
+    crates(x - 30, y - 10, 3);
+    lamp(x + 25, y - 8);
+  }
+  function creamery(x, y, l) {
+    const h = 16 + Math.min(l - 1, 2) * 3;
+    if (l >= 2) tank(x + 4, y - 23, 8, 23, "blue");
+    tank(x + 15, y - 19, 7, 16 + l * 2, "silver");
+    tank(x + 26, y - 16, 6, 16 + l, "silver");
+    building(x - 3, y, 25, 21, h, "cream", {
+      roof: "gable",
+      door: true,
+      peak: 7,
+    });
+    block(x - 14, y - h - 14, 6, 7, 3, "#bac9bc", "#8da79d", "#849e95");
+    pipe(
+      [
+        [x + 11, y - 18],
+        [x + 10, y - 23],
+        [x + 26, y - 31],
+        [x + 26, y - 19],
+      ],
+      2,
+    );
+    if (l >= 2) {
+      tank(x + 21, y - 4, 5, 11, "blue");
+      pipe(
+        [
+          [x + 16, y - 8],
+          [x + 12, y - 9],
+          [x + 12, y - 17],
+        ],
+        2,
+      );
+    }
+    if (l >= 3) {
+      tank(x - 26, y - 16, 6, 22, "silver");
+      crane(x + 30, y - 6, 0.5);
+      crates(x - 15, y - 2, 2, true);
+    }
+    for (const d of [0, 4, 8]) {
+      rect(x + 3 + d, y - 1 - d / 2, 3, 4, "#8fa499");
+      rect(x + 3 + d, y - 2 - d / 2, 3, 1, "#d1d5bd");
+    }
+  }
+  function bakery(x, y, l) {
+    const h = 17 + Math.min(l - 1, 2) * 3;
+    chimney(x + 11, y - 23, 3, 25 + l * 3);
+    if (l >= 2) chimney(x + 22, y - 18, 3, 29);
+    if (l >= 3) building(x + 6, y - 19, 19, 17, 20, "red", { roof: "saw" });
+    building(x, y, 28, 23, h, "red", {
+      roof: "gable",
+      door: true,
+      oven: true,
+      arch: true,
+      peak: 9,
+    });
+    const xx = x + 18,
+      yy = y - 4;
+    block(xx, yy, 9, 8, 6, "#c19770", "#ac7555", "#996c54");
+    oval(xx - 2, yy - 6, 7, 4, "#c4916d");
+    rect(xx - 4, yy - 5, 4, 5, "#7b5e4d");
+    rect(xx - 3, yy - 3, 2, 2, "#d9a364");
+    if (l >= 2) {
+      tank(x - 25, y - 12, 5, 14, "cream");
+      crates(x + 25, y - 11, 3);
+    }
+    if (l >= 3) {
+      pipe(
+        [
+          [x - 17, y - 24],
+          [x - 16, y - 29],
+          [x + 4, y - 39],
+        ],
+        2,
+      );
+      crates(x - 8, y + 1, 3);
+    }
+    crates(x - 24, y - 7, 2);
+  }
+  function power(x, y, l) {
+    const h = 14 + Math.min(l - 1, 2) * 3;
+    chimney(x + 11, y - 22, 4, 31 + Math.min(l - 1, 2) * 5, true);
+    chimney(x + 23, y - 21, 3, 25 + l * 2, true);
+    if (l >= 3) chimney(x + 30, y - 17, 3, 31, true);
+    building(x, y, 28, 23, h, "teal", { roof: "gable", door: true, peak: 7 });
+    tank(x + 21, y - 7, 5, 10, "rust");
+    pipe(
+      [
+        [x - 18, y - 13],
+        [x - 18, y - 23],
+        [x - 12, y - 26],
+        [x - 12, y - 30],
+      ],
+      3,
+    );
+    if (l >= 2) {
+      tank(x - 23, y - 13, 6, 18, "blue");
+      pipe(
+        [
+          [x - 21, y - 8],
+          [x - 26, y - 12],
+          [x - 26, y - 19],
+        ],
+        2,
+      );
+    }
+    if (l >= 3) {
+      building(x + 12, y + 2, 10, 8, 7, "cream", { windows: false });
+    }
+    for (const d of [0, 5, 10]) {
+      rect(x - 2 + d, y + 2 - d / 2 - 8, 2, 7, "#82988b");
+      oval(x - 2 + d, y - 7 - d / 2, 2, 1, "#c3c7ab");
+    }
+  }
+  function depot(x, y, l) {
+    if (l >= 2) building(x - 8, y - 17, 18, 14, 13, "brick", { roof: "gable" });
+    block(x + 3, y + 4, 31, 35, 3, "#aaa99a", "#949480", "#859080");
+    building(x, y, 26, 23, 14 + Math.min(l - 1, 2) * 3, "timber", {
+      roof: "gable",
+      door: true,
+      peak: 7,
+    });
+    for (const d of [0, 13, 25]) {
+      rect(x - 25 + d, y - 12 + d / 2 - 10, 2, 11, "#7a806c");
+    }
+    poly(
+      [
+        [x - 30, y - 24],
+        [x - 24, y - 29],
+        [x + 3, y - 16],
+        [x - 3, y - 11],
+      ],
+      "#6d8a84",
+    );
+    line(x - 30, y - 24, x - 3, y - 11, "#b5bba2", 2);
+    crates(x + 12, y - 1, 3);
+    crates(x + 18, y - 5, 2, true);
+    if (l >= 2) {
+      crane(x + 27, y - 9, 0.68);
+      crates(x - 29, y - 11, 4);
+    }
+    if (l >= 3) {
+      waterTower(x - 25, y - 19, 17, 0.76);
+      crates(x + 29, y - 3, 4, true);
+    }
+    lamp(x + 22, y + 1);
+  }
+  function packing(x, y, l) {
+    if (l >= 2) building(x + 5, y - 15, 21, 20, 16, "teal", { roof: "saw" });
+    building(x, y, 30, 24, 16 + Math.min(l - 1, 2) * 3, "brick", {
+      roof: "saw",
+      door: true,
+      big: l >= 3,
+    });
+    const xx = x - 8,
+      yy = y + 2;
+    for (let k = 0; k < 4; k++) {
+      rect(xx - 13 + k * 4, yy - k * 2, 2, 4, "#708679");
+    }
+    block(xx - 7, yy + 1, 5, 16, 3, "#748a80", "#96a899", "#7f9183");
+    for (let k = 1; k < 16; k += 3)
+      line(xx - 12 + k, yy - 4 - k / 2, xx - 7 + k, yy - 2 - k / 2, "#b7bfaa");
+    if (l >= 2) {
+      tank(x + 21, y - 10, 5, 13, "blue");
+      crates(x + 18, y - 1, 4);
+    }
+    if (l >= 3) {
+      crane(x + 26, y - 7, 0.62);
+      block(x - 16, y - 37, 6, 7, 4, "#b3c0ad", "#8fa99b", "#819b8e");
+    }
+    crates(x - 29, y - 10, 3, true);
+  }
+  const plants = { mill, creamery, bakery, power, depot, packing };
+  function container(x, y, c) {
+    const schemes = [
+      ["#ba886a", "#a47257", "#91654e", "#d3aa87"],
+      ["#81a099", "#698f87", "#587d79", "#a4b8a8"],
+      ["#b7a16c", "#a49061", "#8c825c", "#cfbc85"],
+    ];
+    const [top, front, side, seam] = schemes[c % 3];
+    block(x, y, 11, 7, 6, top, front, side);
+    for (let u = 2; u < 11; u += 3)
+      line(x - u, y - u / 2 - 5, x - u, y - u / 2 - 1, seam);
+    line(x + 1, y - 1, x + 7, y - 4, side);
+    rect(x + 3, y - 6, 1, 4, seam);
+  }
+  function goodsYard(x, y) {
+    plot(x, y, 22, 19, 1);
+    container(x - 4, y - 14, 1);
+    container(x + 5, y - 12, 0);
+    container(x + 1, y - 7, 1);
+    container(x + 2, y - 13, 2);
+    crates(x - 13, y - 8, 3);
+    crates(x + 11, y - 7, 2, true);
+    gate(x - 2, y + 2, 16);
+    lamp(x + 12, y - 5);
+  }
+  function viaduct(r) {
+    const center = r === 2 ? waterEdge(190, r) : waterEdge(276, r) - 15;
+    const start = r === 2 ? center - 7 : center - 22,
+      end = r === 2 ? W - OX : center + 25;
+    // Open trusses, concrete piers and stone abutments at the water crossing.
+    for (const off of [-6, 18]) {
+      for (let x = start; x < end; x += 15) {
+        const e = Math.min(x + 15, end),
+          yy = railLineY(x) + off,
+          ey = railLineY(e) + off;
+        poly(
+          [
+            [x, yy],
+            [e, ey],
+            [e, ey + 3],
+            [x, yy + 3],
+          ],
+          "#7f9084",
+        );
+        line(x, yy - 1, e, ey - 1, "#9faaa0", 2);
+        line(x, yy - 8, e, ey - 8, "#849a8c", 2);
+        line(x, yy - 7, e, ey, "#919e8f", 2);
+        line(x, yy, e, ey - 7, "#829788");
+        rect(x, yy - 8, 2, 9, "#758a7c");
+        if ((x - start) % 30 === 0 && off > 0)
+          block(x + 3, yy + 7, 4, 5, 7, "#b5b5a3", "#9a9f8e", "#839689");
+      }
+    }
+  }
+  function substation(x, y) {
+    lot(x, y, 14, 12, "#a4a995");
+    for (const d of [0, 5, 10]) {
+      block(x - 3 + d, y - 4 - d / 2, 5, 3, 4, "#a6b4a1", "#899b8d", "#758f81");
+      for (const n of [-1, 1]) {
+        rect(x - 5 + d + n, y - 11 - d / 2, 1, 4, "#6c8279");
+        rect(x - 6 + d + n, y - 11 - d / 2, 3, 1, "#b4bfa9");
+      }
+    }
+    gate(x - 11, y - 6, 9);
+    gate(x + 1, y, 9);
+  }
+  function furnishings(r) {
+    // A working district has permanent yards, substations and inherited architecture
+    // even before the player develops the reserved factory parcels.
+    viaduct(r);
+    if (r === 0) {
+      waterTower(135, 115, 24, 0.95);
+      crates(145, 119, 3);
+      building(391, 107, 16, 13, 9, "timber", { roof: "gable", peak: 5 });
+      container(400, 108, 2);
+      for (const [xx, yy, ss] of [
+        [230, 58, 0.86],
+        [237, 57, 0.75],
+        [299, 46, 0.92],
+        [128, 147, 0.7],
+        [255, 243, 0.8],
+        [251, 247, 0.72],
+        [417, 174, 0.65],
+      ])
+        tree(xx, yy, ss, true);
+      for (const [xx, yy] of [
+        [98, 198],
+        [290, 248],
+        [403, 139],
+      ]) {
+        lot(xx, yy, 9, 15, "#a6b17d");
+        for (let k = 0; k < 8; k++) {
+          const x = xx + (rng() - 0.5) * 12,
+            y = yy - rng() * 7;
+          rect(x, y, 1, 2, "#849962");
+          rect(x, y - 1, 2, 1, "#d6cb8e");
+        }
+      }
+    } else if (r === 1) {
+      goodsYard(384, 102);
+      building(148, 87, 15, 14, 20, "red", { arch: true });
+      block(145, 65, 5, 5, 3, "#a6af9e", "#83988a", "#768d81");
+      tank(112, 164, 9, 17, "blue");
+      tank(127, 162, 7, 14, "cream");
+      building(282, 267, 22, 19, 22, "brick", { roof: "saw" });
+      waterTower(314, 254, 23, 1);
+      for (const [xx, yy] of [
+        [231, 57],
+        [240, 53],
+        [399, 137],
+        [409, 135],
+      ])
+        tree(xx, yy, 0.8);
+    } else {
+      goodsYard(383, 101);
+      goodsYard(158, 75);
+      goodsYard(276, 251);
+      tank(116, 157, 8, 16, "cream");
+      tank(129, 155, 6, 13, "rust");
+      crane(414, 216, 0.77);
+      // The passenger-barge road sits on a raised timber pier outside the wharf.
+      for (let x = 447; x < 543; x += 8) {
+        const yy = 64 + (x - 448) * 0.5;
+        rect(x, yy + 2, 2, 7, "#71897e");
+        line(x - 1, yy + 3, x + 7, yy + 7, "#909e8a", 2);
+      }
+    }
+    substation(298, 83);
+    gate(258, 97, 14);
+    const tower = [431, 151];
+    waterTower(tower[0], tower[1], 21, 0.88);
+    for (const [xx, yy] of [
+      [229, 157],
+      [312, 172],
+      [140, 189],
+      [322, 251],
+    ]) {
+      for (let i = 0; i < 4; i++) {
+        const x = xx + i * 3,
+          y = yy - i * 0.8;
+        oval(x, y, 2.2, 1.5, "#849d72");
+        rect(x - 1, y - 2, 2, 1, "#a5b780");
+      }
+    }
+    for (const [xx, yy] of [
+      [250, 162],
+      [389, 190],
+      [192, 180],
+    ]) {
+      rect(xx, yy - 6, 2, 6, "#847c64");
+      poly(
+        [
+          [xx - 2, yy - 8],
+          [xx + 3, yy - 9],
+          [xx + 3, yy - 6],
+          [xx - 2, yy - 5],
+        ],
+        "#bcaa78",
+      );
+    }
+  }
+  function scene(r, levels) {
+    const key = r + ":" + names.map((n) => levels[n]).join(",");
+    if (caches.has(key)) return caches.get(key);
+    const c = surface();
+    use(c);
+    rng = seed(732055 + r * 77123);
+    terrain(r);
+    roads(r);
+    rails(r);
+    fringe(r);
+    furnishings(r);
+    for (const [name, { x, y, a, b }] of Object.entries(lots))
+      plot(x, y, a, b, r);
+    // Steel communication poles, a small lineside office and loading platforms
+    // keep a greenfield depot visibly connected to the surrounding settlement.
+    building(115, 223, 12, 10, 9, "cream", { roof: "gable", peak: 4 });
+    for (const [x, y] of [
+      [140, 219],
+      [214, 237],
+      [385, 218],
+      [406, 208],
+    ])
+      lamp(x, y);
+    for (const [x, y] of [
+      [108, 130],
+      [234, 117],
+      [299, 172],
+      [409, 160],
+    ])
+      gate(x, y);
+    for (const x of [110, 310, 455]) signal(x, x === 310 ? -1 : 1);
+    const ordered = [...names].sort((a, b) => lots[a].y - lots[b].y);
+    for (const k of ordered) {
+      const { x, y, a, b } = lots[k];
+      if (levels[k]) plants[k](x, y, Math.min(4, levels[k]));
+      else vacant(x, y, a, b, r, k);
+    }
+    for (const [x, y] of [
+      [120, 175],
+      [309, 98],
+      [291, 210],
+      [216, 156],
+      [389, 213],
+    ])
+      lamp(x, y);
+    if (caches.size >= 4) caches.delete(caches.keys().next().value);
+    caches.set(key, c);
+    return c;
+  }
+  const hub = [289, 142],
+    south = [327, 190];
+  const stops = {
+    mill: [[208, 146], [236, 156], [257, 166], hub],
+    power: [[278, 93], [295, 101], [316, 111], hub],
+    creamery: [[338, 142], [355, 150], [369, 169], south, hub],
+    depot: [[169, 213], [181, 217], [206, 205], [252, 227], south, hub],
+    bakery: [[270, 211], [283, 217], [311, 203], south, hub],
+    packing: [[373, 212], [392, 218], [417, 206], [369, 182], south, hub],
+  };
+  function route(from, to) {
+    const a = stops[from],
+      b = stops[to];
+    if (!a || !b || from === to) return [];
+    let i = a.length - 1,
+      j = b.length - 1;
+    while (i > 0 && j > 0 && a[i - 1] === b[j - 1]) {
+      i--;
+      j--;
+    }
+    return a.slice(0, i + 1).concat(b.slice(0, j).reverse());
+  }
+  function onPath(p, t) {
+    const lengths = p
+      .slice(1)
+      .map(([x, y], j) => Math.hypot(x - p[j][0], y - p[j][1]));
+    let d =
+      Math.max(0, Math.min(0.999999, t)) * lengths.reduce((a, b) => a + b, 0);
+    for (let k = 0; k < lengths.length; k++) {
+      if (d < lengths[k])
+        return [
+          ...mix(p[k], p[k + 1], d / lengths[k]),
+          Math.sign(p[k + 1][0] - p[k][0]) || 1,
+        ];
+      d -= lengths[k];
+    }
+    return [...p[p.length - 1], 1];
+  }
+  function traceRoutes(levels) {
+    for (const k of names)
+      if (levels[k]) {
+        const path = stops[k];
+        for (let j = 1; j < path.length; j++) {
+          const a = path[j - 1],
+            b = path[j],
+            d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          for (let i = 0; i < d; i += 5) {
+            const [x, y] = mix(a, b, i / d);
+            rect(x, y, 2, 2, "#537d74");
+            rect(x, y, 2, 1, "#c9dba6");
+          }
+        }
+      }
+  }
+  function freight(x, y, dir, kind = 0) {
+    const p = (a, b) => [x + dir * a, y + b];
+    const shape = (pts, col) =>
+      poly(
+        pts.map((q) => p(...q)),
+        col,
+      );
+    oval(x, y + 1, 10, 2, "#8b9682");
+    shape(
+      [
+        [-10, -4],
+        [-6, -7],
+        [5, -4],
+        [8, -2],
+        [5, 0],
+        [-10, -2],
+      ],
+      "#536b61",
+    );
+    shape(
+      [
+        [-10, -9],
+        [-6, -12],
+        [5, -9],
+        [1, -6],
+      ],
+      kind ? "#adc2b4" : "#d7bc86",
+    );
+    shape(
+      [
+        [-10, -9],
+        [1, -6],
+        [1, -1],
+        [-10, -4],
+      ],
+      kind ? "#8aa79c" : "#bf9b65",
+    );
+    shape(
+      [
+        [1, -6],
+        [5, -9],
+        [5, -4],
+        [1, -1],
+      ],
+      kind ? "#78988b" : "#a78a60",
+    );
+    shape(
+      [
+        [2, -6],
+        [5, -8],
+        [9, -6],
+        [11, -2],
+        [8, 0],
+        [2, -2],
+      ],
+      "#a96b4f",
+    );
+    shape(
+      [
+        [5, -7],
+        [8, -6],
+        [9, -4],
+        [6, -4],
+      ],
+      "#bdd1c2",
+    );
+    line(...p(3, -5), ...p(5, -4), "#89a9a1");
+    for (const k of [-7, 6]) {
+      oval(x + dir * k, y + (k > 0 ? 0 : -2), 2, 2, "#58675d");
+      rect(x + dir * k, y + (k > 0 ? 0 : -2), 1, 1, "#acb39d");
+    }
+    rect(...p(10, -2), 2, 1, "#e3d7a8");
+  }
+  function forklift(x, y, dir) {
+    const p = (a, b) => [x + a * dir, y + b];
+    oval(x, y, 6, 1.7, "#919981");
+    line(...p(-5, -3), ...p(3, -2), "#ccac61", 3);
+    line(...p(-1, -3), ...p(-1, -9), "#718679");
+    line(...p(3, -2), ...p(3, -8), "#718679");
+    line(...p(-2, -10), ...p(3, -9), "#a28d60", 2);
+    rect(...p(0, -7), 2, 3, "#b89b75");
+    rect(...p(0, -8), 2, 1, "#d5c178");
+    line(...p(5, -8), ...p(5, 0), "#65776d");
+    line(...p(5, 0), ...p(8, -1), "#718476");
+    for (const dx of [-3, 3]) oval(x + dx * dir, y, 1.6, 1.6, "#5e6b60");
+  }
+  function locomotive(x, track) {
+    const y = railLineY(x, track),
+      v = (t) => y - t * 0.225;
+    poly(
+      [
+        [x - 15, v(-15) - 3],
+        [x + 12, v(12) - 3],
+        [x + 17, v(17)],
+        [x + 12, v(12) + 2],
+        [x - 14, v(-14) + 2],
+      ],
+      "#54665e",
+    );
+    for (const dx of [-11, -6, 5, 11]) {
+      oval(x + dx, v(dx) + 1, 2, 2, "#65736a");
+      rect(x + dx, v(dx) + 1, 1, 1, "#b7bbaa");
+    }
+    poly(
+      [
+        [x - 14, v(-14) - 4],
+        [x - 14, v(-14) - 11],
+        [x + 9, v(9) - 11],
+        [x + 15, v(15) - 7],
+        [x + 15, v(15) - 2],
+      ],
+      "#9c614b",
+    );
+    poly(
+      [
+        [x - 14, v(-14) - 11],
+        [x - 10, v(-10) - 15],
+        [x + 11, v(11) - 15],
+        [x + 9, v(9) - 11],
+      ],
+      "#c28e66",
+    );
+    for (let i = -4; i < 9; i += 3)
+      line(x + i, v(i) - 10, x + i, v(i) - 6, "#855943");
+    line(x - 14, v(-14) - 5, x + 13, v(13) - 5, "#dfbe7c", 2);
+    block(x - 7, v(-7) - 8, 6, 7, 7, "#74877c", "#a87959", "#915f47");
+    rect(x - 11, v(-11) - 16, 3, 3, "#a8c3b5");
+    rect(x - 5, v(-5) - 17, 3, 3, "#9bb7aa");
+    rect(x + 12, v(12) - 8, 2, 2, "#ead594");
+  }
+  function wagon(x, track, id, t) {
+    const y = railLineY(x, track),
+      v = (k) => y - k * 0.225;
+    line(x - 16, v(-16) - 1, x + 16, v(16) - 1, "#5e7066", 2);
+    for (const dx of [-11, -7, 7, 11]) {
+      oval(x + dx, v(dx) + 0.5, 2, 2, "#617168");
+      if (Math.sin(t * 7 + dx) > 0.2) rect(x + dx, v(dx), 1, 1, "#a9b2a2");
+    }
+    const tankCar = id % 3 === 1,
+      top = tankCar ? "#c0c9b8" : id % 2 ? "#b29d79" : "#91aaa0";
+    const side = tankCar ? "#a6b4a8" : id % 2 ? "#a28a67" : "#799a8f";
+    if (tankCar) {
+      poly(
+        [
+          [x - 13, v(-13) - 4],
+          [x - 12, v(-12) - 9],
+          [x - 8, v(-8) - 12],
+          [x + 10, v(10) - 12],
+          [x + 14, v(14) - 9],
+          [x + 13, v(13) - 4],
+          [x + 9, v(9) - 2],
+          [x - 9, v(-9) - 2],
+        ],
+        side,
+      );
+      line(x - 9, v(-9) - 10, x + 9, v(9) - 10, top, 2);
+      for (const i of [-7, 7])
+        line(x + i, v(i) - 10, x + i, v(i) - 3, "#8c9c90");
+      rect(x - 2, y - 14, 5, 2, "#819488");
+    } else {
+      poly(
+        [
+          [x - 14, v(-14) - 4],
+          [x - 14, v(-14) - 10],
+          [x + 11, v(11) - 10],
+          [x + 11, v(11) - 3],
+        ],
+        side,
+      );
+      poly(
+        [
+          [x - 14, v(-14) - 10],
+          [x - 9, v(-9) - 13],
+          [x + 15, v(15) - 13],
+          [x + 11, v(11) - 10],
+        ],
+        top,
+      );
+      poly(
+        [
+          [x + 11, v(11) - 10],
+          [x + 15, v(15) - 13],
+          [x + 15, v(15) - 6],
+          [x + 11, v(11) - 3],
+        ],
+        "#778a7d",
+      );
+      for (let i = -11; i < 11; i += 4)
+        line(x + i, v(i) - 9, x + i, v(i) - 5, top);
+    }
+  }
+  function train(t, track, r) {
+    const period = track === 0 ? 64 : 97,
+      progress = ((t + (track === 0 ? 29 : 63)) % period) / period;
+    const lead = track === 0 ? -96 + progress * 950 : 795 - progress * 950;
+    const count = r === 2 ? 5 : r === 1 ? 4 : 3;
+    for (let i = count; i >= 1; i--)
+      wagon(lead - (track === 0 ? 1 : -1) * i * 31, track, i, t);
+    locomotive(lead, track);
+  }
+  function steam(x, y, t, k = 1) {
+    for (let i = 0; i < 4; i++) {
+      const f = (t * 0.18 + i * 0.24) % 1,
+        xx = x + f * 8 + Math.sin(f * 7) * 1.4,
+        yy = y - f * (13 + 3 * k);
+      const c = f < 0.3 ? "#c9cabb" : f < 0.64 ? "#d8d8c6" : "#d6d8c9";
+      oval(xx, yy, 1.5 + f * 2.3, 1.1 + f * 1.35, c);
+    }
+  }
+  function fan(x, y, t, r = 4) {
+    oval(x, y, r + 1, r + 1, "#61796f");
+    oval(x, y, r, r, "#9aab9a");
+    for (let k = 0; k < 4; k++) {
+      const a = t * 1.9 + k * Math.PI * 0.5;
+      line(
+        x,
+        y,
+        x + Math.cos(a) * (r - 1),
+        y + Math.sin(a) * (r - 1),
+        "#647e73",
+        2,
+      );
+    }
+    rect(x, y, 1, 1, "#d2d4bd");
+  }
+  function conveyor(x, y, t) {
+    const x0 = x - 12 + ((t * 2) % 14),
+      yy = y - 2 - (x0 - (x - 12)) / 2;
+    block(x0, yy, 3, 3, 3, "#d0ac7e", "#b58d61", "#977e56");
+  }
+  function regionID(v) {
+    if (typeof v === "number") return Math.max(0, Math.min(2, Math.floor(v)));
+    if (v && typeof v === "object") return regionID(v.index ?? v.id ?? v.name);
+    const s = String(v || "").toLowerCase();
+    if (s === "2" || /port|coast|harbou?r/.test(s)) return 2;
+    if (s === "1" || /town|city|urban/.test(s)) return 1;
+    return 0;
+  }
+  function draw(canvas, state = {}) {
+    if (!canvas) return;
+    const r = regionID(state.region),
+      input = state.levels ?? state.plants ?? starter,
+      levels = {};
+    for (const name of names) {
+      const value = Array.isArray(input)
+        ? input.find((p) => (p.id ?? p.key) === name)
+        : input[name];
+      const n =
+        typeof value === "object" && value
+          ? (value.level ?? value.tier ?? 0)
+          : value;
+      levels[name] = Math.max(0, Math.min(12, Math.floor(Number(n) || 0)));
+    }
+    const area = canvas.getBoundingClientRect(),
+      w = area.width,
+      h = area.height;
+    if (!w || !h) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== round(w * dpr) || canvas.height !== round(h * dpr)) {
+      canvas.width = round(w * dpr);
+      canvas.height = round(h * dpr);
+    }
+    const zoom = Math.max(0.68, Math.min(2.4, Number(state.zoom) || 1));
+    const scale = Math.min(Math.max(w / 480, h / 267), w / 325) * zoom,
+      left = 272 - w / scale / 2,
+      top = 141 - h / scale / 2;
+    const received = Number.isFinite(state.time)
+      ? state.time
+      : performance.now() / 1000;
+    const previous = cameras.get(canvas),
+      paused = state.running === false || state.paused === true;
+    const t = previous
+      ? previous.t +
+        (paused || previous.paused
+          ? 0
+          : Math.max(0, received - previous.received))
+      : received;
+    cameras.set(canvas, {
+      left,
+      top,
+      scale,
+      w,
+      h,
+      levels,
+      t,
+      received,
+      paused,
+    });
+    const backing = scene(r, levels);
+    if (!frame) frame = surface();
+    use(frame);
+    ctx.drawImage(backing, -OX, -OY);
+    if (state.routes) traceRoutes(levels);
+    const running = (name) =>
+      levels[name] &&
+      (typeof state.running !== "object" || state.running?.[name] !== false);
+    if (running("power")) {
+      const l = Math.min(4, levels.power),
+        load = Number.isFinite(state.utilization)
+          ? Math.max(0, Math.min(1, state.utilization))
+          : 0.44;
+      steam(
+        286,
+        88 - 22 - 31 - Math.min(l - 1, 2) * 5 - 2,
+        t * (0.58 + 0.62 * load),
+        load * 1.6,
+      );
+      if (load > 0.2) steam(298, 88 - 21 - 25 - l * 2 - 3, t + 1.3, load);
+      if (load > 0.86)
+        rect(294, 69, 2, 2, Math.sin(t * 3) > 0.22 ? "#d3a458" : "#aa7850");
+    }
+    if (running("mill"))
+      fan(184, 118 - (Math.min(3, levels.mill) - 1) * 4, t, 3);
+    if (running("creamery")) {
+      fan(323, 116 - (Math.min(3, levels.creamery) - 1) * 3, t * 0.71, 3);
+    }
+    if (running("bakery"))
+      steam(
+        276,
+        208 - 23 - 25 - Math.min(4, levels.bakery) * 3 - 3,
+        t * 0.64 + 2,
+        0.43,
+      );
+    if (running("packing")) conveyor(372, 208, t);
+    const shipments = Array.isArray(state.shipments) ? state.shipments : [];
+    for (const [k, shipment] of shipments.slice(0, 24).entries()) {
+      const path = route(shipment.from, shipment.to);
+      if (path.length) {
+        const [x, y, d] = onPath(path, Number(shipment.progress) || 0);
+        freight(x, y, d, k % 2);
+      }
+    }
+    if (levels.depot) {
+      const loop = Math.sin(t * 0.32),
+        xx = 181 + loop * 7;
+      forklift(xx, 218 - loop * 3.5, Math.cos(t * 0.32) > 0 ? 1 : -1);
+    }
+    if (levels.packing > 1)
+      forklift(
+        394 + Math.sin(t * 0.25) * 5,
+        203 - Math.sin(t * 0.25) * 2.5,
+        Math.cos(t * 0.25) > 0 ? 1 : -1,
+      );
+    train(t, 0, r);
+    if (r > 0) train(t, 1, r);
+    const dest = canvas.getContext("2d");
+    dest.setTransform(1, 0, 0, 1, 0, 0);
+    dest.imageSmoothingEnabled = false;
+    dest.fillStyle = palette[r].ground;
+    dest.fillRect(0, 0, canvas.width, canvas.height);
+    dest.drawImage(
+      frame,
+      OX + left,
+      OY + top,
+      w / scale,
+      h / scale,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+  }
+  function anchorPosition(key, v) {
+    const l = lots[key],
+      z = v.levels[key] ? Math.min(3, v.levels[key]) * 1.5 + 13 : 1;
+    return [l.x + (l.b - l.a) * 0.22, l.y - (l.a + l.b) * 0.23 - z];
+  }
+  function anchors(canvas) {
+    const v = cameras.get(canvas);
+    if (!v) return {};
+    return Object.fromEntries(
+      names.map((key) => {
+        const [x, y] = anchorPosition(key, v);
+        return [key, { x: (x - v.left) * v.scale, y: (y - v.top) * v.scale }];
+      }),
+    );
+  }
+  function hit(canvas, clientX, clientY) {
+    const v = cameras.get(canvas);
+    if (!v) return null;
+    const a = canvas.getBoundingClientRect(),
+      x = (clientX - a.left) / v.scale + v.left,
+      y = (clientY - a.top) / v.scale + v.top;
+    let best = 1,
+      result = null;
+    for (const k of names) {
+      const [cx, cy] = anchorPosition(k, v),
+        l = lots[k],
+        score =
+          ((x - cx) / ((l.a + l.b) * 0.53)) ** 2 +
+          ((y - cy) / (v.levels[k] ? 30 : 22)) ** 2;
+      if (score < best) {
+        result = k;
+        best = score;
+      }
+    }
+    return result;
+  }
+  window.FactoryWorld = { draw, anchors, hit };
+})();

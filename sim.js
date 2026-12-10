@@ -604,6 +604,7 @@
     yieldSize,
     stage,
     upgradeLock,
+    ledger,
   };
   root.FarmSim = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

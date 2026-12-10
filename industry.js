@@ -1,0 +1,1255 @@
+/* Regional food processing, procurement, power and freight simulation. */
+(function (root) {
+  "use strict";
+  const S = root.FarmSim;
+  const regions = [
+    {
+      name: "Clover Railhead",
+      location: "Willow County",
+      specialty: "Grain country · bulk wheat costs 15% less",
+      cost: 280,
+      orders: 0,
+    },
+    {
+      name: "Milltown Works",
+      location: "North Valley",
+      specialty: "Industrial district · processing is 20% faster",
+      cost: 1250,
+      orders: 2,
+    },
+    {
+      name: "Harbor Exchange",
+      location: "East Coast",
+      specialty: "Export port · finished goods earn 18% more",
+      cost: 2650,
+      orders: 5,
+    },
+  ];
+  const baseGoods = {
+    wheat: 9,
+    corn: 15,
+    clover: 7,
+    flour: 24,
+    milk: 21,
+    eggs: 13,
+    butter: 54,
+    cheese: 82,
+    bread: 42,
+    biscuits: 86,
+    crate: 158,
+    hamper: 345,
+  };
+  const names = {
+    wheat: "Wheat",
+    corn: "Corn",
+    clover: "Clover",
+    flour: "Flour",
+    milk: "Milk",
+    eggs: "Eggs",
+    butter: "Butter",
+    cheese: "Cheese",
+    bread: "Bread",
+    biscuits: "Biscuits",
+    crate: "Pantry crate",
+    hamper: "Export hamper",
+  };
+  const goods = Object.keys(names),
+    raw = ["wheat", "corn", "milk", "eggs"],
+    chilled = ["milk", "butter", "cheese"];
+  const facilities = {
+    mill: { name: "Roller mill", role: "Grain processing", base: 230, kw: 2 },
+    creamery: { name: "Creamery", role: "Dairy processing", base: 290, kw: 2 },
+    bakery: { name: "Bakery", role: "Baking", base: 315, kw: 3 },
+    packing: {
+      name: "Packing hall",
+      role: "Value-added packing",
+      base: 360,
+      kw: 2,
+    },
+    power: { name: "Powerhouse", role: "Utilities", base: 240, kw: 0 },
+    depot: {
+      name: "Freight depot",
+      role: "Storage & distribution",
+      base: 260,
+      kw: 0,
+    },
+  };
+  const recipes = {
+    flour: {
+      plant: "mill",
+      name: "Roller-milled flour",
+      input: { wheat: 4 },
+      out: "flour",
+      qty: 3,
+      time: 12,
+    },
+    cornflour: {
+      plant: "mill",
+      name: "Corn flour",
+      input: { corn: 3 },
+      out: "flour",
+      qty: 3,
+      time: 10,
+    },
+    butter: {
+      plant: "creamery",
+      name: "Churned butter",
+      input: { milk: 4 },
+      out: "butter",
+      qty: 2,
+      time: 14,
+    },
+    cheese: {
+      plant: "creamery",
+      name: "Farmhouse cheese",
+      input: { milk: 3 },
+      out: "cheese",
+      qty: 1,
+      time: 18,
+    },
+    bread: {
+      plant: "bakery",
+      name: "Country bread",
+      input: { flour: 2 },
+      out: "bread",
+      qty: 2,
+      time: 12,
+    },
+    biscuits: {
+      plant: "bakery",
+      name: "Butter biscuits",
+      input: { flour: 2, butter: 1, eggs: 2 },
+      out: "biscuits",
+      qty: 2,
+      time: 16,
+    },
+    crate: {
+      plant: "packing",
+      name: "Pantry crate",
+      input: { bread: 2, butter: 1 },
+      out: "crate",
+      qty: 1,
+      time: 13,
+    },
+    hamper: {
+      plant: "packing",
+      name: "Export hamper",
+      input: { cheese: 1, biscuits: 2, bread: 1 },
+      out: "hamper",
+      qty: 1,
+      time: 19,
+    },
+  };
+  const lines = ["mill", "creamery", "bakery", "packing"];
+  const offices = {
+    supply: {
+      name: "Purchasing office",
+      cost: [180, 440],
+      roles: [
+        "Standing orders replenish raw materials from contracted growers.",
+        "Volume purchasing cuts supplier prices by 18%.",
+      ],
+    },
+    planning: {
+      name: "Production office",
+      cost: [220, 570],
+      roles: [
+        "Runs repeat batches up to each line’s stock target.",
+        "Plans recipes and intermediate goods against the current freight order.",
+      ],
+    },
+    dispatch: {
+      name: "Dispatch office",
+      cost: [175, 465],
+      roles: [
+        "Schedules farm pickups before drawing on suppliers.",
+        "Dispatches freight orders and books the next buyer automatically.",
+      ],
+    },
+    engineering: {
+      name: "Engineering office",
+      cost: [190, 430],
+      roles: [
+        "Schedules paid preventive service below 60% condition.",
+        "Improves line speed by 15% and adds two power units per district.",
+      ],
+    },
+    sales: {
+      name: "Sales office",
+      cost: [150, 390],
+      roles: [
+        "Sells excess finished goods above the stock target.",
+        "Negotiates an extra 12% on spot-market sales.",
+      ],
+    },
+    quality: {
+      name: "Quality laboratory",
+      cost: [220, 460],
+      roles: [
+        "Grades outbound freight, adding a 6% certified premium to contracts.",
+        "Improved handling halves daily spoilage above cold-room capacity.",
+      ],
+    },
+    research: {
+      name: "Research office",
+      cost: [290, 630],
+      roles: [
+        "Heat recovery reduces the energy bill on each processing batch.",
+        "Continuous processing shortens recipe times by 18%.",
+      ],
+    },
+    people: {
+      name: "People office",
+      cost: [140, 310],
+      roles: [
+        "Cross-trains crews and shortens scheduled service to five seconds.",
+        "Shift training improves every production line’s speed by 10%.",
+      ],
+    },
+    finance: {
+      name: "Finance office",
+      cost: [120, 320],
+      roles: [
+        "Opens a $1,600 working-capital line at 2% per farm day.",
+        "Raises the credit line to $4,000 and cuts interest to 1% per farm day.",
+      ],
+    },
+  };
+  const orders = [
+    {
+      buyer: "County grain cooperative",
+      name: "Flour consignment",
+      goods: { flour: 6 },
+    },
+    {
+      buyer: "Milltown grocers",
+      name: "Breakfast delivery",
+      goods: { butter: 4, bread: 6 },
+    },
+    {
+      buyer: "Valley food hub",
+      name: "Farmhouse selection",
+      goods: { cheese: 4, biscuits: 4 },
+    },
+    { buyer: "Regional grocers", name: "Pantry shipment", goods: { crate: 4 } },
+    {
+      buyer: "Harbor merchants",
+      name: "Mixed export cargo",
+      goods: { hamper: 2, bread: 6 },
+    },
+    {
+      buyer: "National food cooperative",
+      name: "Distribution contract",
+      goods: { crate: 4, hamper: 3, cheese: 4 },
+    },
+  ];
+  const blank = () => Object.fromEntries(goods.map((k) => [k, 0]));
+  function newRegion() {
+    const plants = Object.fromEntries(
+      Object.keys(facilities).map((k) => [
+        k,
+        {
+          level: 0,
+          recipe:
+            k === "mill"
+              ? "flour"
+              : k === "creamery"
+                ? "butter"
+                : k === "bakery"
+                  ? "bread"
+                  : k === "packing"
+                    ? "crate"
+                    : null,
+          auto: true,
+          target: 12,
+          condition: 100,
+          job: null,
+          service: 0,
+          produced: 0,
+          busy: 0,
+        },
+      ]),
+    );
+    return {
+      owned: false,
+      stock: blank(),
+      plants,
+      freight: [],
+      cold: 0,
+      priority: "balanced",
+      orders: 0,
+      booked: false,
+      delivered: {},
+      started: 0,
+      shipped: 0,
+      spoiled: 0,
+      output: 0,
+      batches: 0,
+      history: [],
+      sampleAt: 0,
+      sampleOutput: 0,
+      sampleShip: 0,
+      board: [],
+      clock: 0,
+      grower: { until: 0, prices: {} },
+      policies: {
+        supply: true,
+        planning: true,
+        dispatch: true,
+        engineering: true,
+        sales: true,
+      },
+      reserve: 4,
+      depotDay: 0,
+    };
+  }
+  function fresh() {
+    return {
+      version: 1,
+      headquarters: 1,
+      regions: regions.map(newRegion),
+      offices: Object.fromEntries(Object.keys(offices).map((k) => [k, 0])),
+      debt: 0,
+      capital: 1250,
+      freightOrders: 0,
+      champion: false,
+      lastInterestDay: 1,
+      log: [],
+    };
+  }
+  const init = (s) => (s.industry ??= fresh());
+  const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+  const batchQty = (p) => (p.job ? recipes[p.job.recipe].qty * p.job.runs : 0);
+  function event(s, d, msg) {
+    const log = d ? d.board : s.industry.log;
+    log.unshift({ at: s.elapsed, msg });
+    if (log.length > 18) log.length = 18;
+  }
+  function account(s, value, label) {
+    S.ledger(s, value, label);
+  }
+  function cost(s, value, label) {
+    if (s.cash < value) return false;
+    account(s, -value, label);
+    return true;
+  }
+  function gross(s, i, key) {
+    return Math.max(
+      1,
+      Math.round(
+        baseGoods[key] *
+          (i === 2 ? 1.18 : 1) *
+          (1 + 0.035 * Math.sin(S.day(s) + i + goods.indexOf(key))) *
+          (s.industry.offices.sales === 2 ? 1.12 : 1),
+      ),
+    );
+  }
+  function growerSpot(s, i, k) {
+    return Math.ceil(
+      baseGoods[k] *
+        (i === 0 && k === "wheat" ? 0.85 : 1) *
+        (s.industry.offices.supply === 2 ? 1.02 : 1.24) *
+        (1 + 0.12 * Math.sin(S.day(s) + goods.indexOf(k))),
+    );
+  }
+  function supplier(s, i, k) {
+    const deal = s.industry.regions[i].grower;
+    return deal.until > S.day(s) && deal.prices[k] !== undefined
+      ? deal.prices[k]
+      : growerSpot(s, i, k);
+  }
+  function lockRates(s, i) {
+    if (!s.industry.offices.supply)
+      return "Hire a purchasing officer to negotiate a grower agreement.";
+    const d = s.industry.regions[i],
+      day = S.day(s);
+    if (d.grower.until > day) return "The existing agreement is still active.";
+    if (!cost(s, 45, "Grower rate agreement"))
+      return "The grower agreement costs $45.";
+    d.grower = {
+      until: day + 3,
+      prices: Object.fromEntries(
+        raw.map((k) => [k, Math.max(1, Math.round(growerSpot(s, i, k) * 0.9))]),
+      ),
+    };
+    return "Grower rates locked through day " + (day + 2) + ".";
+  }
+  function info(s, i) {
+    const d = s.industry.regions[i],
+      n = d.orders;
+    const sequence = n < 6 ? (n + i) % 6 : 3 + ((n + i) % 3);
+    const base = orders[sequence],
+      factor = 1 + Math.min(9, Math.floor(n / 6));
+    const requested = Object.fromEntries(
+      Object.entries(base.goods).map(([k, v]) => [k, v * factor]),
+    );
+    const value = Math.round(
+      Object.entries(requested).reduce((n, [k, v]) => n + baseGoods[k] * v, 0) *
+        (i === 2 ? 1.7 : 1.5) +
+        90,
+    );
+    return { ...base, goods: requested, reward: value, due: 240 + factor * 90 };
+  }
+  function need(s, i, k) {
+    const d = s.industry.regions[i],
+      book = info(s, i);
+    return Math.max(
+      0,
+      (book.goods[k] || 0) -
+        (d.delivered[k] || 0) -
+        d.freight
+          .filter((t) => t.kind === "contract" && t.item === k)
+          .reduce((a, t) => a + t.qty, 0),
+    );
+  }
+  function capacity(d) {
+    return 48 + 32 * d.plants.depot.level;
+  }
+  function space(s, i) {
+    const d = s.industry.regions[i];
+    const incoming = s.industry.regions
+      .flatMap((r) => r.freight)
+      .filter((t) => t.to === i)
+      .reduce((n, t) => n + t.qty, 0);
+    return Math.max(
+      0,
+      capacity(d) -
+        sum(d.stock) -
+        incoming -
+        lines.reduce((n, k) => n + batchQty(d.plants[k]), 0),
+    );
+  }
+  function stockInMotion(s, i, k) {
+    return s.industry.regions
+      .flatMap((r) => r.freight)
+      .filter((t) => t.to === i && t.item === k)
+      .reduce((a, t) => a + t.qty, 0);
+  }
+  function capacityPower(s, d) {
+    return (
+      2 +
+      3 * d.plants.power.level +
+      (s.industry.offices.engineering === 2 ? 2 : 0)
+    );
+  }
+  function demand(d) {
+    return lines.reduce(
+      (n, k) =>
+        n + (d.plants[k].job ? facilities[k].kw * d.plants[k].job.runs : 0),
+      0,
+    );
+  }
+  function powerFactor(s, d, k) {
+    const max = capacityPower(s, d),
+      asked = demand(d);
+    if (asked <= max) return 1;
+    const lead = d.plants[d.priority];
+    if (!lead?.job) return max / asked;
+    const dedicated = facilities[d.priority].kw * lead.job.runs;
+    if (k === d.priority) return Math.min(1, max / dedicated);
+    return Math.max(0, (max - dedicated) / Math.max(1, asked - dedicated));
+  }
+  function loadSize(d) {
+    return 4 + 4 * d.plants.depot.level;
+  }
+  function fleet(d) {
+    return d.plants.depot.level;
+  }
+  const freeFreight = (d) => d.freight.length < Math.max(3, fleet(d) * 3);
+  function send(s, i, kind, item, amount, to = -1) {
+    const d = s.industry.regions[i];
+    if (!d.owned || !Object.hasOwn(names, item) || !freeFreight(d)) return 0;
+    let qty = Math.floor(Math.min(amount, loadSize(d)));
+    if (qty <= 0 || !Number.isFinite(qty)) return 0;
+    let unit = 0;
+    if (kind === "farm" || kind === "supplier") {
+      to = i;
+      qty = Math.min(qty, space(s, i));
+      if (kind === "farm") {
+        qty = Math.min(qty, s.stock[item] || 0);
+        if (qty <= 0) return 0;
+        s.stock[item] -= qty;
+      } else {
+        if (!raw.includes(item)) return 0;
+        unit = supplier(s, i, item);
+        qty = Math.min(qty, Math.floor(s.cash / unit));
+        if (qty <= 0) return 0;
+        cost(s, qty * unit, "Grower purchase · " + names[item]);
+      }
+    } else {
+      qty = Math.min(qty, d.stock[item]);
+      if (kind === "contract") {
+        if (!d.booked) return 0;
+        qty = Math.min(qty, need(s, i, item));
+      } else if (kind === "transfer") {
+        if (to === i || !s.industry.regions[to]?.owned) return 0;
+        qty = Math.min(qty, space(s, to));
+      } else if (kind === "sale") unit = gross(s, i, item);
+      else return 0;
+      if (qty <= 0) return 0;
+      d.stock[item] -= qty;
+    }
+    const duration =
+      (kind === "farm"
+        ? 10
+        : kind === "supplier"
+          ? 16
+          : kind === "transfer"
+            ? 22
+            : 18) /
+      (1 + 0.17 * (d.plants.depot.level - 1));
+    d.freight.push({
+      kind,
+      item,
+      qty,
+      to,
+      unit,
+      time: 0,
+      duration,
+      active: false,
+    });
+    return qty;
+  }
+  function book(s, i) {
+    const d = s.industry.regions[i];
+    if (!d.owned || d.booked) return;
+    d.booked = true;
+    d.delivered = {};
+    d.started = s.elapsed;
+    event(s, d, "Booked " + info(s, i).name + ".");
+  }
+  function dispatch(s, i) {
+    let count = 0;
+    for (const [k] of Object.entries(info(s, i).goods))
+      count += send(s, i, "contract", k, need(s, i, k));
+    return count;
+  }
+  function completeTender(s, i) {
+    const d = s.industry.regions[i],
+      b = info(s, i);
+    if (!Object.entries(b.goods).every(([k, v]) => (d.delivered[k] || 0) >= v))
+      return;
+    const reward =
+      b.reward +
+      (s.elapsed - d.started <= b.due ? Math.round(b.reward * 0.12) : 0) +
+      (s.industry.offices.quality ? Math.round(b.reward * 0.06) : 0);
+    account(s, reward, b.name + " · " + regions[i].name);
+    d.orders++;
+    d.booked = false;
+    d.delivered = {};
+    s.industry.freightOrders++;
+    event(s, d, b.name + " delivered · $" + reward + ".");
+    event(s, null, regions[i].name + " completed " + b.name + ".");
+  }
+  function arrive(s, i, t) {
+    const d = s.industry.regions[i];
+    if (t.to >= 0) {
+      s.industry.regions[t.to].stock[t.item] += t.qty;
+      event(
+        s,
+        s.industry.regions[t.to],
+        t.qty +
+          " " +
+          names[t.item] +
+          " received by " +
+          (t.kind === "farm"
+            ? "farm truck"
+            : t.kind === "supplier"
+              ? "grower delivery"
+              : "regional freight") +
+          ".",
+      );
+      return;
+    }
+    d.shipped += t.qty;
+    if (t.kind === "sale") {
+      account(
+        s,
+        t.qty * t.unit,
+        regions[i].name + " · " + names[t.item] + " sale",
+      );
+      event(
+        s,
+        d,
+        "Sold " + t.qty + " " + names[t.item] + " for $" + t.qty * t.unit + ".",
+      );
+    } else {
+      d.delivered[t.item] = (d.delivered[t.item] || 0) + t.qty;
+      completeTender(s, i);
+    }
+  }
+  function quote(d, k) {
+    return Math.round(facilities[k].base * (1 + d.plants[k].level * 0.85));
+  }
+  function commission(s, i) {
+    const ind = init(s),
+      d = ind.regions[i],
+      meta = regions[i];
+    if (d.owned) return "This district is already operating.";
+    if (i === 0 && s.completed < 1)
+      return "Complete the village bakery farm contract to secure the railhead deed.";
+    if (i > 0 && (!ind.regions[i - 1].owned || ind.freightOrders < meta.orders))
+      return (
+        "Open the previous district and complete " +
+        meta.orders +
+        " freight orders."
+      );
+    if (!cost(s, meta.cost, meta.name + " lease"))
+      return "A district lease costs $" + meta.cost + ".";
+    d.owned = true;
+    for (const k of ["depot", "power", "mill"]) d.plants[k].level = 1;
+    d.stock.wheat = 8;
+    d.depotDay = S.day(s);
+    d.sampleAt = s.elapsed;
+    book(s, i);
+    event(s, null, "Commissioned " + meta.name + ".");
+    return (
+      meta.name + " is open. Start the mill with your first wheat delivery."
+    );
+  }
+  function start(s, i, k) {
+    const d = s.industry.regions[i],
+      p = d.plants[k];
+    if (!p || !lines.includes(k) || !p.level)
+      return "Build the production line first.";
+    if (p.job) return "A batch is already in progress.";
+    if (p.service > 0) return "Service is in progress.";
+    const r = recipes[p.recipe];
+    let runs = Math.min(
+      p.level,
+      ...Object.entries(r.input).map(([key, n]) =>
+        Math.floor(d.stock[key] / n),
+      ),
+    );
+    if (!runs)
+      return (
+        "Waiting for " +
+        Object.entries(r.input)
+          .filter(([key, n]) => d.stock[key] < n)
+          .map(([key, n]) => n + " " + names[key])
+          .join(", ") +
+        "."
+      );
+    const costPer = Math.max(
+      1,
+      1 + p.level - (s.industry.offices.research ? 1 : 0),
+    );
+    runs = Math.min(runs, Math.floor(s.cash / costPer));
+    if (!runs) return "Working capital is too low to start the batch.";
+    if (space(s, i) + sum(r.input) * runs < r.qty * runs)
+      return "The warehouse needs more output space.";
+    cost(s, runs * costPer, regions[i].name + " · processing energy");
+    for (const [key, n] of Object.entries(r.input)) d.stock[key] -= n * runs;
+    p.job = { recipe: p.recipe, runs, progress: 0 };
+    return "Started " + r.name + " · " + r.qty * runs + " units.";
+  }
+  function service(s, i, k) {
+    const p = s.industry.regions[i].plants[k];
+    if (!lines.includes(k) || !p.level || p.condition >= 99 || p.service > 0)
+      return "The line does not need service.";
+    const amount = Math.ceil((100 - p.condition) * 0.55);
+    if (!cost(s, amount, "Plant maintenance · " + facilities[k].name))
+      return "Maintenance needs $" + amount + ".";
+    p.service = s.industry.offices.people ? 5 : 7;
+    return "Engineers are servicing the line for " + p.service + " seconds.";
+  }
+  function build(s, i, k) {
+    const d = s.industry.regions[i],
+      p = d.plants[k];
+    if (!d.owned) return "Commission this district first.";
+    if (!p || p.level >= 4) return "This facility is fully expanded.";
+    const price = quote(d, k);
+    if (!cost(s, price, regions[i].name + " · " + facilities[k].name))
+      return "This build costs $" + price + ".";
+    p.level++;
+    event(s, d, facilities[k].name + " expanded to level " + p.level + ".");
+    return facilities[k].name + " is now level " + p.level + ".";
+  }
+  function purchaseOffice(s, k) {
+    const ind = s.industry,
+      level = ind.offices[k],
+      office = offices[k];
+    if (!office || level >= 2) return "Department fully staffed.";
+    if (!ind.regions.some((r) => r.owned))
+      return "Open a district before hiring head-office staff.";
+    if (sum(ind.offices) >= desks(ind))
+      return "The office is full. Add a floor to create more desks.";
+    if (!cost(s, office.cost[level], office.name + " staffing"))
+      return "Staffing requires $" + office.cost[level] + ".";
+    ind.offices[k]++;
+    event(s, null, office.name + " advanced to level " + (level + 1) + ".");
+    return office.name + " is operating at level " + (level + 1) + ".";
+  }
+  function desks(ind) {
+    return ind.headquarters * 4;
+  }
+  function floor(s) {
+    const ind = s.industry;
+    if (!ind.regions[0].owned) return "Commission the railhead first.";
+    if (ind.headquarters >= 5) return "The headquarters is fully expanded.";
+    if (!cost(s, ind.headquarters * 270, "Headquarters expansion"))
+      return "The next office floor costs $" + ind.headquarters * 270 + ".";
+    ind.headquarters++;
+    return "Added four desks for department staff.";
+  }
+  function replacement(s, i, key) {
+    const r = Object.values(recipes).find((r) => r.out === key);
+    if (!r) return supplier(s, i, key);
+    const level = s.industry.regions[i].plants[r.plant].level || 1;
+    return (
+      (Object.entries(r.input).reduce(
+        (n, [k, v]) => n + replacement(s, i, k) * v,
+        0,
+      ) +
+        Math.max(1, 1 + level - (s.industry.offices.research ? 1 : 0)) /
+          level) /
+      r.qty
+    );
+  }
+  function capital(s, repay) {
+    const ind = s.industry,
+      rank = ind.offices.finance;
+    if (!rank) return "Hire a finance officer to open a credit line.";
+    const limit = rank === 2 ? 4000 : 1600;
+    const n = repay
+      ? Math.min(400, ind.debt, s.cash)
+      : Math.min(400, limit - ind.debt);
+    if (n <= 0)
+      return repay
+        ? "No principal can be repaid."
+        : "The credit line is fully drawn.";
+    s.cash += repay ? -n : n;
+    ind.debt += repay ? -n : n;
+    s.transactions.unshift({
+      at: s.elapsed,
+      why: repay ? "Credit principal repaid" : "Working capital drawn",
+      amount: repay ? -n : n,
+    });
+    s.transactions.length = Math.min(60, s.transactions.length);
+    return repay
+      ? "Repaid $" + n + " of principal."
+      : "Drew $" + n + " in working capital.";
+  }
+  function bill(s) {
+    const ind = s.industry,
+      day = S.day(s);
+    if (day <= ind.lastInterestDay) return;
+    const days = day - ind.lastInterestDay;
+    ind.lastInterestDay = day;
+    if (ind.debt) {
+      const interest = Math.ceil(
+          ind.debt * (ind.offices.finance === 2 ? 0.01 : 0.02) * days,
+        ),
+        paid = Math.min(s.cash, interest);
+      if (paid) account(s, -paid, "Credit interest");
+      const accrued = interest - paid;
+      if (accrued) {
+        ind.debt += accrued;
+        s.costs += accrued;
+        s.transactions.unshift({
+          at: s.elapsed,
+          why: "Interest added to principal",
+          amount: -accrued,
+        });
+        s.transactions.length = Math.min(60, s.transactions.length);
+      }
+    }
+  }
+  function coldCapacity(d) {
+    return 6 + 18 * d.cold;
+  }
+  function refrigerate(s, i) {
+    const d = s.industry.regions[i];
+    if (d.cold >= 4) return "All cold rooms are installed.";
+    const price = 140 * (d.cold + 1);
+    if (!cost(s, price, "Refrigerated warehouse"))
+      return "The cold room costs $" + price + ".";
+    d.cold++;
+    return "Cold storage expanded to " + coldCapacity(d) + " units.";
+  }
+  function spoil(s, d) {
+    const day = S.day(s);
+    if (day <= d.depotDay) return;
+    d.depotDay = day;
+    let excess = Math.max(
+      0,
+      chilled.reduce((n, k) => n + d.stock[k], 0) - coldCapacity(d),
+    );
+    let lost = 0;
+    for (const k of chilled) {
+      const n = Math.min(d.stock[k], excess);
+      const loss = Math.ceil(
+        n * (s.industry.offices.quality === 2 ? 0.125 : 0.25),
+      );
+      d.stock[k] -= loss;
+      excess -= n;
+      lost += loss;
+    }
+    if (lost) {
+      d.spoiled += lost;
+      event(s, d, lost + " units spoiled above cold-room capacity.");
+    }
+  }
+  // Break the current order into its component recipes, net of stock and work in progress.
+  function plan(s, i) {
+    const d = s.industry.regions[i],
+      demand = {},
+      available = { ...d.stock };
+    for (const k of goods) available[k] += stockInMotion(s, i, k);
+    for (const k of lines) {
+      const p = d.plants[k];
+      if (p.job) available[recipes[p.job.recipe].out] += batchQty(p);
+    }
+    const requireGood = (k, n) => {
+      const onHand = Math.min(available[k], n);
+      available[k] -= onHand;
+      n -= onHand;
+      if (n <= 0) return;
+      demand[k] = (demand[k] || 0) + n;
+      const rec = Object.values(recipes).find((r) => r.out === k);
+      if (rec)
+        for (const [part, qty] of Object.entries(rec.input))
+          requireGood(part, qty * Math.ceil(n / rec.qty));
+    };
+    if (d.booked)
+      for (const k of Object.keys(info(s, i).goods))
+        requireGood(k, need(s, i, k));
+    return demand;
+  }
+  function automate(s, i) {
+    const ind = s.industry,
+      d = ind.regions[i],
+      office = ind.offices,
+      policy = d.policies;
+    if (office.dispatch === 2 && policy.dispatch) {
+      if (!d.booked) book(s, i);
+      dispatch(s, i);
+    }
+    const needs = plan(s, i);
+    for (const k of lines) {
+      const p = d.plants[k];
+      if (!p.level) continue;
+      if (
+        office.engineering &&
+        policy.engineering &&
+        p.condition < 60 &&
+        !p.service
+      ) {
+        service(s, i, k);
+        continue;
+      }
+      if (p.job || p.service || !office.planning || !policy.planning || !p.auto)
+        continue;
+      const choices = Object.entries(recipes).filter(([, r]) => r.plant === k);
+      const wanted = choices.filter(([, r]) => (needs[r.out] || 0) > 0);
+      if (office.planning === 2 && wanted.length) {
+        const viable = wanted.find(([, r]) =>
+          Object.entries(r.input).every(([key, n]) => d.stock[key] >= n),
+        );
+        p.recipe = (viable || wanted[0])[0];
+        start(s, i, k);
+      } else if (
+        (office.planning === 1 || !d.booked) &&
+        d.stock[recipes[p.recipe].out] < p.target
+      )
+        start(s, i, k);
+    }
+    if (
+      (office.dispatch && policy.dispatch) ||
+      (office.supply && policy.supply)
+    ) {
+      // Purchase against material requirements. Never reserve the same shipment twice.
+      const wanted = raw
+        .map((k) => {
+          let goal = d.booked && office.planning === 2 ? needs[k] || 0 : 0;
+          if (office.planning < 2 || !d.booked) {
+            for (const p of Object.values(d.plants)) {
+              if (
+                p.level &&
+                p.recipe &&
+                p.auto &&
+                p.target > d.stock[recipes[p.recipe].out] &&
+                recipes[p.recipe].input[k]
+              )
+                goal = Math.max(goal, 8 - d.stock[k] - stockInMotion(s, i, k));
+            }
+          }
+          return [k, goal];
+        })
+        .filter(([, n]) => n > 0)
+        .sort((a, b) => b[1] - a[1]);
+      for (const [k, n] of wanted) {
+        let missing = n;
+        if (office.dispatch && policy.dispatch)
+          missing -= send(
+            s,
+            i,
+            "farm",
+            k,
+            Math.min(n, Math.max(0, (s.stock[k] || 0) - d.reserve)),
+          );
+        if (missing > 0 && office.supply && policy.supply)
+          send(s, i, "supplier", k, missing);
+        if (!freeFreight(d)) break;
+      }
+    }
+    if (office.sales && policy.sales && freeFreight(d)) {
+      for (const k of goods.filter((k) => !raw.includes(k) && k !== "clover")) {
+        const headroom =
+          d.stock[k] - Math.max(12, d.booked ? info(s, i).goods[k] || 0 : 0);
+        if (headroom >= 4) {
+          send(s, i, "sale", k, headroom);
+          break;
+        }
+      }
+    }
+  }
+  function tick(s, dt) {
+    const ind = init(s);
+    bill(s);
+    for (const [i, d] of ind.regions.entries()) {
+      if (!d.owned) continue;
+      spoil(s, d);
+      const occupied = d.freight.filter((t) => t.active).length;
+      let free = fleet(d) - occupied;
+      for (const t of d.freight) {
+        if (!t.active && free > 0) {
+          t.active = true;
+          free--;
+        }
+        if (t.active) t.time += dt;
+      }
+      const arrived = d.freight.filter((t) => t.time >= t.duration);
+      d.freight = d.freight.filter((t) => t.time < t.duration);
+      for (const t of arrived) arrive(s, i, t);
+      for (const k of lines) {
+        const p = d.plants[k];
+        if (p.service > 0) {
+          p.service = Math.max(0, p.service - dt);
+          if (!p.service) p.condition = 100;
+          continue;
+        }
+        if (!p.job) continue;
+        const r = recipes[p.job.recipe],
+          factor = powerFactor(s, d, k);
+        p.busy += dt * factor;
+        p.job.progress +=
+          (dt / r.time) *
+          (0.55 + p.condition * 0.0045) *
+          (i === 1 ? 1.2 : 1) *
+          (ind.offices.engineering === 2 ? 1.15 : 1) *
+          (ind.offices.research === 2 ? 1.22 : 1) *
+          (ind.offices.people === 2 ? 1.1 : 1) *
+          factor;
+        if (p.job.progress >= 1) {
+          const n = batchQty(p);
+          d.stock[r.out] += n;
+          p.produced += n;
+          d.output += n;
+          d.batches++;
+          p.condition = Math.max(30, p.condition - 3);
+          p.job = null;
+          event(s, d, r.name + " finished · " + n + " units.");
+        }
+      }
+      d.clock += dt;
+      if (d.clock >= 2) {
+        d.clock %= 2;
+        automate(s, i);
+      }
+      if (s.elapsed - d.sampleAt >= 5) {
+        d.history.push({
+          out: d.output - d.sampleOutput,
+          ship: d.shipped - d.sampleShip,
+        });
+        if (d.history.length > 12) d.history.shift();
+        d.sampleOutput = d.output;
+        d.sampleShip = d.shipped;
+        d.sampleAt = s.elapsed;
+      }
+    }
+    if (
+      !ind.champion &&
+      ind.regions.every((d) => d.owned && d.orders >= 2) &&
+      ind.freightOrders >= 12
+    ) {
+      ind.champion = true;
+      event(
+        s,
+        null,
+        "National distributor charter earned. New wholesale orders continue.",
+      );
+    }
+  }
+  function action(s, i, verb, k = "", value = "") {
+    const ind = init(s),
+      d = ind.regions[i];
+    if (!d) return "Choose a district.";
+    if (verb === "commission") return commission(s, i);
+    if (verb === "floor") return floor(s);
+    if (verb === "office") return purchaseOffice(s, k);
+    if (verb === "borrow" || verb === "repay")
+      return capital(s, verb === "repay");
+    if (!d.owned) return "Commission the district to start operations.";
+    if (verb === "build") return build(s, i, k);
+    if (verb === "grower") return lockRates(s, i);
+    if (verb === "cold") return refrigerate(s, i);
+    if (verb === "start") return start(s, i, k);
+    if (verb === "service") return service(s, i, k);
+    if (verb === "book") {
+      book(s, i);
+      return "Freight order booked.";
+    }
+    if (verb === "dispatch") {
+      const n = dispatch(s, i);
+      return n
+        ? n + " units booked for delivery."
+        : "No requested stock or available freight slots.";
+    }
+    if (verb === "recipe" && recipes[value]?.plant === k) {
+      d.plants[k].recipe = value;
+      return "Recipe set for the next batch.";
+    }
+    if (verb === "auto" && lines.includes(k)) {
+      d.plants[k].auto = !d.plants[k].auto;
+      return (
+        "Automatic scheduling " + (d.plants[k].auto ? "enabled." : "paused.")
+      );
+    }
+    if (verb === "target" && lines.includes(k)) {
+      d.plants[k].target = [4, 8, 12, 24, 36].includes(+value) ? +value : 12;
+      return "Finished stock target updated.";
+    }
+    if (verb === "reserve") {
+      d.reserve = [0, 4, 8, 12, 20].includes(+value) ? +value : 4;
+      return "Farm safety stock updated.";
+    }
+    if (verb === "priority" && ["balanced", ...lines].includes(value)) {
+      d.priority = value;
+      return "Power allocation updated.";
+    }
+    if (verb === "policy" && Object.hasOwn(d.policies, k)) {
+      d.policies[k] = !d.policies[k];
+      return (
+        "Department automation " + (d.policies[k] ? "enabled." : "paused.")
+      );
+    }
+    if (["farm", "supplier", "sale", "transfer"].includes(verb)) {
+      const qty =
+        verb === "transfer" ? loadSize(d) : Number(value) || loadSize(d);
+      const n = send(
+        s,
+        i,
+        verb,
+        k,
+        qty,
+        verb === "transfer" ? Number(value) : -1,
+      );
+      return n
+        ? "Booked " + n + " " + names[k] + " for freight."
+        : "No load available. Check stock, cash, freight slots and destination capacity.";
+    }
+    return "Choose a district action.";
+  }
+  function established() {
+    const s = S.fresh(),
+      ind = init(s);
+    s.completed = 3;
+    s.contract = { index: 3, started: 0, delivered: {}, accepted: true };
+    s.harvested = 120;
+    Object.assign(s.levels, {
+      field: 3,
+      barn: 3,
+      mill: 1,
+      dairy: 3,
+      coop: 3,
+      market: 2,
+    });
+    Object.assign(s.stock, {
+      wheat: 22,
+      corn: 8,
+      milk: 20,
+      eggs: 12,
+      clover: 12,
+    });
+    ind.headquarters = 3;
+    ind.capital = 3200;
+    s.cash = 3200;
+    const d = ind.regions[0];
+    d.owned = true;
+    Object.assign(ind.offices, {
+      supply: 1,
+      planning: 2,
+      dispatch: 2,
+      engineering: 1,
+      sales: 1,
+      finance: 1,
+    });
+    for (const k in d.plants) d.plants[k].level = k === "depot" ? 2 : 1;
+    d.plants.power.level = 2;
+    d.cold = 1;
+    Object.assign(d.stock, {
+      wheat: 12,
+      milk: 10,
+      eggs: 6,
+      flour: 4,
+      butter: 2,
+    });
+    d.orders = 1;
+    ind.freightOrders = 1;
+    book(s, 0);
+    d.depotDay = 1;
+    event(
+      s,
+      d,
+      "First cooperative shift opened. Head office is scheduling the breakfast delivery.",
+    );
+    return s;
+  }
+  function verify(ind) {
+    const integer = (n, max = 1e9) => Number.isInteger(n) && n >= 0 && n <= max,
+      number = (n) =>
+        Number.isFinite(n) && n >= 0 && n <= Number.MAX_SAFE_INTEGER;
+    const record = (o, keys, check) =>
+      o &&
+      typeof o === "object" &&
+      !Array.isArray(o) &&
+      keys.every((k) => Object.hasOwn(o, k) && check(o[k], k)) &&
+      Object.keys(o).every((k) => keys.includes(k));
+    const log = (l) =>
+      Array.isArray(l) &&
+      l.length <= 18 &&
+      l.every(
+        (e) =>
+          e && number(e.at) && typeof e.msg === "string" && e.msg.length < 512,
+      );
+    if (
+      !ind ||
+      ind.version !== 1 ||
+      !integer(ind.headquarters, 5) ||
+      !ind.headquarters ||
+      !Array.isArray(ind.regions) ||
+      ind.regions.length !== 3 ||
+      !record(ind.offices, Object.keys(offices), (l) => integer(l, 2)) ||
+      ![ind.debt, ind.capital, ind.freightOrders, ind.lastInterestDay].every(
+        number,
+      ) ||
+      typeof ind.champion !== "boolean" ||
+      !log(ind.log)
+    )
+      return false;
+    return ind.regions.every(
+      (d) =>
+        d &&
+        typeof d.owned === "boolean" &&
+        typeof d.booked === "boolean" &&
+        record(d.stock, goods, (n) => integer(n)) &&
+        record(
+          d.plants,
+          Object.keys(facilities),
+          (p, k) =>
+            p &&
+            integer(p.level, 4) &&
+            (lines.includes(k)
+              ? recipes[p.recipe]?.plant === k
+              : p.recipe === null) &&
+            typeof p.auto === "boolean" &&
+            [p.condition, p.target, p.service, p.produced, p.busy].every(
+              number,
+            ) &&
+            (!p.job ||
+              (recipes[p.job.recipe]?.plant === k &&
+                integer(p.job.runs, 4) &&
+                p.job.runs > 0 &&
+                number(p.job.progress))),
+        ) &&
+        integer(d.cold, 4) &&
+        ["balanced", ...lines].includes(d.priority) &&
+        [
+          d.orders,
+          d.started,
+          d.shipped,
+          d.spoiled,
+          d.output,
+          d.batches,
+          d.sampleAt,
+          d.sampleOutput,
+          d.sampleShip,
+          d.clock,
+          d.reserve,
+          d.depotDay,
+        ].every(number) &&
+        d.grower &&
+        integer(d.grower.until) &&
+        d.grower.prices &&
+        Object.entries(d.grower.prices).every(
+          ([k, v]) => raw.includes(k) && integer(v, 1000),
+        ) &&
+        record(
+          d.policies,
+          ["supply", "planning", "dispatch", "engineering", "sales"],
+          (v) => typeof v === "boolean",
+        ) &&
+        d.delivered &&
+        Object.entries(d.delivered).every(
+          ([k, v]) => goods.includes(k) && integer(v),
+        ) &&
+        log(d.board) &&
+        Array.isArray(d.history) &&
+        d.history.length <= 12 &&
+        d.history.every((h) => h && number(h.out) && number(h.ship)) &&
+        Array.isArray(d.freight) &&
+        d.freight.length <= 12 &&
+        d.freight.every(
+          (t) =>
+            t &&
+            ["farm", "supplier", "sale", "contract", "transfer"].includes(
+              t.kind,
+            ) &&
+            goods.includes(t.item) &&
+            integer(t.qty, 20) &&
+            t.qty > 0 &&
+            [-1, 0, 1, 2].includes(t.to) &&
+            number(t.unit) &&
+            number(t.duration) &&
+            t.duration > 0 &&
+            number(t.time) &&
+            typeof t.active === "boolean",
+        ),
+    );
+  }
+  const api = {
+    regions,
+    goods,
+    raw,
+    names,
+    recipes,
+    facilities,
+    lines,
+    offices,
+    fresh,
+    init,
+    established,
+    verify,
+    info,
+    need,
+    space,
+    capacity,
+    demand,
+    capacityPower,
+    powerFactor,
+    coldCapacity,
+    loadSize,
+    fleet,
+    quote,
+    plan,
+    supplier,
+    gross,
+    desks,
+    replacement,
+    action,
+    tick,
+  };
+  root.FactorySim = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
