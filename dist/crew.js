@@ -25,6 +25,7 @@
   };
   const toolNames = ["Hand tools", "Steel tools", "Precision tools"];
   const tasks = {
+    plow: "Plowing",
     sow: "Sowing",
     water: "Watering",
     fertilize: "Fertilizing",
@@ -32,7 +33,13 @@
   };
   const buildCosts = { coop: 110, dairy: 165, mill: 145 };
   const crops = Object.keys(A.crops);
-  const durations = { sow: 1.05, water: 0.7, fertilize: 0.85, harvest: 1.45 };
+  const durations = {
+    plow: 1.25,
+    sow: 1.05,
+    water: 0.7,
+    fertilize: 0.85,
+    harvest: 1.45,
+  };
   const { tile, barn, rowEdge } = N;
   function extendPlot(s, p, size) {
     const lot = s.crew.plots[p];
@@ -45,6 +52,8 @@
       phase: "empty",
       growth: 0,
       watered: false,
+      plowed: false,
+      fertilized: "",
       soil: 80,
       costBasis: 0,
     };
@@ -52,6 +61,7 @@
   function plot(next = "wheat", size = 12) {
     return {
       next,
+      nutrientPolicy: "off",
       gate: "auto",
       order: null,
       tiles: Array.from({ length: size }, () => newTile(next)),
@@ -118,6 +128,7 @@
     for (const t of c.plots[0].tiles)
       for (const k of ["phase", "crop", "soil", "growth", "watered"])
         t[k] = s.field[k];
+    for (const t of c.plots[0].tiles) t.plowed = t.phase !== "empty";
     if (established) {
       c.plots.push(plot("corn"), plot("clover"), plot("wheat"));
       c.rooms = 3;
@@ -130,6 +141,7 @@
           t.crop = lot.next;
           t.growth = p === 0 ? 1 : (i + 1) / 18;
           t.phase = p === 0 ? "ready" : "growing";
+          t.plowed = true;
         }
     }
   }
@@ -143,63 +155,83 @@
     basketPrice = (c) => 80 * c.baskets;
   const landPrice = (c) => [0, 175, 330, 550][c.plots.length];
   function eligible(t, task) {
-    return task === "sow"
-      ? t.phase === "empty"
-      : task === "harvest"
-        ? t.phase === "ready"
-        : task === "fertilize"
-          ? t.soil < 100
-          : t.phase === "growing" && !t.watered;
+    if (task === "plow") return t.phase === "empty" && !t.plowed;
+    if (task === "sow") return t.phase === "empty" && t.plowed;
+    if (task === "harvest") return t.phase === "ready";
+    if (task === "fertilize") return A.dressable(t);
+    return task === "water" && t.phase === "growing" && !t.watered;
+  }
+  function fieldOrder(task, crop, targets) {
+    return { task, crop, targets, total: targets.length, done: 0 };
   }
   function order(s, p, task, S) {
     const lot = s.crew.plots[p];
     if (lot.order) return "Finish the current order on this acre first.";
-    if (!lot.tiles.some((t) => eligible(t, task)))
-      return "No eligible tiles on this acre.";
-    const targets = lot.tiles
-      .map((t, i) =>
-        eligible(t, task) || (task === "harvest" && t.phase === "growing")
-          ? i
-          : -1,
+    let targets = lot.tiles.flatMap((t, i) =>
+      (
+        task === "sow"
+          ? t.phase === "empty"
+          : eligible(t, task) || (task === "harvest" && t.phase === "growing")
       )
-      .filter((i) => i >= 0);
-    const seedBill = task === "sow" ? A.seedCost(lot.next, targets.length) : 0;
-    if (task === "sow" && s.cash < seedBill)
-      return "Wheat seed is free. Choose wheat or sell produce.";
-    if (task === "fertilize" && !s.compost && s.cash < 12)
-      return "Fertilizer costs $12 or one compost.";
-    const inputCost =
-      task === "sow" ? seedBill : task === "fertilize" && !s.compost ? 12 : 0;
-    if (task === "fertilize" && s.compost) s.compost--;
-    if (inputCost) {
-      S.ledger(
-        s,
-        -inputCost,
-        task === "sow" ? lot.next + " seed" : "Field fertilizer",
-        "materials",
-      );
-      for (const i of targets) {
-        lot.tiles[i].costBasis =
-          (lot.tiles[i].costBasis || 0) + inputCost / targets.length;
+        ? [i]
+        : [],
+    );
+    if (
+      !targets.length ||
+      (task === "harvest" && !lot.tiles.some((t) => eligible(t, task)))
+    )
+      return "No eligible tiles on this acre.";
+    const crop = lot.next;
+    if (task === "sow") {
+      const seedBill = A.seedCost(crop, targets.length);
+      if (s.cash < seedBill)
+        return "Wheat seed is free. Choose wheat or sell produce.";
+      if (seedBill) {
+        S.ledger(s, -seedBill, crop + " seed", "materials");
+        for (const i of targets)
+          lot.tiles[i].costBasis =
+            (lot.tiles[i].costBasis || 0) + seedBill / targets.length;
       }
-    }
-    lot.order = {
-      task,
-      crop: lot.next,
-      targets,
-      total: targets.length,
-      done: 0,
-    };
-    const assignment = s.estate?.assignments[p];
-    if (task === "sow" && assignment) lot.order.estateBuyer = assignment.buyer;
+      const unprepared = targets.filter((i) => !lot.tiles[i].plowed);
+      const o = (lot.order = fieldOrder(
+        unprepared.length ? "plow" : "sow",
+        crop,
+        unprepared.length ? unprepared : targets,
+      ));
+      if (unprepared.length) o.sowAfter = targets;
+      if (s.estate?.assignments[p])
+        o.estateBuyer = s.estate.assignments[p].buyer;
+    } else if (task === "fertilize") {
+      const doses = {};
+      for (const i of targets) {
+        const source = A.reserveDose(s, lot.nutrientPolicy);
+        if (!source) break;
+        doses[i] = source;
+      }
+      targets = targets.slice(0, Object.keys(doses).length);
+      if (!targets.length)
+        return "No usable dressing in stock. Buy fertilizer or collect compost.";
+      lot.order = { ...fieldOrder(task, crop, targets), doses };
+    } else lot.order = fieldOrder(task, crop, targets);
+    const o = lot.order;
     return (
-      tasks[task] +
+      tasks[o.task] +
       " ordered on " +
       names[p] +
       " · " +
-      targets.length +
-      " tiles."
+      o.total +
+      " tiles." +
+      (o.sowAfter ? " Sowing follows the plow." : "")
     );
+  }
+  function finishOrder(lot) {
+    const o = lot.order;
+    if (o.sowAfter) {
+      const next = fieldOrder("sow", o.crop, o.sowAfter);
+      if (o.estateBuyer) next.estateBuyer = o.estateBuyer;
+      if (o.planId !== undefined) next.planId = o.planId;
+      lot.order = next;
+    } else lot.order = null;
   }
   function action(s, verb, k, value, S) {
     const c = s.crew,
@@ -403,7 +435,11 @@
       if (!o) continue;
       for (const i of o.targets) {
         const t = lot.tiles[i];
-        if (!eligible(t, o.task)) continue;
+        if (
+          !eligible(t, o.task) &&
+          !(o.task === "fertilize" && o.prepaidDressing)
+        )
+          continue;
         if (s.crew.workers.some((h) => h.claim?.[0] === p && h.claim[1] === i))
           continue;
         if (
@@ -452,6 +488,7 @@
     const sample = N.sample(s);
     sample.tiles++;
     sample.plots[p]++;
+    if (o.task === "plow") t.plowed = true;
     if (o.task === "sow")
       Object.assign(t, {
         phase: "growing",
@@ -464,7 +501,17 @@
       else delete t.estateBuyer;
     }
     if (o.task === "water") t.watered = true;
-    if (o.task === "fertilize") t.soil = Math.min(100, t.soil + 20);
+    if (o.task === "fertilize") {
+      const source = o.prepaidDressing ? "prepaid" : o.doses[i];
+      if (o.prepaidDressing || A.dressable(t)) {
+        t.soilBeforeDressing = t.soil;
+        t.fertilized = source;
+        t.soil = Math.min(100, t.soil + 20);
+        if (source === "fertilizer")
+          t.costBasis = (t.costBasis || 0) + A.fertilizerUnitCost;
+      } else A.refundDose(s, source);
+      if (o.doses) delete o.doses[i];
+    }
     if (o.task === "harvest") {
       const qty = amount(s, t, i);
       S.orders.source(s, "harvest", t.crop, qty, {
@@ -483,13 +530,16 @@
       t.soil = Math.min(100, Math.max(15, t.soil + A.crops[t.crop].soil));
       t.lastCrop = t.crop;
       t.phase = "empty";
+      t.plowed = false;
+      t.fertilized = "";
+      delete t.soilBeforeDressing;
       t.growth = 0;
       t.watered = false;
       s.wear.field = Math.max(35, s.wear.field - 0.3);
     }
     o.targets = o.targets.filter((n) => n !== i);
     o.done++;
-    if (!o.targets.length) lot.order = null;
+    if (!o.targets.length) finishOrder(lot);
     w.last = w.claim;
     w.claim = null;
     w.state = "idle";
@@ -528,14 +578,31 @@
         }
       const o = lot.order;
       // Watering can be overtaken by ripening while a worker is en route.
-      if (o?.task === "water") {
-        o.targets = o.targets.filter(
-          (i) =>
-            eligible(lot.tiles[i], "water") ||
-            s.crew.workers.some((w) => w.claim?.[0] === p && w.claim[1] === i),
-        );
+      if (
+        o?.task === "water" ||
+        (o?.task === "fertilize" && !o.prepaidDressing)
+      ) {
+        o.targets = o.targets.filter((i) => {
+          const keep =
+            eligible(lot.tiles[i], o.task) ||
+            s.crew.workers.some((w) => w.claim?.[0] === p && w.claim[1] === i);
+          if (!keep && o.doses) {
+            A.refundDose(s, o.doses[i]);
+            delete o.doses[i];
+          }
+          return keep;
+        });
         o.total = o.done + o.targets.length;
         if (!o.targets.length) lot.order = null;
+      }
+      if (
+        !lot.order &&
+        !S.shiftPlan.hasWork(s, p) &&
+        lot.nutrientPolicy !== "off"
+      ) {
+        const supplies = A.inputs(s, p);
+        if (supplies.available && supplies.eligibleTiles)
+          order(s, p, "fertilize", S);
       }
       if (!lot.order && s.levels.field >= 2 && !S.shiftPlan.hasWork(s, p)) {
         if (s.levels.field === 3 && lot.tiles.some((t) => t.phase === "ready"))
@@ -581,6 +648,60 @@
     }
     sync(s);
   }
+  function verifyInputsOrder(lot) {
+    const o = lot.order,
+      indices = o.targets;
+    if (!Array.isArray(indices)) return false;
+    if (
+      o.prepaidDressing !== undefined &&
+      (o.prepaidDressing !== true ||
+        o.task !== "fertilize" ||
+        o.doses !== undefined)
+    )
+      return false;
+    if (o.task === "fertilize" && !o.prepaidDressing) {
+      if (
+        !o.doses ||
+        typeof o.doses !== "object" ||
+        Array.isArray(o.doses) ||
+        Object.keys(o.doses).length !== indices.length
+      )
+        return false;
+      if (!indices.every((i) => ["fertilizer", "compost"].includes(o.doses[i])))
+        return false;
+    } else if (o.doses !== undefined) return false;
+    if (
+      o.task === "plow" &&
+      !indices.every(
+        (i) => lot.tiles[i]?.phase === "empty" && !lot.tiles[i].plowed,
+      )
+    )
+      return false;
+    if (o.sowAfter !== undefined) {
+      return (
+        o.task === "plow" &&
+        Array.isArray(o.sowAfter) &&
+        o.sowAfter.length > 0 &&
+        o.sowAfter.length <= lot.tiles.length &&
+        new Set(o.sowAfter).size === o.sowAfter.length &&
+        o.sowAfter.every(
+          (i) =>
+            Number.isInteger(i) &&
+            i >= 0 &&
+            i < lot.tiles.length &&
+            lot.tiles[i].phase === "empty" &&
+            (lot.tiles[i].plowed || indices.includes(i)),
+        ) &&
+        indices.every((i) => o.sowAfter.includes(i))
+      );
+    }
+    return (
+      o.task !== "sow" ||
+      indices.every(
+        (i) => lot.tiles[i]?.phase === "empty" && lot.tiles[i].plowed,
+      )
+    );
+  }
   function verify(c) {
     const int = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
     const num = (n, max) => Number.isFinite(n) && n >= 0 && n <= max;
@@ -605,6 +726,7 @@
         (l) =>
           l &&
           crops.includes(l.next) &&
+          A.nutrientPolicies.includes(l.nutrientPolicy) &&
           ["auto", "north", "south"].includes(l.gate) &&
           Array.isArray(l.tiles) &&
           [12, 20, 30].includes(l.tiles.length) &&
@@ -612,6 +734,11 @@
             (t) =>
               t &&
               crops.includes(t.crop) &&
+              typeof t.plowed === "boolean" &&
+              ["", "compost", "fertilizer", "prepaid"].includes(t.fertilized) &&
+              (t.soilBeforeDressing === undefined ||
+                (t.fertilized && num(t.soilBeforeDressing, 100))) &&
+              (t.phase === "empty" || t.plowed) &&
               (t.lastCrop === undefined || crops.includes(t.lastCrop)) &&
               ["empty", "growing", "ready"].includes(t.phase) &&
               num(t.growth, 1) &&
@@ -623,6 +750,7 @@
           (l.order === null ||
             (l.order &&
               Object.hasOwn(tasks, l.order.task) &&
+              verifyInputsOrder(l) &&
               crops.includes(l.order.crop) &&
               Array.isArray(l.order.targets) &&
               l.order.targets.every((i) => int(i, 0, l.tiles.length - 1)) &&

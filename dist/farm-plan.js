@@ -28,6 +28,7 @@
     };
     const flowSections = {
       material: "Material flow",
+      fields: "Field conditions",
       dispatch: "Dispatch",
       crew: "Crew time",
       roads: "Road traffic",
@@ -99,7 +100,7 @@
                   ? "#d6b455"
                   : phase === "growing"
                     ? "#8aac6e"
-                    : "#bc9d71") +
+                    : lot.tiles[i].plowed ? "#aa7657" : "#8a8157") +
               '" stroke="' +
               (p === c.selected ? "#806a43" : "#abb99c") +
               '" stroke-width=".5"/>'
@@ -339,6 +340,10 @@
       }
       const [cols, rows] = N.size(length),
         nextLength = length === 12 ? 20 : 30;
+      const deed = s.estate.status === "founded"
+        ? S.estate.extendQuote(s, c.selected) : null;
+      const extensionPrice = deed?.price ?? N.acresPrice(lot);
+      const canExtend = deed ? deed.canAfford : !lot.order && s.cash >= extensionPrice;
       const sectionsByUse = {
         roads: () =>
           '<section class="sheet survey-sheet"><div class="sheet-head"><h2>Estate survey</h2><div class="plan-switch">' +
@@ -390,11 +395,11 @@
                 "Extend to " +
                   nextLength +
                   " tiles · " +
-                  fmt(N.acresPrice(lot)),
+                  fmt(extensionPrice),
                 "",
                 "",
                 "primary",
-                !!lot.order || s.cash < N.acresPrice(lot),
+                !canExtend,
               )
             : "") +
           (s.estate?.status === "founded"
@@ -413,9 +418,12 @@
                 )
               : "") +
           "</div>" +
-          (lot.order && length < 30
-            ? '<p class="hint">Boundary work opens when the current field order finishes.</p>'
-            : "") +
+          (deed
+            ? '<p class="hint">The extension keeps current plantings and crew assignments.' +
+              (deed.seed ? " Keep " + fmt(deed.seed) + " available for the next sowing." : "") + "</p>"
+            : lot.order && length < 30
+              ? '<p class="hint">Boundary work opens when the current field order finishes.</p>'
+              : "") +
           "</section>",
         network: () =>
           '<section class="sheet"><h2>Estate roads</h2>' +
@@ -502,6 +510,48 @@
         Math.round(windowSeconds / 60) +
         ' min</text><text x="456" y="118" text-anchor="end">Now</text></svg>'
       );
+    }
+    function fieldConditions(s) {
+      const labels = {
+        raw: "To plow",
+        furrow: "Prepared",
+        growing: "Growing",
+        ready: "Ripe",
+      };
+      const fields = s.crew.plots.map((lot, p) => {
+        const counts = { raw: 0, furrow: 0, growing: 0, ready: 0 };
+        let dressed = 0, watered = 0, standingYield = 0;
+        const cells = lot.tiles.map((tile, i) => {
+          const stage = tile.phase === "empty"
+            ? (tile.plowed ? "furrow" : "raw")
+            : tile.phase;
+          counts[stage]++;
+          if (tile.fertilized) dressed++;
+          if (tile.phase !== "empty") {
+            if (tile.watered) watered++;
+            standingYield += C.amount(s, tile, i);
+          }
+          const [column, row] = N.cell(i);
+          return `<i class="soil-cell soil-${stage}${tile.fertilized ? " soil-fed" : ""}" style="grid-column:${column + 1};grid-row:${row + 1}"></i>`;
+        }).join("");
+        const [columns] = N.size(lot.tiles.length);
+        const routine = s.shiftPlan?.plots[p]?.routine;
+        const work = lot.order ? C.tasks[lot.order.task]
+          : routine?.enabled ? "Routine active" : "No active order";
+        const states = Object.entries(labels).map(([key, label]) =>
+          `<span><i class="soil-cell soil-${key}" aria-hidden="true"></i>${label} <b>${counts[key]}</b></span>`
+        ).join("");
+        return `<article class="field-sample">
+          <header><h3>${C.names[p]}</h3><small>${work}</small></header>
+          <div class="field-sample-state"><div class="soil-grid" style="--soil-cols:${columns}" aria-hidden="true">${cells}</div><div class="soil-counts">${states}</div></div>
+          ${summary("Dressed ground", dressed + " / " + lot.tiles.length + " tiles")}
+          ${summary("Watered standing crop", watered + " / " + (counts.growing + counts.ready) + " tiles")}
+          ${summary("Standing yield at current care", standingYield + " units")}</article>`;
+      }).join("");
+      return '<section class="sheet field-report"><h2>Field conditions</h2>' +
+        '<p class="hint">Live tile counts. Standing yield estimates what the plants in the ground would produce at their current water, nutrients and equipment level.</p>' +
+        fields +
+        '<button class="secondary" data-tab="estate/fields">Manage field assignments</button></section>';
     }
     function flow(s) {
       const r = readings(s, windowSeconds),
@@ -626,6 +676,7 @@
           .join("") +
         "</div>";
       const sectionsByUse = {
+        fields: () => fieldConditions(s),
         material: () =>
           '<section class="sheet"><h2>Material flow</h2><div class="chart-legend"><span>Harvest</span><span>Barn arrivals</span><span>Shipments</span></div>' +
           chart(s, r) +

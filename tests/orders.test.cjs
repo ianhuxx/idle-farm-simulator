@@ -218,4 +218,6 @@ test("old loaded and waiting consignments migrate without new charges or a secon
   until(s, () => s.completed === 1);
   assert.ok(S.orders.verify(s));
   assert.equal(s.sales, V(s).history[0].paid);
+  assert.ok(s.elapsed <= S.contracts[0].due);
+  assert.equal(s.sales, 185 + 28); // The staged delivery earns the on-time bakery bonus.
 });

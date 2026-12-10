@@ -21,6 +21,55 @@ def saved(page):
     return json.loads(page.evaluate("(slot) => localStorage.getItem(slot)", SAVE))
 
 
+def resume_v8_order(page):
+    # Unedited v8.0.0 export (5366c670): financed oats with Robin walking to
+    # her second tile. The saved sow order has already paid for all twelve.
+    fixture = ROOT / "tests/fixtures/financed-sowing-v8.json"
+    original = json.loads(fixture.read_text())
+    page.get_by_role("button", name="Game settings", exact=True).click()
+    page.locator("#save-import").set_input_files(fixture)
+    page.get_by_text("Save imported. Welcome back to your farm.", exact=True).wait_for()
+    page.get_by_role("button", name="Close dialog", exact=True).click()
+
+    state = saved(page)
+    old_plot = original["crew"]["plots"][0]
+    old_order = old_plot["order"]
+    plot = state["crew"]["plots"][0]
+    for key in ("task", "crop", "done", "total", "targets", "planId", "estateBuyer"):
+        assert plot["order"][key] == old_order[key], key
+    assert old_order["done"] == 1 and old_order["total"] == 12
+    assert state["crew"]["workers"][0]["claim"] == original["crew"]["workers"][0]["claim"]
+    assert state["shiftPlan"]["plots"][0]["routine"]["id"] == original["shiftPlan"]["plots"][0]["routine"]["id"]
+    assert state["cash"] == original["cash"] and state["transactions"] == original["transactions"]
+    assert state["estate"]["debt"] == 325 and state["estate"]["name"] == "Marshgate Farm"
+    assert state["settings"]["paused"] and state["elapsed"] == original["elapsed"]
+    assert [tile["phase"] for tile in plot["tiles"]] == [tile["phase"] for tile in old_plot["tiles"]]
+    assert all(tile["plowed"] and not tile["fertilized"] for tile in plot["tiles"])
+    assert state["agronomy"]["fertilizerDoses"] == state["agronomy"]["looseCompost"] == 0
+    assert state["compost"] == original["compost"]
+
+    # Advance normal UI frames until this exact order finishes. The active
+    # v8 order must complete once, with the existing crop, payment, and buyer.
+    page.clock.install()
+    page.locator('#shift-strip [data-speed="4"]').click()
+    saw_completion = False
+    for _ in range(60):
+        page.clock.run_for(1000)
+        page.evaluate("window.dispatchEvent(new Event('pagehide'))")
+        state = saved(page)
+        for job in state["shiftPlan"]["history"]:
+            if job["id"] == old_order["planId"] and not saw_completion:
+                assert job["task"] == "sow" and job["done"] == 12 and job["total"] == 12
+                assert state["cash"] == original["cash"]
+                assert sum(row["amount"] for row in state["transactions"] if row["why"] == "oats seed") == -7
+                saw_completion = True
+        if state["estate"]["sold"].get("oats", {}).get("qty", 0) > 0:
+            break
+    assert saw_completion and state["estate"]["sold"]["oats"]["revenue"] > 0
+    assert state["shiftPlan"]["plots"][0]["routine"]["id"] == original["shiftPlan"]["plots"][0]["routine"]["id"]
+    print("Resumed the paid v8 sow order at tile two, finished all twelve, and received payment from its standing buyer.")
+
+
 def run(browser):
     context = browser.new_context(viewport={"width": 1100, "height": 650}, offline=True)
     document = (ROOT / "release/Fieldwork-offline.html").read_bytes()
@@ -86,6 +135,7 @@ def run(browser):
     checkpoint = saved(page)
     page.reload()
     assert saved(page)["estate"] == checkpoint["estate"] and saved(page)["cash"] == checkpoint["cash"]
+    resume_v8_order(page)
     assert not failures, failures
     print("Named financed holding, automatic oats harvest and payment, climate technology, loan repayment, adjoining parcel with access, crop reassignment and save recovery passed.")
     context.close()

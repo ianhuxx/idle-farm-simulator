@@ -1,5 +1,5 @@
-/* All geometry is in survey coordinates. The landscape is an original rendered
-   meadow and the buildings are individually lit, transparent architectural models. */
+/* The estate is painted on a survey-aligned pixel grid. Simulation positions stay continuous;
+   only the illustrated layers are snapped to ink pixels before nearest-neighbour presentation. */
 (function (root) {
   "use strict";
   const art = root.FarmWorld.itemArt;
@@ -76,32 +76,189 @@
       const img = new Image();
       img.decoding = "async";
       img.src =
-        root.fieldworkAssets?.["estate-" + name] ||
-        "assets/estate-" + name + ".webp";
+        root.fieldworkAssets?.["pixel-" + name] ||
+        "assets/pixel-" + name + ".png";
       pictures.set(name, { img });
     }
     const entry = pictures.get(name);
     return entry.img.complete && entry.img.naturalWidth ? entry : null;
   }
   function groundShadow(c, x, y, w, h, light) {
-    // At this scale a feathered contact shadow holds the structure to the
-    // meadow without stamping a second, reflected silhouette onto the grass.
-    c.save();
-    c.translate(x + light.shadow * w * 0.13, y - h * 0.035);
-    c.rotate(0.06);
-    c.scale(w * 0.54, Math.max(1, h * 0.13));
-    const shade = c.createRadialGradient(-0.15, 0, 0, 0, 0, 1);
-    shade.addColorStop(
-      0,
-      "rgba(43,42,29," + (light.shadowOpacity + 0.16) + ")",
+    const along = x + w * light.shadow * 0.1,
+      base = y - h * 0.03;
+    ellipse(
+      c,
+      along + w * 0.04,
+      base + 0.4,
+      w * 0.4,
+      Math.max(1.1, h * 0.078),
+      "rgba(50,62,38,.14)",
+      0.05,
     );
-    shade.addColorStop(
-      0.53,
-      "rgba(46,45,32," + light.shadowOpacity * 0.79 + ")",
+    ellipse(
+      c,
+      along,
+      base,
+      w * 0.33,
+      Math.max(0.7, h * 0.054),
+      "rgba(45,56,38,.20)",
+      0.05,
     );
-    shade.addColorStop(1, "rgba(46,45,32,0)");
-    ellipse(c, 0, 0, 1, 1, shade);
-    c.restore();
+  }
+  const understory = new Map();
+  function scrub(kind, variant) {
+    const key = kind + variant;
+    if (understory.has(key)) return understory.get(key);
+    const sheet = document.createElement("canvas");
+    sheet.width = 34;
+    sheet.height = 30;
+    const c = sheet.getContext("2d"),
+      rng = random(1391 + variant * 751);
+    function rect(x, y, w, h, col) {
+      c.fillStyle = col;
+      c.fillRect(Math.round(x), Math.round(y), w, h);
+    }
+    function stamp(rows, palette, x, y) {
+      for (const [j, row] of rows.entries())
+        for (let i = 0; i < row.length; i++)
+          if (row[i] !== " ") rect(x + i, y + j, 1, 1, palette[row[i]]);
+    }
+    if (kind === "rock") {
+      const stone = [
+        "     lllll    ",
+        "   llhhhhhll  ",
+        " lhhhcchhmmml ",
+        "lhhcccccmmmdml",
+        "mccccccmmdddml",
+        "lmmccmmdmdddml",
+        " mmmmdddmdddl ",
+        "  ldddddmmll  ",
+      ];
+      const colors = {
+        l: "#677057",
+        h: "#b5b485",
+        c: "#959779",
+        m: "#828872",
+        d: "#686e60",
+      };
+      stamp(stone, colors, 5, 13);
+      stamp(["  llh ", " lhccm", "lccmmd", " mdddl"], colors, 21, 20);
+      for (const [x, y] of [
+        [8, 17],
+        [9, 16],
+        [14, 18],
+        [24, 22],
+      ])
+        rect(x, y, 2, 1, "#a6ac6c");
+      for (let i = 0; i < 5; i++)
+        rect(
+          4 + rng() * 22,
+          23 + rng() * 3,
+          2,
+          1,
+          i % 2 ? "#8f8864" : "#aaa383",
+        );
+    } else if (kind === "sapling") {
+      rect(15, 9, 2, 17, "#785d3d");
+      rect(14, 24, 5, 2, "#866a43");
+      rect(16, 15, 1, 8, "#b8945a");
+      for (const [x, y] of [
+        [9, 9],
+        [13, 5],
+        [17, 7],
+        [15, 12],
+        [21, 11],
+      ]) {
+        stamp(
+          ["  ll   ", " lcchl ", "hccchmk", " kmmkk "],
+          {
+            l: "#a3b55e",
+            c: "#829e51",
+            h: "#a3b560",
+            m: "#5e824b",
+            k: "#516b43",
+          },
+          x - 2,
+          y + 1,
+        );
+      }
+    } else {
+      const ramp = ["#516c44", "#65834a", "#769650", "#91a85a", "#afba6a"];
+      for (let i = 0; i < 4; i++) {
+        const x = 5 + i * 5,
+          y = 16 + Math.abs(i - 1) * 2 - Math.round(rng() * 2);
+        stamp(
+          [
+            "   lll   ",
+            " llcchml ",
+            "lccchmmmk",
+            "hcccmmdmk",
+            " kmmdmdk ",
+            "   kkk   ",
+          ],
+          {
+            l: ramp[3],
+            c: ramp[2],
+            h: ramp[4],
+            m: ramp[1],
+            d: ramp[0],
+            k: "#526943",
+          },
+          x,
+          y,
+        );
+        if (kind === "berry") {
+          rect(x + 2, y + 3, 2, 1, "#ac624b");
+          rect(x + 6, y + 5, 1, 1, "#d69469");
+        }
+      }
+    }
+    understory.set(key, sheet);
+    return sheet;
+  }
+  function borderScenery(c, add, plots, built) {
+    // Native shrubs follow the rising bank and rock outcrop at the two ends
+    // of the home meadow. Purchasing the north acre clears its field margin.
+    const places = [
+      [210, 148, "rock", 1, 0.62],
+      [200, 151, "berry", 2, 0.49],
+      [207, 152, "scrub", 3, 0.42],
+      [251, 78, "sapling", 1, 0.75],
+      [246, 77, "scrub", 0, 0.39],
+      [324, 162, "rock", 2, 0.85],
+      [334, 164, "rock", 0, 0.52],
+      [320, 166, "berry", 1, 0.52],
+      [330, 167, "scrub", 3, 0.4],
+      [344, 79, "scrub", 1, 0.55],
+      [325, 81, "berry", 2, 0.49],
+      [319, 72, "sapling", 3, 0.77],
+      [103, 214, "rock", 2, 0.75],
+      [100, 215, "scrub", 0, 0.55],
+      [358, 241, "sapling", 2, 0.71],
+    ];
+    if (!plots[2])
+      places.push([203, 95, "rock", 0, 0.67], [198, 95, "scrub", 2, 0.47]);
+    if (!built.dairy)
+      places.push([197, 207, "berry", 0, 0.55], [193, 210, "rock", 1, 0.5]);
+    for (const [x, y, kind, variant, scale] of places)
+      add(y, () => {
+        const img = scrub(kind, variant);
+        ellipse(
+          c,
+          x + 0.5,
+          y + 0.3,
+          7 * scale,
+          1.15 * scale,
+          "rgba(60,75,45,.19)",
+        );
+        c.drawImage(
+          img,
+          x - 16 * scale,
+          y - 26 * scale,
+          img.width * scale,
+          img.height * scale,
+        );
+      });
   }
   function building(c, key, x, y, w, ax, ay, light) {
     const a = asset(key);
@@ -466,258 +623,335 @@
     if (o.mode === "wait" && o.dockWait > 0)
       ellipse(c, ...dockPoint, 7, 3.1, "rgba(225,151,75,.60)");
   }
-  const crops = {
-    wheat: ["#768843", "#bc9f57", "#e1bd72"],
-    oats: ["#829055", "#b1ad79", "#ddcda0"],
-    barley: ["#78864b", "#b99959", "#d9a858"],
-    corn: ["#758446", "#87924e", "#c4a55a"],
-    peas: ["#638252", "#76985a", "#8fa65b"],
-    clover: ["#688651", "#71964d", "#af8291"],
-    potatoes: ["#5e7547", "#7c8a52", "#a18c62"],
-    sunflower: ["#6e874e", "#88945e", "#d5ac45"],
+  // One character is one ink pixel in the original botanical plates. Eight
+  // cultivars keep their own head, leaf arrangement and fruit silhouette.
+  const cultivars = {
+    wheat: {
+      leaf: "#557946",
+      edge: "#9bb15e",
+      fruit: "#e3a242",
+      light: "#ffe39c",
+      sprite: [
+        "    l  ",
+        "   ffl ",
+        "  lffk ",
+        "  ffl  ",
+        "   ff  ",
+        "   fk  ",
+        " l  s l",
+        "  l skl",
+        "  elsk ",
+        "   ls  ",
+        "    s  ",
+      ],
+    },
+    barley: {
+      leaf: "#648148",
+      edge: "#b2b55d",
+      fruit: "#dc8937",
+      light: "#ffd586",
+      sprite: [
+        " l  l l",
+        "  ll l ",
+        " l fl l",
+        "  lffl ",
+        "   ffl ",
+        "  lff  ",
+        "   ff  ",
+        "    s  ",
+        " l  s l",
+        "  elsle",
+        "   ls  ",
+        "    s  ",
+      ],
+    },
+    oats: {
+      leaf: "#738749",
+      edge: "#bdc47a",
+      fruit: "#d5b57c",
+      light: "#f6e3b0",
+      sprite: [
+        "    s    ",
+        "   s sl  ",
+        " ls  kfl ",
+        " lf s f  ",
+        "  fs s   ",
+        "   s  lf ",
+        "   s   f ",
+        "   s l   ",
+        " l se    ",
+        "  ls     ",
+        "   s     ",
+      ],
+    },
+    corn: {
+      leaf: "#336a48",
+      edge: "#84ae51",
+      fruit: "#e2ac3b",
+      light: "#ffe38b",
+      sprite: [
+        "    l l  ",
+        "     f   ",
+        "     s   ",
+        "  e  s  e",
+        "   les el",
+        "e   esle ",
+        " lefls   ",
+        "  effs e ",
+        "    lsel ",
+        " el  se  ",
+        "  lels   ",
+        "    ls   ",
+        "     s   ",
+      ],
+    },
+    peas: {
+      leaf: "#366b4a",
+      edge: "#8bb15a",
+      fruit: "#a6c552",
+      light: "#dfde9e",
+      sprite: [
+        "    lf  ",
+        "  le s l",
+        " lffssfl",
+        "  es eff",
+        " lsssle ",
+        "  efel  ",
+        " kffske ",
+        "  fs s  ",
+        "   ss   ",
+      ],
+    },
+    potatoes: {
+      leaf: "#526b44",
+      edge: "#8c9b56",
+      fruit: "#b78550",
+      light: "#dfb67b",
+      sprite: [
+        "   ee   ",
+        "  eels l",
+        " lsllsee",
+        "  elslk ",
+        " keelsl ",
+        "  lsse  ",
+        "  sskff ",
+        " fflfflk",
+        " kfk fk ",
+      ],
+    },
+    clover: {
+      leaf: "#407e55",
+      edge: "#91b779",
+      fruit: "#c57695",
+      light: "#edb9c4",
+      sprite: [
+        "  lf   ",
+        " fff  l",
+        "  ff ef",
+        " se  ff",
+        "  lels ",
+        " eelle ",
+        " keesek",
+        "   ss  ",
+      ],
+    },
+    sunflower: {
+      leaf: "#497749",
+      edge: "#83a351",
+      fruit: "#e9a52c",
+      light: "#ffe18a",
+      sprite: [
+        "   lfl   ",
+        "  lfffl  ",
+        " lfkakfl ",
+        "  faakf  ",
+        "  lfffl  ",
+        "    s    ",
+        " el s  e ",
+        "  ess ee ",
+        "   lslk  ",
+        " e  s    ",
+        "  ess    ",
+        "   ls    ",
+        "    s    ",
+      ],
+    },
   };
-  function plant(c, x, y, crop, stage, rng) {
-    const [leaf, mid, fruit] = crops[crop] || crops.wheat,
-      ripe = stage === 4,
-      sv = stage / 4;
-    const h = (2 + rng() * 1.1) * sv;
-    if (stage === 1) {
-      line(
-        c,
-        [
-          [x - 0.6, y - 1],
-          [x, y],
-          [x + 0.7, y - 0.9],
-        ],
-        "#8fa260",
-        0.34,
-      );
-      return;
-    }
-    if (["wheat", "barley", "oats"].includes(crop)) {
-      const x2 = x + (rng() - 0.35) * 1.1,
-        yy = y - h - 1.2;
-      line(
-        c,
-        [
-          [x, y],
-          [x2, yy],
-        ],
-        ripe ? mid : leaf,
-        0.23,
-      );
-      line(
-        c,
-        [
-          [x, y - 0.4],
-          [x - 0.65, y - h * 0.55],
-        ],
-        ripe ? mid : "#8d9c61",
-        0.21,
-      );
-      if (stage < 3) return;
-      const col = ripe ? fruit : mid;
-      if (crop === "oats") {
-        for (const d of [-1, 1]) {
-          line(
-            c,
-            [
-              [x2, yy],
-              [x2 + d * 0.94, yy + 0.49],
-            ],
-            mid,
-            0.16,
-          );
-          ellipse(c, x2 + d * 0.94, yy + 0.75, 0.24, 0.53, col, -d * 0.28);
-        }
-      } else {
-        ellipse(c, x2, yy + 0.2, 0.4, 0.93, col, 0.24);
-        for (let j = 0; j < 3; j++)
-          line(
-            c,
-            [
-              [x2 - 0.3, yy + 0.5 - j * 0.3],
-              [x2 + 0.26, yy + 0.18 - j * 0.3],
-            ],
-            "rgba(105,86,47,.58)",
-            0.14,
-          );
-        if (crop === "barley")
-          for (const n of [-0.48, 0, 0.48])
-            line(
-              c,
-              [
-                [x2 + n * 0.3, yy - 0.1],
-                [x2 + n, yy - 1.65],
-              ],
-              col,
-              0.15,
-            );
+  const cropStamps = new Map();
+  function atlasCrop(crop, st) {
+    const key = crop + st;
+    if (cropStamps.has(key)) return cropStamps.get(key);
+    const def = cultivars[crop] || cultivars.wheat;
+    let pattern = def.sprite;
+    const grain = ["wheat", "oats", "barley"].includes(crop),
+      stalk = crop === "corn" || crop === "sunflower";
+    if (st === 2)
+      pattern = grain
+        ? ["l e", " es", "  s"]
+        : stalk
+          ? ["  e ", " le ", "  ss", "   s"]
+          : [" e l", " ek ", "  s "];
+    else if (st === 3)
+      pattern = grain
+        ? [" e e ", "  ss ", "  se ", " les ", "  ls ", "   s "]
+        : stalk
+          ? [
+              "  e   ",
+              "e s e ",
+              " elsle",
+              "  se  ",
+              " les  ",
+              "  ls  ",
+              "   s  ",
+            ]
+          : ["  el  ", " ee le", "  ksee", " lesl ", "  sk  "];
+    const cols = Math.max(...pattern.map((row) => row.length)),
+      s = document.createElement("canvas");
+    s.width = cols;
+    s.height = pattern.length;
+    const c = s.getContext("2d"),
+      flowering = st === 4,
+      color = {
+        s: st === 5 && grain ? "#ad883c" : "#4b773f",
+        k: "#435b3f",
+        a: "#80542b",
+        e: def.leaf,
+        l: flowering && !grain ? "#d5cf91" : def.edge,
+        f: flowering
+          ? grain
+            ? "#a9ac65"
+            : crop === "potatoes"
+              ? "#bd9abb"
+              : crop === "sunflower"
+                ? "#b7a547"
+                : def.edge
+          : def.fruit,
+      };
+    for (const [y, row] of pattern.entries())
+      for (let x = 0; x < row.length; x++) {
+        const ch = row[x];
+        if (ch === " ") continue;
+        c.fillStyle =
+          st === 5 && ch === "l" && y < pattern.length * 0.42
+            ? def.light
+            : color[ch];
+        c.fillRect(x, y, 1, 1);
       }
-      return;
-    }
-    if (crop === "corn" || crop === "sunflower") {
-      const headY = y - 2 - h * 1.3;
-      line(
-        c,
-        [
-          [x, y],
-          [x + 0.25, headY],
-        ],
-        "#596f40",
-        0.42,
-      );
-      for (const d of [-1, 1]) {
-        const k = y - (d === 1 ? 1.55 : 0.8),
-          dx = d * (1.3 + sv * 0.9);
-        poly(
-          c,
-          [
-            [x, k],
-            [x + dx * 0.6, k - 1.2],
-            [x + dx, k - 1.7],
-            [x + dx * 0.75, k - 0.6],
-            [x, k + 0.35],
-          ],
-          d === 1 ? mid : leaf,
-        );
-      }
-      if (stage >= 3 && crop === "corn")
-        ellipse(
-          c,
-          x + 0.57,
-          y - 2.4,
-          0.44,
-          0.92,
-          ripe ? "#d4b05a" : "#9ead66",
-          0.32,
-        );
-      if (crop === "sunflower") {
-        ellipse(
-          c,
-          x + 0.4,
-          headY,
-          0.65,
-          1,
-          stage === 3 ? "#86934f" : fruit,
-          0.31,
-        );
-        if (ripe) {
-          for (let j = 0; j < 8; j++) {
-            const a = (j * Math.PI) / 4;
-            ellipse(
-              c,
-              x + 0.4 + Math.cos(a) * 1.03,
-              headY + Math.sin(a) * 0.88,
-              0.52,
-              0.29,
-              "#e4bd54",
-              a,
-            );
-          }
-          ellipse(c, x + 0.4, headY, 0.69, 0.63, "#745538", 0.21);
-        }
-      }
-      return;
-    }
-    const rot = rng() * 2;
-    for (let j = 0; j < 5; j++) {
-      const a = rot + j * 2.399,
-        dx = Math.cos(a) * 1.1 * sv,
-        dy = Math.sin(a) * 0.65;
-      ellipse(
-        c,
-        x + dx,
-        y - 0.8 + dy - h * 0.27,
-        0.85 * sv,
-        0.45 * sv,
-        j % 2 ? mid : leaf,
-        a,
-      );
-    }
-    if (crop === "peas" && stage >= 3) {
-      line(
-        c,
-        [
-          [x, y],
-          [x + 0.35, y - h - 1],
-          [x + 0.95, y - h - 0.8],
-        ],
-        mid,
-        0.23,
-      );
-      for (let j = 0; j < 2; j++)
-        ellipse(
-          c,
-          x + 0.2 + j * 0.65,
-          y - h + j * 0.5,
-          0.25,
-          0.65,
-          ripe ? "#a7b767" : "#d8cccf",
-          0.5,
-        );
-    } else if (crop === "clover" && stage >= 3) {
-      ellipse(
-        c,
-        x + 0.34,
-        y - h * 0.52 - 0.9,
-        0.55,
-        0.47,
-        ripe ? "#c993a1" : "#c5b3a6",
-      );
-    } else if (crop === "potatoes") {
-      if (ripe) {
-        ellipse(c, x - 0.55, y, 0.87, 0.49, "#b8986b", -0.2);
-        ellipse(c, x + 0.41, y + 0.16, 0.57, 0.34, "#c4a679", 0.14);
-      } else if (stage === 3)
-        ellipse(c, x + 0.24, y - h * 0.49 - 0.7, 0.42, 0.35, "#bd9cc5");
-    }
+    cropStamps.set(key, s);
+    return s;
   }
-  function cropImage(crop, stage, variant) {
-    const key = crop + "/" + stage + "/" + variant;
+  function cropImage(crop, st, variant) {
+    const key = crop + "/" + st + "/" + variant;
     if (cropTiles.has(key)) return cropTiles.get(key);
-    const scale = 5,
+    const scale = 2,
       t = document.createElement("canvas");
-    t.width = 20 * scale;
-    t.height = 16 * scale;
+    t.width = 42;
+    t.height = 44;
     const c = t.getContext("2d");
-    c.scale(scale, scale);
-    c.translate(10, 10);
-    const rng = random(931 + variant * 491);
-    const narrow = ["wheat", "oats", "barley"].includes(crop),
-      count = narrow ? 4 : crop === "sunflower" ? 2 : 3;
-    const roots = [];
+    c.imageSmoothingEnabled = false;
+    const rng = random(931 + variant * 491),
+      grain = ["wheat", "oats", "barley"].includes(crop),
+      tall = crop === "corn" || crop === "sunflower";
+    const count = grain ? 4 : tall ? 2 : 3,
+      sites = [];
     for (let u = 0; u < count; u++)
       for (let v = 0; v < 3; v++) {
-        const a = -3.6 + ((u + 0.35 + rng() * 0.25) * 7.2) / count,
-          b = -3.6 + (v + 0.3 + rng() * 0.33) * 2.4;
-        roots.push([a - b, (a + b) / 2]);
+        const a = -3.5 + ((u + 0.25 + rng() * 0.28) * 7) / count,
+          b = -3.6 + (v + 0.25 + rng() * 0.24) * 2.4;
+        sites.push([
+          Math.round(20 + (a - b) * scale),
+          Math.round(27 + ((a + b) * scale) / 2),
+        ]);
       }
-    roots.sort((a, b) => a[1] - b[1]);
-    for (const [x, y] of roots) {
-      ellipse(
-        c,
-        x + 0.59,
-        y + 0.25,
-        0.8 + stage * 0.17,
-        0.32,
-        "rgba(57,51,31,.2)",
-      );
-      plant(c, x, y, crop, stage, rng);
+    sites.sort((a, b) => a[1] - b[1]);
+    for (const [x, y] of sites) {
+      if (st === 1) {
+        c.fillStyle = "#58432c";
+        c.fillRect(x - 1, y, 3, 1);
+        c.fillStyle = "#bb9957";
+        c.fillRect(x, y - 1, 2, 1);
+        continue;
+      }
+      const a = atlasCrop(crop, st);
+      c.fillStyle = "rgba(49,55,33,.40)";
+      c.fillRect(x, y - 1, Math.ceil(a.width * 0.6), 2);
+      c.drawImage(a, x - Math.floor(a.width / 2), y - a.height + 1);
     }
     cropTiles.set(key, t);
     return t;
   }
-  function stage(tile) {
-    return tile.phase === "empty"
-      ? 0
-      : tile.phase === "ready"
-        ? 4
-        : tile.growth < 0.31
-          ? 1
-          : tile.growth < 0.7
-            ? 2
-            : 3;
+  function stage(t) {
+    if (t.phase === "empty") return 0;
+    if (t.phase === "ready") return 5;
+    if (t.growth < 0.09) return 1;
+    if (t.growth < 0.35) return 2;
+    if (t.growth < 0.7) return 3;
+    return 4;
+  }
+  function soilTile(c, x, y, t, rng) {
+    const cultivated = t.plowed ?? t.phase !== "empty",
+      wet = !!t.watered;
+    const px = (a, b, w, h, col) => {
+      c.fillStyle = col;
+      c.fillRect(Math.round(a * 2) / 2, Math.round(b * 2) / 2, w, h);
+    };
+    const patch = () => {
+      const a = rng() * 7.35 - 3.68,
+        b = rng() * 7.35 - 3.68;
+      return [x + a - b, y + (a + b) / 2];
+    };
+    if (!cultivated) {
+      const base = wet ? "#7d8050" : "#a09655";
+      poly(c, iso(x, y + 4, 8, 8), base);
+      for (let i = 0; i < 17; i++) {
+        const [xx, yy] = patch(),
+          stubble = i % 3 === 0;
+        px(xx, yy, stubble ? 1.4 : 1, 0.5, stubble ? "#777844" : "#92814b");
+        if (stubble) {
+          px(xx + 0.5, yy - 0.7, 0.5, 1, "#d9be69");
+          px(xx + 1, yy - 0.5, 0.5, 0.5, "#a9ab5e");
+        } else if (i % 4 === 1) px(xx - 0.3, yy - 0.5, 1, 0.5, "#c5af68");
+      }
+    } else {
+      const lo = wet ? "#594235" : "#795038",
+        ridge = wet ? "#836145" : "#ab7950",
+        crest = wet ? "#9b7c53" : "#c19763";
+      poly(c, iso(x, y + 4, 8, 8), lo);
+      for (let u = -3; u < 4; u += 2) {
+        for (let v = -3.5; v < 4; v += 0.5) {
+          const xx = x + u - v,
+            yy = y + (u + v) / 2;
+          px(xx, yy, 1, 0.5, "#563e32");
+          px(xx, yy - 0.5, 1, 0.5, ridge);
+          if ((v * 2 + u + 8) % 5 !== 0) px(xx, yy - 1, 0.5, 0.5, crest);
+        }
+      }
+      for (let i = 0; i < 8; i++) {
+        const [xx, yy] = patch();
+        px(xx, yy, 0.5, 0.5, i % 3 ? "#826045" : "#d0a876");
+      }
+    }
+    if (t.fertilized) {
+      const compost = t.fertilized === "compost";
+      for (let i = 0; i < (compost ? 7 : 9); i++) {
+        const [xx, yy] = patch();
+        px(xx, yy, compost ? 1.5 : 1, 0.5, compost ? "#523e31" : "#988f71");
+        px(
+          xx,
+          yy - 0.5,
+          compost ? 1 : 0.5,
+          0.5,
+          compost ? "#815541" : "#e1d7b1",
+        );
+        if (compost && i % 2 === 0) px(xx + 0.5, yy - 1, 0.5, 0.5, "#af8055");
+      }
+    }
+    if (wet) {
+      for (let i = 0; i < 2; i++) {
+        const [xx, yy] = patch();
+        px(xx, yy, 1.5, 0.5, "#8d9c89");
+      }
+    }
   }
   const fieldLayers = new Map();
   function field(c, plot, p, selected) {
@@ -729,9 +963,13 @@
         plot.gate,
         selected,
         ...tiles.map((t) =>
-          [t.crop, stage(t), +!!t.watered, Math.floor((t.soil || 0) / 25)].join(
-            "/",
-          ),
+          [
+            t.crop,
+            stage(t),
+            +!!t.plowed,
+            +!!t.watered,
+            t.fertilized || "",
+          ].join("/"),
         ),
       ].join(":");
     let layer = fieldLayers.get(p);
@@ -740,11 +978,12 @@
         maxX = Math.max(...q.map((a) => a[0])) + 3,
         minY = Math.min(...q.map((a) => a[1])) - 10,
         maxY = Math.max(...q.map((a) => a[1])) + 4;
-      const scale = 4,
+      const scale = 2,
         s = document.createElement("canvas");
       s.width = Math.ceil((maxX - minX) * scale);
       s.height = Math.ceil((maxY - minY) * scale);
       const cc = s.getContext("2d");
+      cc.imageSmoothingEnabled = false;
       cc.scale(scale, scale);
       cc.translate(-minX, -minY);
       poly(
@@ -761,37 +1000,7 @@
         t,
         i,
       } of sorted) {
-        const wet = t.watered,
-          lo = wet ? "#66533d" : "#876849",
-          hi = wet ? "#7d6246" : "#a18057",
-          rng = random(20017 + i * 179 + p * 831);
-        poly(cc, iso(x, y + 4, 8, 8), lo);
-        for (let j = -3.4; j <= 3.6; j += 1.65) {
-          const a = [x + j - 3.85, y + (j + 3.85) / 2],
-            b = [x + j + 3.85, y + (j - 3.85) / 2];
-          line(cc, [a, b], hi, 0.5);
-          line(
-            cc,
-            [
-              [a[0], a[1] + 0.33],
-              [b[0], b[1] + 0.33],
-            ],
-            wet ? "#554636" : "#71543b",
-            0.24,
-          );
-        }
-        for (let j = 0; j < 17; j++) {
-          const a = rng() * 7.6 - 3.8,
-            b = rng() * 7.6 - 3.8;
-          ellipse(
-            cc,
-            x + a - b,
-            y + (a + b) / 2,
-            0.12 + rng() * 0.2,
-            0.12,
-            rng() > 0.5 ? "#b39772" : "#69533c",
-          );
-        }
+        soilTile(cc, x, y, t, random(20017 + i * 179 + p * 831));
       }
       for (const {
         t,
@@ -800,7 +1009,7 @@
       } of sorted) {
         const st = stage(t);
         if (st)
-          cc.drawImage(cropImage(t.crop, st, i % 4), x - 10, y - 10, 20, 16);
+          cc.drawImage(cropImage(t.crop, st, i % 4), x - 10, y - 13.5, 21, 22);
       }
       for (let i = 0; i < 4; i++)
         line(cc, [q[i], q[(i + 1) % 4]], "rgba(118,108,69,.85)", 0.48);
@@ -990,128 +1199,212 @@
       );
     }
   }
+  // Paddock bodies and grazing heads have separate pixel plates so the pose
+  // stays readable in a whole-estate view.
+  const livestockArt = {
+    dairy: {
+      body: [
+        "    kkkkkkkkk      ",
+        "  kkcccscccsskk    ",
+        " kcccllsscllccck   ",
+        "kccccllccclccsck   ",
+        "kccssscclsssccck   ",
+        "kkcsscccccsdcck    ",
+        "k kkkcccdccddk     ",
+        "k   ddk  kkddk     ",
+        "   ddk    ddk      ",
+        "   kk     kkk      ",
+      ],
+      head: [
+        "  h   h ",
+        " kckkck ",
+        "kccsscck",
+        " kccceck",
+        "  kccppk",
+        "   kpppk",
+        "    kk  ",
+      ],
+      palette: {
+        c: "#d8d2aa",
+        l: "#f0e5be",
+        s: "#535649",
+        d: "#a09d7e",
+        p: "#c58e73",
+        h: "#c1a77a",
+      },
+    },
+    sheep: {
+      body: [
+        "   kkk kkkk        ",
+        "  kcllkclllkk      ",
+        " kcllllllcllck     ",
+        "kcllcllllllcclk    ",
+        "kclllccclccllck    ",
+        " kccclllcccdck     ",
+        "  kcccccddcdk      ",
+        "   kkddkkddk       ",
+        "    ddk  ddk       ",
+        "    kk   kk        ",
+      ],
+      head: [
+        "   ll   ",
+        " kcllck ",
+        "sskkddsk",
+        "  kssesk",
+        "   ksssk",
+        "   kddk ",
+        "    kk  ",
+      ],
+      palette: {
+        c: "#d9d2a7",
+        l: "#f3e9bd",
+        s: "#646952",
+        d: "#8a8b72",
+        p: "#bd9685",
+        h: "#c7b494",
+      },
+    },
+    goats: {
+      body: [
+        "  h     kkkkk      ",
+        " kk kkkkccccck     ",
+        " kckcsscccccsck    ",
+        "  kccclllcccsck    ",
+        "  ksscccclcccdk    ",
+        "   kcdddcsccdk     ",
+        "   kddkkkddkk      ",
+        "   ddk   ddk       ",
+        "   kdk    dk       ",
+        "   kk     kk       ",
+      ],
+      head: [
+        " h    h ",
+        "hk   hk ",
+        " hskkck ",
+        " kcccldk",
+        "  kccesl",
+        "   ksssk",
+        "    cdk ",
+        "    dk  ",
+      ],
+      palette: {
+        c: "#ba9760",
+        l: "#e0c58e",
+        s: "#8b6d4d",
+        d: "#7f7759",
+        p: "#cba88c",
+        h: "#d9c8a1",
+      },
+    },
+    coop: {
+      body: [
+        " k         ",
+        "kkk  kkk   ",
+        "ksckkccck  ",
+        " kcsccclck ",
+        "  kccsclck ",
+        "   kcdcck  ",
+        "    kkdk   ",
+        "    dd d   ",
+        "   dk  dk  ",
+      ],
+      head: [" pp  ", "kpppk", " kcek", "  kkh", "  pk "],
+      palette: {
+        c: "#d9bc88",
+        l: "#f4dca3",
+        s: "#9e7750",
+        d: "#a68543",
+        p: "#be5743",
+        h: "#e1ad56",
+      },
+    },
+    ducks: {
+      body: [
+        "  kk      ",
+        "kkcckkkk  ",
+        " kccsclck ",
+        "  kscclck ",
+        "  kssccck ",
+        "   kdddk  ",
+        "    d d   ",
+        "   dk dk  ",
+      ],
+      head: ["  ssk ", " ssesk", " ksshh", "  cl  "],
+      palette: {
+        c: "#bca887",
+        l: "#e7d7a7",
+        s: "#567c67",
+        d: "#aa8855",
+        p: "#a7744f",
+        h: "#e9ac5b",
+      },
+    },
+  };
+  const stockStamps = new Map();
+  function animalStamp(key, variant, grazing) {
+    const cacheKey = key + variant + grazing;
+    if (stockStamps.has(cacheKey)) return stockStamps.get(cacheKey);
+    const spec = livestockArt[key];
+    if (!spec) return null;
+    const bird = key === "coop" || key === "ducks",
+      s = document.createElement("canvas");
+    s.width = bird ? 17 : 25;
+    s.height = bird ? 14 : 16;
+    const c = s.getContext("2d"),
+      palette = {
+        ...spec.palette,
+        k: bird ? "#535844" : "#525444",
+        e: "#303b33",
+      };
+    if (variant && key === "coop") {
+      palette.c = "#ad7350";
+      palette.s = "#816147";
+      palette.l = "#d49b68";
+    }
+    if (variant && key === "ducks") {
+      palette.c = "#d8cc9d";
+      palette.s = "#a8a686";
+    }
+    if (variant && key === "dairy") {
+      palette.s = "#755d46";
+      palette.c = "#dcbd8b";
+    }
+    if (variant && key === "goats") {
+      palette.c = "#d5c6a0";
+      palette.s = "#94866d";
+    }
+    function paint(sheet, ox, oy) {
+      for (const [y, row] of sheet.entries())
+        for (let x = 0; x < row.length; x++) {
+          const char = row[x];
+          if (char === " ") continue;
+          c.fillStyle = palette[char];
+          c.fillRect(ox + x, oy + y, 1, 1);
+        }
+    }
+    paint(spec.body, 0, bird ? 4 : 4);
+    paint(spec.head, bird ? 8 : 14, grazing ? (bird ? 6 : 6) : bird ? 1 : 0);
+    stockStamps.set(cacheKey, s);
+    return s;
+  }
   function beast(c, x, y, key, n, t) {
-    const d = n % 3 === 1 ? -1 : 1,
-      neck = Math.sin(t * 0.62 + n) > 0.71 ? 0.75 : 0;
+    const bird = key === "coop" || key === "ducks",
+      scale = bird ? 0.36 : 0.49,
+      s = animalStamp(key, n % 3 === 1, Math.sin(t * 0.48 + n * 1.9) > 0.58);
+    if (!s) return;
     c.save();
     c.translate(x, y);
-    c.scale(d, 1);
-    const bird = key === "coop" || key === "ducks",
-      goat = key === "goats",
-      sheep = key === "sheep",
-      duck = key === "ducks";
-    const r = bird ? 0.48 : 1;
-    c.scale(r, r);
-    ellipse(
-      c,
-      0.7,
-      0.3,
-      bird ? 3.7 : 4.7,
-      bird ? 0.7 : 1.2,
-      "rgba(53,49,34,.31)",
-      0.08,
-    );
-    const coat = goat
-      ? "#ae9571"
-      : sheep
-        ? "#d1ccb8"
-        : duck && n % 2 === 0
-          ? "#91806c"
-          : bird
-            ? "#d5c4a4"
-            : "#cdcbb4";
-    if (!bird) {
-      for (const u of [-2.8, -1.4, 1.5, 2.8])
-        line(
-          c,
-          [
-            [u, -3.3],
-            [u + (u < 0 ? -0.3 : 0.25), -0.12],
-          ],
-          goat ? "#765e46" : "#747062",
-          0.52,
-        );
-    } else
-      for (const u of [-1, 1])
-        line(
-          c,
-          [
-            [u, -1.6],
-            [u + 0.1, 0.15],
-          ],
-          "#a38051",
-          0.36,
-        );
-    const body = c.createLinearGradient(-2, -6, 2, -1);
-    body.addColorStop(0, coat);
-    body.addColorStop(
-      1,
-      sheep ? "#b9b9a4" : goat ? "#92775a" : bird ? "#aea68b" : "#aca78f",
-    );
-    ellipse(
-      c,
-      0,
-      bird ? -2.7 : -3.7,
-      bird ? 3.25 : 4.6,
-      bird ? 1.75 : sheep ? 2.35 : 1.8,
-      body,
-      0.03,
-    );
-    if (key === "dairy") {
-      ellipse(c, -2.1, -4.5, 1.65, 1.2, "#5a5e52", -0.21);
-      ellipse(c, 1.1, -3.35, 0.9, 1.05, "#666a5c", 0.2);
-    }
-    if (sheep) {
-      for (let j = 0; j < 6; j++)
-        ellipse(
-          c,
-          -2.9 + j * 1.1,
-          -5.3 + Math.abs(j - 2) * 0.14,
-          1.05,
-          0.64,
-          "#dedbc7",
-        );
-    }
-    const hx = bird ? 3 : 3.9,
-      hy = bird ? -5.05 : -5.2;
-    ellipse(
-      c,
-      hx,
-      hy + neck,
-      bird ? 1.15 : 1.55,
-      bird ? 1.5 : 1.15,
-      sheep ? "#6b6d5f" : duck && n % 2 === 0 ? "#557767" : coat,
-      -0.06,
-    );
-    ellipse(
-      c,
-      hx + 1.1,
-      hy + 0.65 + neck,
-      bird ? 1.15 : 1.05,
-      bird ? 0.31 : 0.57,
-      bird ? "#c29753" : sheep ? "#5d6255" : "#ae9480",
-    );
-    ellipse(c, hx + 0.57, hy - 0.38 + neck, 0.17, 0.19, "#373e32");
-    if (goat) {
-      line(
-        c,
-        [
-          [hx, hy - 0.6],
-          [hx - 0.5, hy - 2.3],
-          [hx - 1.15, hy - 2.65],
-        ],
-        "#786d57",
-        0.33,
-      );
-    }
-    if (key === "coop")
-      ellipse(c, hx - 0.15, hy - 1.24 + neck, 0.65, 0.47, "#ac624b");
+    c.scale(n % 3 === 1 ? -1 : 1, 1);
+    const w = s.width * scale,
+      h = s.height * scale;
+    ellipse(c, 0.65, 0.25, w * 0.42, h * 0.11, "rgba(56,61,39,.31)");
+    c.drawImage(s, -w * 0.45, -h * 0.89, w, h);
     c.restore();
   }
   function rotor(c, box, angle) {
     if (!box) return;
-    const x = box.left + box.w * 0.265,
-      y = box.top + box.h * 0.365,
+    const x = box.left + box.w * 0.3214,
+      y = box.top + box.h * 0.3571,
       r = box.w * 0.83;
     c.save();
     c.translate(x, y);
@@ -1207,6 +1500,7 @@
       const work =
         (w.task
           ? {
+              plow: "Plowing",
               sow: "Sowing",
               harvest: "Harvesting",
               water: "Watering",
@@ -1245,6 +1539,7 @@
             x,
             y,
             scale: 1,
+            screenScale: v.scale,
             heading,
             level,
             capacity,
@@ -1303,6 +1598,7 @@
             level: tier,
             tier,
             scale: 1,
+            screenScale: v.scale,
             capacity: haul.qty || 0,
             loaded: load,
             load: load ? haul.qty : 0,
@@ -1594,18 +1890,23 @@
       canvas.width = cw;
       canvas.height = ch;
     }
-    canvas.style.imageRendering = "auto";
-    const c = canvas.getContext("2d");
-    c.setTransform(
-      dpr * v.scale,
-      0,
-      0,
-      dpr * v.scale,
-      -v.left * dpr * v.scale,
-      -v.top * dpr * v.scale,
-    );
-    c.imageSmoothingEnabled = true;
-    c.imageSmoothingQuality = "high";
+    // Compose once at two ink pixels per survey unit. The quantized source
+    // origin keeps soil and building edges stable when a tracked worker moves.
+    const ink = 2,
+      scene = prior?.scene || document.createElement("canvas");
+    v.scene = scene;
+    const ox = Math.floor(v.left * ink) / ink,
+      oy = Math.floor(v.top * ink) / ink;
+    const sw = Math.ceil((v.w / v.scale) * ink) + 2,
+      sh = Math.ceil((v.h / v.scale) * ink) + 2;
+    if (scene.width !== sw || scene.height !== sh) {
+      scene.width = sw;
+      scene.height = sh;
+    }
+    canvas.style.imageRendering = "pixelated";
+    const c = scene.getContext("2d");
+    c.setTransform(ink, 0, 0, ink, -ox * ink, -oy * ink);
+    c.imageSmoothingEnabled = false;
     const light = sky(opt),
       paint = [],
       lamps = [],
@@ -1757,6 +2058,7 @@
         if (asset("oak")) building(c, "oak", x, y, width, 0.49, 0.985, light);
       });
     }
+    borderScenery(c, add, plots, built);
     paint.sort((a, b) => a.y - b.y);
     for (const task of paint) task.fn();
     skyLayer(
@@ -1767,8 +2069,18 @@
       lamps,
       opt.estate?.upgrades?.lights,
     );
-    tags(c, v, dpr);
-    c.resetTransform();
+    const screen = canvas.getContext("2d");
+    screen.setTransform(dpr, 0, 0, dpr, 0, 0);
+    screen.imageSmoothingEnabled = false;
+    screen.drawImage(
+      scene,
+      (ox - v.left) * v.scale,
+      (oy - v.top) * v.scale,
+      (sw * v.scale) / ink,
+      (sh * v.scale) / ink,
+    );
+    tags(screen, v, dpr);
+    screen.resetTransform();
   }
   function anchors(canvas) {
     const v = views.get(canvas);

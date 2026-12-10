@@ -2,6 +2,45 @@
 (function (root) {
   "use strict";
 
+  const policyChoices = [
+    ["off", "Off"],
+    ["compost", "Compost only"],
+    ["fertilizer", "Fertilizer only"],
+    ["either", "Compost first, then fertilizer"],
+  ];
+  function orderLabel(S, order) {
+    const task = S.crew.tasks[order.task];
+    if (order.task === "sow")
+      return task + " " + S.items[order.crop].name.toLowerCase();
+    if (order.task === "plow" && Array.isArray(order.sowAfter))
+      return task + " before sowing " + S.items[order.crop].name.toLowerCase();
+    return task;
+  }
+  function stockControls(s, inputs, { btn, fmt }) {
+    const { bagPrice, dosesPerBag, fertilizerDoses, compostDoses } = inputs;
+    const reserved = s.crew.plots.reduce(
+      (sum, plot) => sum + Object.keys(plot.order?.doses || {}).length,
+      0,
+    );
+    const assigned = reserved
+      ? `<p>Field crews hold ${reserved} reserved ${reserved === 1 ? "dose" : "doses"} for active jobs.</p>`
+      : "";
+    const buy = (bags) =>
+      btn(
+        "buyFertilizer",
+        "Buy " +
+          bags +
+          (bags === 1 ? " bag" : " bags") +
+          " · " +
+          fmt(bags * bagPrice),
+        "",
+        bags,
+        "secondary compact",
+        s.cash < bags * bagPrice,
+      );
+    return `<div class="field-supplies"><div class="field-supply-counts"><span>Fertilizer <b>${fertilizerDoses} doses</b></span><span>Compost <b>${compostDoses} doses</b></span></div>${assigned}<p>One bag covers ${dosesPerBag} tiles. Each tile takes one dose per crop.</p><div class="field-supply-buys">${buy(1)}${buy(5)}</div></div>`;
+  }
+
   function create(ctx) {
     const S = root.FarmSim;
     const { state, put, btn, select, gauge, fmt, icon, esc } = ctx;
@@ -73,7 +112,7 @@
       const cells = lot.tiles
         .map((t, i) => {
           const [x, y] = geo.cell(i);
-          return `<i data-phase="${esc(t.phase)}" style="grid-column:${x + 1};grid-row:${y + 1}"></i>`;
+          return `<i data-phase="${esc(t.phase === "empty" && t.plowed ? "plowed" : t.phase)}" style="grid-column:${x + 1};grid-row:${y + 1}"></i>`;
         })
         .join("");
       return `<span class="ag-tile-map" aria-hidden="true" style="--cols:${cols};--rows:${rows}">${cells}</span>`;
@@ -139,6 +178,7 @@
       const c = S.agriculture.crops[key],
         p = S.agriculture.profile(s, key),
         bare = lot.tiles.filter((t) => t.phase === "empty").length;
+      const inputs = S.agriculture.inputs(s, s.crew.selected);
       const fieldSize = lot.tiles.length,
         seedCost = S.agriculture.seedCost(key, fieldSize);
       const orderCost = S.agriculture.seedCost(key, bare);
@@ -172,11 +212,11 @@
       );
       return `<section class="sheet ag-detail"><header class="ag-specimen">${art(key, "sprout", "ag-large")}
         <div><p class="ag-kicker">${esc(c.family)} · Seed</p><h3>${esc(c.name)}</h3><p>${esc(c.use)}</p></div></header>
-        <div class="ag-actionbar"><div><b>${esc(product(lot.next))} seed selected</b><small>${lot.order ? esc(S.crew.tasks[lot.order.task]) + (lot.order.task === "sow" ? " " + esc(product(lot.order.crop).toLowerCase()) : "") + " · " + lot.order.done + " / " + lot.order.total + " tiles" : units(bare, "bare tile") + " on " + esc(name)}</small></div>${lot.next === key ? sow : selectSeed}</div>
+        <div class="ag-actionbar"><div><b>${esc(product(lot.next))} seed selected</b><small>${lot.order ? esc(orderLabel(S, lot.order)) + " · " + lot.order.done + " / " + lot.order.total + " tiles" : units(inputs.plowed, "plowed tile") + " · " + inputs.uncultivated + " need plowing"}</small></div>${lot.next === key ? sow : selectSeed}</div>
         <dl class="ag-metrics">${metric("Best seasons", c.preferred.join(" / "))}${metric("Time to ripen", seconds(p.seconds))}${metric("Full field harvest", units(p.baseYield, "unit"))}${metric("Seed for " + fieldSize + " tiles", fmt(seedCost))}</dl>
         <div class="ag-crop-plan"><div class="ag-head"><h4>${esc(name)} forecast</h4><small>${esc(S.season(s))} · soil ${Math.round(p.meanSoil)}%</small></div>
-        <dl class="ag-list">${metric("Seasonal growth", changeRate(p.seasonRate))}${metric("Rotation growth", changeRate(p.rotation))}${metric("Soil after harvest", signed(c.soil) + " points / tile")}${metric("Spot revenue less seed", fmt(spot))}</dl>
-        <p class="ag-note">${esc(history)} The forecast uses a full dry field and the spot quote for the whole harvest.</p></div>
+        <dl class="ag-list">${metric("Dry harvest without dressing", units(p.untreatedYield, "unit"))}${metric("Dry harvest with all tiles dressed", units(p.fertilizedYield, "unit"))}${metric("Seasonal growth", changeRate(p.seasonRate))}${metric("Rotation growth", changeRate(p.rotation))}${metric("Soil after harvest", signed(c.soil) + " points / tile")}${metric("Spot revenue less seed", fmt(spot))}</dl>
+        <p class="ag-note">${esc(history)} The forecast uses a full dry field. Sowing includes a plowing pass wherever soil is unprepared.</p></div>
 
         ${buyers(s, key)}</section>`;
     }
@@ -360,5 +400,5 @@
       facilityLink,
     };
   }
-  root.AgricultureUI = { create };
+  root.AgricultureUI = { create, policyChoices, stockControls, orderLabel };
 })(typeof window !== "undefined" ? window : globalThis);

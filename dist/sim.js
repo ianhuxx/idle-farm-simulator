@@ -103,6 +103,7 @@
     const s = {
       dock: D.fresh(),
       marketTrade: E.fresh(),
+      agronomy: A.freshInputs(),
       version: 1,
       crew: C.create(),
       elapsed: 0,
@@ -367,6 +368,7 @@
   }
   function tick(s, dt) {
     F.migrate(s);
+    A.migrateInputs(s);
     if (s.estate.status === "pending") return;
     K.open(s);
     O.init(s);
@@ -529,9 +531,12 @@
   }
   function action(s, verb, k, value) {
     F.migrate(s);
+    A.migrateInputs(s);
     K.open(s);
     const estate = F.action(s, verb, k, value);
     if (estate !== null) return estate;
+    const input = A.inputAction(s, verb, k, value, api);
+    if (input !== null) return input;
     O.init(s);
     const planned = P.action(s, verb, k, value, api);
     if (planned !== null) return planned;

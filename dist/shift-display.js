@@ -218,8 +218,8 @@
             lot.next,
             "primary compact",
           );
-      const next = routine?.next
-        ? "Next: " + (C.tasks[routine.next] || routine.next)
+      const next = !lot.order && routine?.next
+        ? "Next pass · " + (C.tasks[routine.next] || routine.next)
         : "";
       const details = routine
         ? '<p class="hint">' +

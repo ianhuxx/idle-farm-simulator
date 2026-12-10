@@ -10,7 +10,7 @@ The farm has a six-contract campaign ending at the county fair. The industrial c
 
 Throughput keeps the plant visible while the player works on an order. Its left control room switches between Orders, Plan, Supply and Company. A clock and shift indicators span the top, a live status strip sits below the floor, and equipment inspections open at the right. Its production view lets the player see when work competes for a line. Fieldwork uses this arrangement for the farm and gives the planner control over the actual acres and workers. [Throughput](https://vayamos.itch.io/throughput) · [Creator’s first-shift walkthrough](https://vayamos.itch.io/throughput/devlog/1766172/update-2-a-first-shift-that-works)
 
-A new farm starts at 06:00 with a farmhouse and no owned fields, worker or running obligations. Signing the first deed commissions an operator, sets a crop and outlet, and starts the clock. A standing assignment covers repeated plantings. Finished produce has to be carried to storage and shipped. An old planting can finish under its original agreement even after the player changes the next crop. The bakery remains an optional county contract.
+A new farm starts at 06:00 with a farmhouse and no owned fields, worker or running obligations. Signing the first deed commissions an operator, sets a crop and outlet, and starts the clock. A standing assignment covers repeated plantings. Fieldwork begins with a plow pass on bare ground. Each tile keeps its own preparation and dressing state through sowing, watering and cutting. A finished harvest leaves that tile unprepared for the next planting. A manual sow command also schedules any needed preparation. Finished produce has to be carried to storage and shipped. An old planting can finish under its original agreement even after the player changes the next crop. The bakery remains an optional county contract.
 
 Open **Plan** to inspect pending work, move a job in the queue, or change which acre should receive labor first. Turning off a routine stops future instructions. Existing manual field controls are available in the inspector. Orders, supply and staff controls use the same saved simulation as the detailed reports.
 
@@ -43,14 +43,16 @@ A field assignment specifies both crop and destination. A cooperative agreement 
 
 | Crop | Seed per planting | Cooperative price per unit | Seconds to first cash | Units delivered | Cash after two days |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Wheat | $0 | $9 | 68.25 | 48 | $1,032 |
-| Corn | $16 | $14 | 76.75 | 44 | $1,168 |
-| Clover | $5 | $7 | 57.50 | 63 | $1,026 |
-| Oats | $7 | $10 | 58.25 | 54 | $1,119 |
-| Barley | $20 | $16 | 74.50 | 42 | $1,212 |
-| Field peas | $24 | $16 | 61.50 | 51 | $1,344 |
-| Potatoes | $38 | $10 | 76.75 | 51 | $1,034 |
-| Sunflower | $35 | $23 | 92.25 | 36 | $1,323 |
+| Wheat | $0 | $9 | 94.00 | 44 | $996 |
+| Corn | $16 | $14 | 99.25 | 38 | $1,100 |
+| Clover | $5 | $7 | 81.00 | 49 | $933 |
+| Oats | $7 | $10 | 80.50 | 45 | $1,029 |
+| Barley | $20 | $16 | 95.00 | 39 | $1,184 |
+| Field peas | $24 | $16 | 91.00 | 39 | $1,176 |
+| Potatoes | $38 | $10 | 97.00 | 41 | $934 |
+| Sunflower | $35 | $23 | 116.25 | 30 | $1,220 |
+
+**What a bag buys.** Three market gardens followed the same watered wheat routine through their first paid harvest. Untreated wheat yielded 22 units worth $198. A field set to use fertilizer with an empty store produced the same 22 units, with no fertilizer charge. Buying one $12 bag let the worker dress all 12 tiles. On this starting soil the crop yielded 37 units worth $333, leaving $321 after the bag. The last cart delivered at second 258, compared with 181.75 on the untreated field. The difference depends on soil, crop, tools and transport. [Replay the field trial](../scripts/compare-field-care.cjs)
 
 One day lasts 180 simulated seconds. Seasons change every seven days. The same clock drives the field forecast, work pace and lighting. Heat and frost affect crops. Heavy rain also slows field access, and unlit night work takes longer. Drip irrigation, drainage, frost protection and yard lighting each change a specific simulated constraint. These prices and agronomic effects are game-balance choices.
 
@@ -58,7 +60,7 @@ One day lasts 180 simulated seconds. Seasons change every seven days. The same c
 
 | Stage | Investment | New decision |
 | --- | --- | --- |
-| Homestead | A farmhouse, an unworked meadow and $1,250 in equity | Sow, tend individual tiles, harvest and unload baskets. Build a coop, dairy or mill on its surveyed lot. |
+| Homestead | A farmhouse, an unworked meadow and $1,250 in equity | Choose the field’s crop and buyer. The crew plows, sows, tends, harvests and unloads baskets. Build a coop, dairy or mill on its surveyed lot. |
 | Mechanized farm | Tractor, wagon team, powered mill | Match increased harvests to storage and processing capacity. |
 | Autonomous farm | Self-driving tractor, automatic feeders, robotic dairy, automated carts | Manage reserves and maintain equipment while crops and livestock produce continuously. |
 | Food hub | District lease, roller mill, powerhouse, depot | Source inputs from the farm or growers, choose batches and meet freight orders. |
@@ -103,9 +105,9 @@ Each accepted county order starts under manual control. The player can release a
 
 ## Crops, livestock and farm markets
 
-**Plan the parcel.** Eight crops share the existing tile, weather, irrigation and road systems. Seed is priced for twelve tiles and scaled to the number sown. A tile remembers its last harvested crop. Repeating that crop multiplies growth speed by 0.94, another member of its family by 0.98, a change from a legume family by 1.12, and other family changes by 1.06. Crop-specific seasonal factors apply alongside weather and watering. Peas and clover also restore soil. The seed catalogue forecasts the selected parcel at current conditions. This gameplay abstraction draws on crop rotation’s role in soil management. [SARE's Crop Rotation on Organic Farms](https://www.sare.org/resources/crop-rotation-on-organic-farms/)
+**Plan the parcel.** Eight crops share the existing tile, weather, irrigation and road systems. Seed is priced for twelve tiles and scaled to the number sown. A tile remembers its last harvested crop. The crew plows again after cutting. A dressing uses a dose on the tile that actually receives it. From Headquarters, choose the permitted source independently for each parcel. If the farm store is empty, an automatic routine moves on to its next job. Repeating that crop multiplies growth speed by 0.94, another member of its family by 0.98, a change from a legume family by 1.12, and other family changes by 1.06. Crop-specific seasonal factors apply alongside weather and watering. Peas and clover also restore soil. The seed catalogue forecasts the selected parcel at current conditions. This gameplay abstraction draws on crop rotation’s role in soil management. [SARE's Crop Rotation on Organic Farms](https://www.sare.org/resources/crop-rotation-on-organic-farms/)
 
-**Opening crop economics.** A dry spring planting of oats on the initial 12 tiles produced 18 units for $7 of seed. A spot sale realized $144, leaving $137 after seed. Selling twelve units to Willow Grain Exchange and the rest at spot realized $180, leaving $173. The last payment arrived at 192 simulated seconds in both runs. With identical equipment, potatoes yielded 24 units but required 249.25 seconds through final delivery. Run `node scripts/compare-crops.cjs` to replay all eight plots.
+**Opening crop economics.** A dry spring planting of oats on the initial 12 tiles produced 18 units for $7 of seed. A spot sale realized $144, leaving $137 after seed. Selling twelve units to Willow Grain Exchange and the rest at spot realized $180, leaving $173. The last payment arrived at 213.5 simulated seconds in both runs. With identical equipment, potatoes yielded 24 units but required 270.75 seconds through final delivery. Run `node scripts/compare-crops.cjs` to replay all eight plots.
 
 **Plan the yard.** Cattle, sheep and goats share pasture infrastructure. Hens and ducks share the poultry yard. A pasture group has two animals, a hen group four and a duck group three. Capacity is shared. Players can build up to seven group spaces per yard, with up to four groups of one species. Feed choices trade input availability against cycle speed. A protein ration combines a legume or oilseed with grain. A stockkeeper costs $85 to hire and charges $2 per group per care visit. A full pickup area can slow a productive herd. Goat milk’s separate processing line and local creamery give a small herd two distinct routes to market. [Penn State Extension's Dairy Goat Production](https://extension.psu.edu/dairy-goat-production)
 

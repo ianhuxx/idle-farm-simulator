@@ -73,6 +73,8 @@ test("oat cultivation carries seed and fertilizer into harvest; sales compare ag
   assert.ok(seed > 0);
   until(s, () => !s.crew.plots[0].order);
   s.compost = 0;
+  S.action(s, "buyFertilizer", "", "1");
+  assert.equal(s.agronomy.fertilizerDoses, 12);
   S.action(s, "fertilize");
   near(-s.costing.flows.materials, seed + 12);
   s = restore(s);
@@ -82,6 +84,13 @@ test("oat cultivation carries seed and fertilizer into harvest; sales compare ag
       !s.crew.plots[0].order &&
       s.crew.plots[0].tiles.every((t) => t.phase === "ready"),
   );
+  const applied = s.crew.plots[0].tiles.filter(
+    (t) => t.fertilized === "fertilizer",
+  ).length;
+  assert.ok(applied > 0);
+  assert.equal(applied + s.agronomy.fertilizerDoses, 12);
+  const growingCost =
+    seed + (applied * S.agriculture.bagPrice) / S.agriculture.dosesPerBag;
   S.action(s, "harvest");
   until(
     s,
@@ -91,14 +100,14 @@ test("oat cultivation carries seed and fertilizer into harvest; sales compare ag
   const n = s.harvested,
     r = enterprise(s, "oats");
   near(r.output, n);
-  near(r.productionUnitCost, (seed + 12) / n);
+  near(r.productionUnitCost, growingCost / n);
   near(r.unitsHeld, n);
   near(r.contribution, 0);
   const unit = S.price(s, "oats");
   S.action(s, "sell", "oats", 4);
   until(s, () => enterprise(s, "oats").sold === 4);
   const sold = enterprise(s, "oats");
-  near(sold.marginPerSoldUnit, unit - (seed + 12) / n);
+  near(sold.marginPerSoldUnit, unit - growingCost / n);
   near(sold.revenue, 4 * unit);
   near(sold.unitsHeld, n - 4);
   restore(s);

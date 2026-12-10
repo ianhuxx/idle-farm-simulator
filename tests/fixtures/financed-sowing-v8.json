@@ -1,0 +1,1114 @@
+{
+  "dock": {
+    "bays": 1,
+    "slots": [
+      null
+    ],
+    "queue": []
+  },
+  "marketTrade": {
+    "version": 1,
+    "days": []
+  },
+  "version": 1,
+  "crew": {
+    "roads": {
+      "surface": 1,
+      "links": {
+        "cut": false,
+        "north": false,
+        "bypass": false
+      },
+      "enabled": {
+        "cut": true,
+        "north": true,
+        "bypass": true
+      },
+      "grades": {}
+    },
+    "history": [
+      {
+        "at": 0,
+        "span": 4.998000000000004,
+        "work": 0,
+        "walk": 4.998000000000004,
+        "haul": 0,
+        "unload": 0,
+        "blocked": 0,
+        "idle": 0,
+        "fleet": 0,
+        "fleetSlots": 4.998000000000004,
+        "dockWait": 0,
+        "crewDockWait": 0,
+        "cartLoaded": 0,
+        "cartEmpty": 0,
+        "dockBusy": 0,
+        "dockSlots": 4.998000000000004,
+        "dockLoads": 0,
+        "harvest": 0,
+        "received": 0,
+        "shipped": 0,
+        "tiles": 0,
+        "deliveries": 0,
+        "cycle": 0,
+        "income": 0,
+        "expense": 7,
+        "plots": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "roads": {
+          "dock": 0.24681575671183564,
+          "main": 1.511893801921456,
+          "farmRoad": 0.8418200385231738,
+          "fieldGate": 0.9060883166305782,
+          "eastLower": 0.9515182882977942
+        }
+      },
+      {
+        "at": 5,
+        "span": 1.2480000000000007,
+        "work": 1.1680000000000008,
+        "walk": 0.08,
+        "haul": 0,
+        "unload": 0,
+        "blocked": 0,
+        "idle": 0,
+        "fleet": 0,
+        "fleetSlots": 1.2480000000000007,
+        "dockWait": 0,
+        "crewDockWait": 0,
+        "cartLoaded": 0,
+        "cartEmpty": 0,
+        "dockBusy": 0,
+        "dockSlots": 1.2480000000000007,
+        "dockLoads": 0,
+        "harvest": 0,
+        "received": 0,
+        "shipped": 0,
+        "tiles": 1,
+        "deliveries": 0,
+        "cycle": 0,
+        "income": 0,
+        "expense": 0,
+        "plots": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "roads": {}
+      }
+    ],
+    "baseline": {
+      "at": 0,
+      "window": 0,
+      "observed": 0,
+      "harvest": 0,
+      "received": 0,
+      "shipped": 0,
+      "travel": 0
+    },
+    "plots": [
+      {
+        "next": "oats",
+        "gate": "auto",
+        "order": {
+          "task": "sow",
+          "crop": "oats",
+          "targets": [
+            0,
+            1,
+            2,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "total": 12,
+          "done": 1,
+          "estateBuyer": "cooperative",
+          "planId": 2
+        },
+        "tiles": [
+          {
+            "crop": "oats",
+            "phase": "empty",
+            "growth": 0,
+            "watered": false,
+            "soil": 80,
+            "costBasis": 0.5833333333333334
+          },
+          {
+            "crop": "oats",
+            "phase": "empty",
+            "growth": 0,
+            "watered": false,
+            "soil": 80,
+            "costBasis": 0.5833333333333334
+          },
+          {
+            "crop": "oats",
+            "phase": "empty",
+            "growth": 0,
+            "watered": false,
+            "soil": 80,
+            "costBasis": 0.5833333333333334
+          },
+          {
+            "crop": "oats",
+            "phase": "growing",
+            "growth": 0.0026428235294117647,
+            "watered": false,
+            "soil": 80,
+            "costBasis": 0.5833333333333334,
+            "estateBuyer": "cooperative"
+          },
+          {
+            "crop": "oats",
+            "phase": "empty",
+            "growth": 0,
+            "watered": false,
+            "soil": 80,
+            "costBasis": 0.5833333333333334
+          },
+          {
+            "crop": "oats",
+            "phase": "empty",
+            "growth": 0,
+            "watered": false,
+            "soil": 80,
+            "costBasis": 0.5833333333333334
+          },
+          {
+            "crop": "oats",
+            "phase": "empty",
+            "growth": 0,
+            "watered": false,
+            "soil": 80,
+            "costBasis": 0.5833333333333334
+          },
+          {
+            "crop": "oats",
+            "phase": "empty",
+            "growth": 0,
+            "watered": false,
+            "soil": 80,
+            "costBasis": 0.5833333333333334
+          },
+          {
+            "crop": "oats",
+            "phase": "empty",
+            "growth": 0,
+            "watered": false,
+            "soil": 80,
+            "costBasis": 0.5833333333333334
+          },
+          {
+            "crop": "oats",
+            "phase": "empty",
+            "growth": 0,
+            "watered": false,
+            "soil": 80,
+            "costBasis": 0.5833333333333334
+          },
+          {
+            "crop": "oats",
+            "phase": "empty",
+            "growth": 0,
+            "watered": false,
+            "soil": 80,
+            "costBasis": 0.5833333333333334
+          },
+          {
+            "crop": "oats",
+            "phase": "empty",
+            "growth": 0,
+            "watered": false,
+            "soil": 80,
+            "costBasis": 0.5833333333333334
+          }
+        ]
+      }
+    ],
+    "selected": 0,
+    "workers": [
+      {
+        "id": 0,
+        "role": "hand",
+        "x": 165.9732583856563,
+        "y": 124.48662919282815,
+        "dir": -1,
+        "state": "walk",
+        "task": "sow",
+        "progress": 0.3783427017929645,
+        "cargo": 0,
+        "item": "",
+        "claim": [
+          0,
+          2
+        ],
+        "last": [
+          0,
+          3
+        ],
+        "path": [
+          [
+            161,
+            122
+          ]
+        ],
+        "distance": 5.560271909999159,
+        "duration": 8.94427190999916
+      }
+    ],
+    "rooms": 1,
+    "tools": 1,
+    "baskets": 1,
+    "built": {
+      "mill": false,
+      "dairy": false,
+      "coop": false
+    },
+    "tour": 3
+  },
+  "elapsed": 6.246000000000005,
+  "cash": 918,
+  "sales": 0,
+  "costs": 657,
+  "harvested": 0,
+  "completed": 0,
+  "shipped": 0,
+  "stock": {
+    "wheat": 0,
+    "corn": 0,
+    "clover": 0,
+    "flour": 0,
+    "milk": 0,
+    "eggs": 0,
+    "oats": 0,
+    "barley": 0,
+    "peas": 0,
+    "potatoes": 0,
+    "sunflower": 0,
+    "wool": 0,
+    "goatMilk": 0,
+    "duckEggs": 0
+  },
+  "queued": {
+    "field": {
+      "wheat": 0,
+      "corn": 0,
+      "clover": 0,
+      "flour": 0,
+      "milk": 0,
+      "eggs": 0,
+      "oats": 0,
+      "barley": 0,
+      "peas": 0,
+      "potatoes": 0,
+      "sunflower": 0,
+      "wool": 0,
+      "goatMilk": 0,
+      "duckEggs": 0
+    },
+    "dairy": {
+      "wheat": 0,
+      "corn": 0,
+      "clover": 0,
+      "flour": 0,
+      "milk": 0,
+      "eggs": 0,
+      "oats": 0,
+      "barley": 0,
+      "peas": 0,
+      "potatoes": 0,
+      "sunflower": 0,
+      "wool": 0,
+      "goatMilk": 0,
+      "duckEggs": 0
+    },
+    "coop": {
+      "wheat": 0,
+      "corn": 0,
+      "clover": 0,
+      "flour": 0,
+      "milk": 0,
+      "eggs": 0,
+      "oats": 0,
+      "barley": 0,
+      "peas": 0,
+      "potatoes": 0,
+      "sunflower": 0,
+      "wool": 0,
+      "goatMilk": 0,
+      "duckEggs": 0
+    },
+    "mill": {
+      "wheat": 0,
+      "corn": 0,
+      "clover": 0,
+      "flour": 0,
+      "milk": 0,
+      "eggs": 0,
+      "oats": 0,
+      "barley": 0,
+      "peas": 0,
+      "potatoes": 0,
+      "sunflower": 0,
+      "wool": 0,
+      "goatMilk": 0,
+      "duckEggs": 0
+    }
+  },
+  "levels": {
+    "field": 1,
+    "barn": 1,
+    "mill": 1,
+    "dairy": 1,
+    "coop": 1,
+    "market": 1
+  },
+  "wear": {
+    "field": 100,
+    "mill": 100,
+    "dairy": 100,
+    "coop": 100
+  },
+  "field": {
+    "crop": "oats",
+    "next": "oats",
+    "phase": "growing",
+    "growth": 0.00022023529411764706,
+    "watered": false,
+    "soil": 80,
+    "boosted": false
+  },
+  "animals": {
+    "dairy": {
+      "count": 1,
+      "feed": 3,
+      "care": 90,
+      "progress": 0.3,
+      "ready": 0,
+      "feedBasis": 0,
+      "feedQuality": 1,
+      "ration": "balanced",
+      "automaticFeed": true,
+      "automaticCollect": true
+    },
+    "sheep": {
+      "count": 0,
+      "feed": 0,
+      "care": 90,
+      "progress": 0,
+      "ready": 0,
+      "feedBasis": 0,
+      "feedQuality": 1,
+      "ration": "balanced",
+      "automaticFeed": true,
+      "automaticCollect": true
+    },
+    "goats": {
+      "count": 0,
+      "feed": 0,
+      "care": 90,
+      "progress": 0,
+      "ready": 0,
+      "feedBasis": 0,
+      "feedQuality": 1,
+      "ration": "balanced",
+      "automaticFeed": true,
+      "automaticCollect": true
+    },
+    "coop": {
+      "count": 1,
+      "feed": 3,
+      "care": 90,
+      "progress": 0.55,
+      "ready": 0,
+      "feedBasis": 0,
+      "feedQuality": 1,
+      "ration": "balanced",
+      "automaticFeed": true,
+      "automaticCollect": true
+    },
+    "ducks": {
+      "count": 0,
+      "feed": 0,
+      "care": 90,
+      "progress": 0,
+      "ready": 0,
+      "feedBasis": 0,
+      "feedQuality": 1,
+      "ration": "balanced",
+      "automaticFeed": true,
+      "automaticCollect": true
+    }
+  },
+  "husbandry": {
+    "version": 1,
+    "yards": {
+      "dairy": {
+        "expansions": 0,
+        "steward": false,
+        "nextPickup": 0,
+        "nextCollection": 0
+      },
+      "coop": {
+        "expansions": 0,
+        "steward": false,
+        "nextPickup": 0,
+        "nextCollection": 0
+      }
+    }
+  },
+  "mill": {
+    "active": false,
+    "progress": 0,
+    "batch": 0,
+    "reserve": 4
+  },
+  "priority": "balanced",
+  "cursor": 0,
+  "trips": [],
+  "waiting": [],
+  "flow": [],
+  "contract": {
+    "index": 0,
+    "started": 0,
+    "delivered": {},
+    "accepted": false
+  },
+  "journal": [],
+  "transactions": [
+    {
+      "at": 0.01659999999999991,
+      "why": "oats seed",
+      "amount": -7
+    },
+    {
+      "at": 0,
+      "why": "Market garden deed and access",
+      "amount": -650
+    },
+    {
+      "at": 0,
+      "why": "Estate operating loan",
+      "amount": 325
+    }
+  ],
+  "compost": 2,
+  "tradeAuto": false,
+  "won": false,
+  "saveTime": 1796943963635,
+  "settings": {
+    "speed": 1,
+    "paused": true,
+    "sound": false,
+    "routes": false
+  },
+  "estate": {
+    "version": 1,
+    "status": "founded",
+    "name": "Marshgate Farm",
+    "debt": 325,
+    "accrued": 0,
+    "lastDay": 1,
+    "assignments": {
+      "0": {
+        "crop": "oats",
+        "buyer": "cooperative"
+      }
+    },
+    "claims": {},
+    "sold": {},
+    "upgrades": {
+      "irrigation": false,
+      "frost": false,
+      "drainage": false,
+      "lights": false
+    },
+    "lastSale": ""
+  },
+  "orderBook": {
+    "nextLoad": 1,
+    "active": {
+      "index": 0,
+      "policy": "manual",
+      "minimum": 2,
+      "loads": [],
+      "events": [],
+      "supply": []
+    },
+    "history": []
+  },
+  "shiftPlan": {
+    "version": 1,
+    "nextId": 3,
+    "plots": [
+      {
+        "priority": "normal",
+        "jobs": [],
+        "active": {
+          "id": 2,
+          "task": "sow",
+          "crop": "oats",
+          "queuedAt": 0.01659999999999991,
+          "observed": false,
+          "routineId": 1,
+          "targets": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "startedAt": 0.01659999999999991
+        },
+        "routine": {
+          "id": 1,
+          "enabled": true,
+          "crop": "oats",
+          "water": true,
+          "fertilize": false,
+          "overflow": false,
+          "reserve": 0,
+          "cycles": 0,
+          "treated": false,
+          "sown": false
+        }
+      }
+    ],
+    "history": []
+  },
+  "industry": {
+    "version": 1,
+    "headquarters": 1,
+    "regions": [
+      {
+        "owned": false,
+        "stock": {
+          "wheat": 0,
+          "corn": 0,
+          "clover": 0,
+          "flour": 0,
+          "milk": 0,
+          "eggs": 0,
+          "butter": 0,
+          "cheese": 0,
+          "bread": 0,
+          "biscuits": 0,
+          "crate": 0,
+          "hamper": 0,
+          "oats": 0,
+          "barley": 0,
+          "peas": 0,
+          "potatoes": 0,
+          "sunflower": 0,
+          "wool": 0,
+          "goatMilk": 0,
+          "duckEggs": 0,
+          "oatmeal": 0,
+          "pearledBarley": 0,
+          "sunflowerOil": 0,
+          "yarn": 0,
+          "chevre": 0,
+          "vegBox": 0,
+          "oatcakes": 0,
+          "larderBox": 0
+        },
+        "plants": {
+          "mill": {
+            "level": 0,
+            "recipe": "flour",
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "creamery": {
+            "level": 0,
+            "recipe": "butter",
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "bakery": {
+            "level": 0,
+            "recipe": "bread",
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "packing": {
+            "level": 0,
+            "recipe": "crate",
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "power": {
+            "level": 0,
+            "recipe": null,
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "depot": {
+            "level": 0,
+            "recipe": null,
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          }
+        },
+        "freight": [],
+        "cold": 0,
+        "priority": "balanced",
+        "orders": 0,
+        "booked": false,
+        "outlet": "standard",
+        "bookedOutlet": "standard",
+        "outletFills": {
+          "arable": 0,
+          "pasture": 0,
+          "larder": 0
+        },
+        "delivered": {},
+        "started": 0,
+        "shipped": 0,
+        "spoiled": 0,
+        "output": 0,
+        "batches": 0,
+        "history": [],
+        "sampleAt": 0,
+        "sampleOutput": 0,
+        "sampleShip": 0,
+        "board": [],
+        "clock": 0,
+        "grower": {
+          "until": 0,
+          "prices": {}
+        },
+        "policies": {
+          "supply": true,
+          "planning": true,
+          "dispatch": true,
+          "engineering": true,
+          "sales": true
+        },
+        "reserve": 4,
+        "cashFloor": 0,
+        "decisions": [],
+        "depotDay": 0
+      },
+      {
+        "owned": false,
+        "stock": {
+          "wheat": 0,
+          "corn": 0,
+          "clover": 0,
+          "flour": 0,
+          "milk": 0,
+          "eggs": 0,
+          "butter": 0,
+          "cheese": 0,
+          "bread": 0,
+          "biscuits": 0,
+          "crate": 0,
+          "hamper": 0,
+          "oats": 0,
+          "barley": 0,
+          "peas": 0,
+          "potatoes": 0,
+          "sunflower": 0,
+          "wool": 0,
+          "goatMilk": 0,
+          "duckEggs": 0,
+          "oatmeal": 0,
+          "pearledBarley": 0,
+          "sunflowerOil": 0,
+          "yarn": 0,
+          "chevre": 0,
+          "vegBox": 0,
+          "oatcakes": 0,
+          "larderBox": 0
+        },
+        "plants": {
+          "mill": {
+            "level": 0,
+            "recipe": "flour",
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "creamery": {
+            "level": 0,
+            "recipe": "butter",
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "bakery": {
+            "level": 0,
+            "recipe": "bread",
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "packing": {
+            "level": 0,
+            "recipe": "crate",
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "power": {
+            "level": 0,
+            "recipe": null,
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "depot": {
+            "level": 0,
+            "recipe": null,
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          }
+        },
+        "freight": [],
+        "cold": 0,
+        "priority": "balanced",
+        "orders": 0,
+        "booked": false,
+        "outlet": "standard",
+        "bookedOutlet": "standard",
+        "outletFills": {
+          "arable": 0,
+          "pasture": 0,
+          "larder": 0
+        },
+        "delivered": {},
+        "started": 0,
+        "shipped": 0,
+        "spoiled": 0,
+        "output": 0,
+        "batches": 0,
+        "history": [],
+        "sampleAt": 0,
+        "sampleOutput": 0,
+        "sampleShip": 0,
+        "board": [],
+        "clock": 0,
+        "grower": {
+          "until": 0,
+          "prices": {}
+        },
+        "policies": {
+          "supply": true,
+          "planning": true,
+          "dispatch": true,
+          "engineering": true,
+          "sales": true
+        },
+        "reserve": 4,
+        "cashFloor": 0,
+        "decisions": [],
+        "depotDay": 0
+      },
+      {
+        "owned": false,
+        "stock": {
+          "wheat": 0,
+          "corn": 0,
+          "clover": 0,
+          "flour": 0,
+          "milk": 0,
+          "eggs": 0,
+          "butter": 0,
+          "cheese": 0,
+          "bread": 0,
+          "biscuits": 0,
+          "crate": 0,
+          "hamper": 0,
+          "oats": 0,
+          "barley": 0,
+          "peas": 0,
+          "potatoes": 0,
+          "sunflower": 0,
+          "wool": 0,
+          "goatMilk": 0,
+          "duckEggs": 0,
+          "oatmeal": 0,
+          "pearledBarley": 0,
+          "sunflowerOil": 0,
+          "yarn": 0,
+          "chevre": 0,
+          "vegBox": 0,
+          "oatcakes": 0,
+          "larderBox": 0
+        },
+        "plants": {
+          "mill": {
+            "level": 0,
+            "recipe": "flour",
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "creamery": {
+            "level": 0,
+            "recipe": "butter",
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "bakery": {
+            "level": 0,
+            "recipe": "bread",
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "packing": {
+            "level": 0,
+            "recipe": "crate",
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "power": {
+            "level": 0,
+            "recipe": null,
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          },
+          "depot": {
+            "level": 0,
+            "recipe": null,
+            "auto": true,
+            "target": 12,
+            "condition": 100,
+            "job": null,
+            "service": 0,
+            "produced": 0,
+            "busy": 0
+          }
+        },
+        "freight": [],
+        "cold": 0,
+        "priority": "balanced",
+        "orders": 0,
+        "booked": false,
+        "outlet": "standard",
+        "bookedOutlet": "standard",
+        "outletFills": {
+          "arable": 0,
+          "pasture": 0,
+          "larder": 0
+        },
+        "delivered": {},
+        "started": 0,
+        "shipped": 0,
+        "spoiled": 0,
+        "output": 0,
+        "batches": 0,
+        "history": [],
+        "sampleAt": 0,
+        "sampleOutput": 0,
+        "sampleShip": 0,
+        "board": [],
+        "clock": 0,
+        "grower": {
+          "until": 0,
+          "prices": {}
+        },
+        "policies": {
+          "supply": true,
+          "planning": true,
+          "dispatch": true,
+          "engineering": true,
+          "sales": true
+        },
+        "reserve": 4,
+        "cashFloor": 0,
+        "decisions": [],
+        "depotDay": 0
+      }
+    ],
+    "offices": {
+      "supply": 0,
+      "planning": 0,
+      "dispatch": 0,
+      "engineering": 0,
+      "sales": 0,
+      "quality": 0,
+      "research": 0,
+      "people": 0,
+      "finance": 0
+    },
+    "debt": 0,
+    "capital": 1250,
+    "freightOrders": 0,
+    "champion": false,
+    "lastInterestDay": 1,
+    "log": []
+  },
+  "costing": {
+    "version": 1,
+    "openedAt": 0,
+    "openingCash": 1250,
+    "stock": {
+      "0": {},
+      "1": {},
+      "2": {},
+      "farm": {}
+    },
+    "pending": {
+      "0": {},
+      "1": {},
+      "2": {},
+      "farm": {}
+    },
+    "flows": {
+      "sales": 0,
+      "materials": -7,
+      "conversion": 0,
+      "capital": 0,
+      "land": -650,
+      "expense": 0,
+      "interest": 0,
+      "finance": 325
+    },
+    "assets": [],
+    "shifts": [
+      {
+        "day": 1,
+        "flows": {
+          "sales": 0,
+          "materials": -7,
+          "conversion": 0,
+          "capital": 0,
+          "land": -650,
+          "expense": 0,
+          "interest": 0,
+          "finance": 325
+        },
+        "revenue": 0,
+        "cogs": 0,
+        "loss": 0,
+        "unpaidInterest": 0
+      }
+    ],
+    "settlements": [],
+    "sold": {},
+    "enterprise": {
+      "from": 0,
+      "rows": {}
+    },
+    "transferred": {},
+    "loss": 0,
+    "unpaidInterest": 0
+  },
+  "shiftReadout": {
+    "version": 1,
+    "day": 1,
+    "from": 0,
+    "at": 6.246000000000005,
+    "last": {
+      "output": 0,
+      "regional": 0,
+      "orders": 0,
+      "shipped": 0
+    },
+    "totals": {
+      "made": 0,
+      "orders": 0,
+      "shipped": 0
+    }
+  }
+}

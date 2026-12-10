@@ -31,7 +31,12 @@ def check_farmstead(page):
     desk.get_by_role("button", name="Clover, inspect seed").click()
     desk.get_by_role("button", name="Use clover on Home Acre").click()
     expect(desk.get_by_text("Clover seed selected")).to_be_visible()
-    expect(desk.get_by_text("Sowing oats", exact=False)).to_be_visible()
+    # The paid oats order prepares the ground before sowing. Selecting
+    # clover applies to the next planting, so the existing order keeps oats.
+    expect(desk.get_by_text("Plowing", exact=False).first).to_be_visible()
+    clock.locator('[data-speed="4"]').click()
+    expect(desk.get_by_text("Sowing oats", exact=False)).to_be_visible(timeout=30000)
+    clock.get_by_role("button", name="Pause simulation").click()
 
     desk.get_by_role("button", name="Livestock yards").click()
     desk.get_by_role("button", name=re.compile(r"^Build dairy pasture")).click()

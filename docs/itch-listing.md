@@ -16,9 +16,11 @@ Name a farm, choose its first crop, and watch one farmhand grow it into a region
 
 You start with a farmhouse, a meadow and $1,250. What will you grow here? Name the farm, compare three land packages and choose your crop and buyer. Keep cash available for seed and equipment, or borrow against the first deed and carry an interest bill into the next day.
 
-Robin handles the fieldwork. Watch the farmer walk a row, cast seed, tend the plants, cut a ripe crop, lift the basket and carry it home. Harvests can go to a standing cooperative buyer, the open market or your own stores. The cart has to make the trip before the buyer pays. Set each field's next crop and leave those instructions running.
+Robin handles the fieldwork. Watch the plow open the first furrows, then follow the farmer along the same rows to sow, tend, cut a ripe crop and carry the basket home. Each harvest leaves stubble for the next pass. Harvests can go to a standing cooperative buyer, the open market or your own stores. The cart has to make the trip before the buyer pays. Set each field's next crop and leave those instructions running.
 
-Dawn, daylight, dusk and night pass over the same 2.5D farm. A heatwave, a wet field or a freezing night can change what the crew and crops accomplish. Read the forecast before investing in drip irrigation, drainage, frost protection or yard lighting. Pause to compare your options. Buy a larger field or a neighboring holding with access included.
+Set a dressing policy for each field. Livestock supply compost, or $12 buys a bag of fertilizer for twelve tiles. When the supply runs out, the crew keeps farming. Open Field conditions to see how much of the crop received a dressing and what the plants could yield.
+
+Dawn, daylight, dusk and night pass over an isometric pixel-art farm. A heatwave, a wet field or a freezing night can change what the crew and crops accomplish. Read the forecast before investing in drip irrigation, drainage, frost protection or yard lighting. Pause to compare your options. Buy a larger field or a neighboring holding with access included.
 
 Follow a bakery order from the furrow to the customer. Click a load to find its cart on the map. Send each basket as it arrives, wait for a full cart, or stage a whole order. If workers and wagons start queuing at the barn, buy a second loading bay and measure the difference.
 
@@ -53,7 +55,7 @@ Progress saves in your browser. The clock pauses when the tab is hidden or close
 | Pricing | No payments for a free launch with the current seller settings |
 | Suggested donation | Leave blank |
 | Genre | Simulation |
-| Tags | Farming, Automation, Management, Resource Management, Logistics, Economy, Isometric, Singleplayer |
+| Tags | Farming, Automation, Management, Resource Management, Logistics, Economy, Isometric, Pixel Art, Singleplayer |
 | AI generation disclosure | Yes |
 | AI disclosure categories, if shown | Code, graphics, and text |
 | Custom noun | Leave blank for the default “game” |

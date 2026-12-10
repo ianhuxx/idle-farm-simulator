@@ -31,7 +31,15 @@ test("workers sow individual tiles and unload finite harvests only at the barn",
   );
   assert.ok(c.plots[0].tiles.every((t) => t.phase === "empty"));
   S.action(s, "sow");
-  until(s, () => c.plots[0].order.done === 1);
+  until(
+    s,
+    () => c.plots[0].order?.task === "plow" && c.plots[0].order.done === 1,
+  );
+  assert.equal(c.plots[0].tiles.filter((t) => t.plowed).length, 1);
+  until(
+    s,
+    () => c.plots[0].order?.task === "sow" && c.plots[0].order.done === 1,
+  );
   assert.equal(c.plots[0].tiles.filter((t) => t.phase === "growing").length, 1);
   until(s, () => c.plots[0].tiles.every((t) => t.phase === "ready"));
   const yieldSize = S.yieldSize(s);
@@ -142,7 +150,9 @@ test("an order reserves stock, prevents double dispatch and pays on final arriva
   assert.equal(s.completed, 0);
   run(s, 22);
   assert.equal(s.completed, 1);
-  assert.equal(s.cash, 1250 + 185 + 28);
+  // One hand plowing the raw parcel reaches the bakery after its bonus deadline.
+  assert.ok(s.transactions[0].at > S.contracts[0].due);
+  assert.equal(s.cash, 1250 + S.contracts[0].reward);
   assert.equal(s.contract.accepted, false);
   assert.equal(s.shipped, 12);
   assert.equal(s.transactions.length, 1);
@@ -178,16 +188,20 @@ test("an occupied barn never accepts more goods than it can store", () => {
 test("watering, compost and crop rotation change actual growth and yield", () => {
   const s = S.fresh();
   S.action(s, "crop", "field", "clover");
+  S.action(s, "fertilize");
+  assert.equal(s.compost, 1);
+  until(s, () => !s.crew.plots[0].order);
+  assert.ok(
+    s.crew.plots[0].tiles.every(
+      (t) => t.soil === 100 && t.fertilized === "compost",
+    ),
+  );
   S.action(s, "sow");
   assert.equal(s.cash, 1245);
   until(s, () => !s.crew.plots[0].order);
   S.action(s, "water");
   until(s, () => !s.crew.plots[0].order);
   assert.ok(s.crew.plots[0].tiles.some((t) => t.watered));
-  S.action(s, "fertilize");
-  assert.equal(s.compost, 1);
-  until(s, () => !s.crew.plots[0].order);
-  assert.ok(s.crew.plots[0].tiles.every((t) => t.soil === 100));
   reap(s);
   assert.ok(s.stock.clover > 18);
   assert.equal(s.field.soil, 100);
@@ -402,8 +416,9 @@ test("flow metrics reconcile actual work, cargo, traffic and paid deliveries", (
   S.action(s, "dispatch");
   run(s, 55);
   const r = S.crew.geo.report(s, 600);
-  assert.equal(r.tiles, 24);
-  assert.equal(r.plots[0], 24);
+  const workedTiles = 12 * 3; // Plowing, sowing and harvesting each cover the parcel.
+  assert.equal(r.tiles, workedTiles);
+  assert.equal(r.plots[0], workedTiles);
   assert.equal(r.harvest, s.harvested);
   assert.equal(r.received, s.stock.wheat + s.shipped);
   assert.equal(r.shipped, s.shipped);

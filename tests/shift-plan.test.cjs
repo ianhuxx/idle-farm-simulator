@@ -35,25 +35,29 @@ test("a day-one hand repeats three dry plantings without further input then paus
   until(s, () => view(s).plots[0].routine.cycles === 4, 300);
 });
 
-test("routine cash reserve holds seed money and cash-backed fertility until both are affordable", () => {
+test("routine plows, applies purchased nutrients and preserves its cash reserve before sowing", () => {
   const s = S.fresh();
   s.cash = 36;
   s.compost = 0;
+  act(s, "buyFertilizer", "", 1);
   act(s, "planRoutine", 0, "oats");
   act(s, "planRoutineWater", 0, "on");
   act(s, "planRoutineFertilize", 0, "on");
   act(s, "planRoutineReserve", 0, "20");
-  tick(s);
+  until(
+    s,
+    () => view(s).plots[0].routine.next === "sow" && !s.crew.plots[0].order,
+  );
   const blocked = view(s).plots[0].routine;
-  assert.equal(blocked.next, "fertilize");
-  assert.match(blocked.reason, /\$12.*\$27/);
-  assert.equal(s.cash, 36);
+  assert.match(blocked.reason, /[Ss]eed/);
+  assert.equal(s.cash, 24);
+  assert.equal(s.agronomy.fertilizerDoses, 0);
   assert.equal(s.crew.plots[0].order, null);
   S.ledger(s, 3, "Capital added", "finance");
   until(s, () => view(s).plots[0].routine.cycles === 1);
   assert.equal(s.cash, 20);
   const history = view(s).history.filter((h) => h.origin === "routine");
-  for (const t of ["sow", "harvest", "fertilize", "water"])
+  for (const t of ["plow", "sow", "harvest", "fertilize", "water"])
     assert.ok(history.some((h) => h.task === t && h.done > 0));
   assert.ok(P.verify(s));
 });
@@ -71,7 +75,8 @@ test("one-off work can be edited, reordered and cancelled without interrupting a
   act(s, "planMove", sow, "up");
   act(s, "planCancel", water);
   tick(s);
-  assert.equal(s.crew.plots[0].order.task, "sow");
+  assert.equal(s.crew.plots[0].order.task, "plow");
+  assert.equal(s.crew.plots[0].order.sowAfter.length, 12);
   assert.equal(s.crew.plots[0].order.crop, "peas");
   const cash = s.cash;
   assert.match(act(s, "planCancel", sow), /started/);
@@ -129,11 +134,16 @@ test("prioritized acres win actual crew claims and limited seed funds; selected 
   const poor = structuredClone(s);
   poor.cash = 38;
   tick(poor);
-  assert.equal(poor.crew.plots[1].order.task, "sow");
+  assert.equal(poor.crew.plots[1].order.task, "plow");
+  assert.equal(poor.crew.plots[1].order.sowAfter.length, 12);
   assert.equal(poor.crew.plots[0].order, null);
   assert.match(view(poor).plots[0].jobs[0].reason, /Seed needs/);
   tick(s);
-  assert.ok(s.crew.plots.every((l) => l.order?.task === "sow"));
+  assert.ok(
+    s.crew.plots.every(
+      (l) => l.order?.task === "plow" && l.order.sowAfter.length === 12,
+    ),
+  );
   assert.equal(s.crew.workers[0].claim[0], 1);
   assert.equal(s.crew.selected, 1);
 });
@@ -150,7 +160,8 @@ test("legacy automation resumes only when the paused routine is explicitly clear
   assert.equal(s.crew.plots[0].order, null);
   act(s, "planRoutineState", 0, "clear");
   tick(s);
-  assert.equal(s.crew.plots[0].order.task, "sow");
+  assert.equal(s.crew.plots[0].order.task, "plow");
+  assert.equal(s.crew.plots[0].order.sowAfter.length, 12);
   for (let n = 0; n < 13; n++) act(s, "planAdd", 0, "harvest");
   assert.equal(view(s).plots[0].jobs.length, 12);
   for (let n = 0; n < 65; n++) {

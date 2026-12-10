@@ -72,6 +72,9 @@ test("unsigned farm has no workable land, cash movements or running clock; deed 
   S.action(s, "estateFound", "", deed);
   assert.equal(s.cash, after);
   S.tick(s, 0.25);
+  assert.equal(s.crew.plots[0].order.task, "plow");
+  assert.equal(s.cash, after);
+  run(s, () => s.crew.plots[0].order?.task === "sow");
   assert.equal(s.cash, after - q.seed);
   verify(s);
 });
@@ -131,7 +134,11 @@ test("spot buyers follow the real price ladder and farm stores support feed and 
 
 test("operator preserves standing procurement agreements when crop and outlet change mid-sow", () => {
   const s = found("oats", "cooperative");
-  run(s, () => s.crew.plots[0].order?.done >= 1);
+  run(
+    s,
+    () =>
+      s.crew.plots[0].order?.task === "sow" && s.crew.plots[0].order.done >= 1,
+  );
   S.action(s, "estateAssign", "0", { crop: "potatoes", buyer: "store" });
   assert.equal(s.crew.plots[0].order.crop, "oats");
   run(s, () => s.stock.potatoes >= 8);
@@ -256,7 +263,13 @@ test("legacy farms keep original crops, paid balances, manual market and worker 
 
 test("financed boundary extension keeps a working hand, paid seed, and old tile claims intact over a reload", () => {
   const s = found("corn", "cooperative");
-  run(s, () => s.crew.plots[0].order?.done === 2 && s.crew.workers[0].claim);
+  run(
+    s,
+    () =>
+      s.crew.plots[0].order?.task === "sow" &&
+      s.crew.plots[0].order.done === 2 &&
+      s.crew.workers[0].claim,
+  );
   const lot = s.crew.plots[0],
     beforeTiles = lot.tiles.slice(),
     beforeWork = structuredClone(lot.order),

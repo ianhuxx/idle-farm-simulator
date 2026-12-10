@@ -1,5 +1,5 @@
-/* Articulated estate actors. Positions are in the same survey units as the farm.
-   Pose inputs are snapshots from the crew, freight and receiving-bay simulation. */
+/* Native pixel people and isometric machinery. Each action frame is selected
+   from the crew, freight, or receiving bay simulation. */
 (function (root) {
   "use strict";
   const TAU = Math.PI * 2;
@@ -213,58 +213,17 @@
       g.ellipse(tip, 1.4 * size, 2.7 * size, col, g.fx * 0.28);
     }
   }
-  function basket(g, p, fullness, item, tilt = 0) {
-    const radius = 9.8;
-    const base = ring(g, p, radius * 0.77, 5.2, 0, 12);
-    const rim = ring(
-      g,
-      shift(p, tilt * 2.5, 0, 0),
-      radius,
-      7.1,
-      8.7 - tilt * 1.7,
-      12,
-    );
-    sides(g, base, rim, "#a98352", "#69583d");
-    for (const z of [2.3, 5.5]) {
-      const r = ring(
-        g,
-        p,
-        radius * (0.77 + (0.23 * z) / 8.7),
-        5.2 + (1.9 * z) / 8.7,
-        z,
-        12,
-      );
-      g.line(
-        r.filter((v) => g.point(v)[1] >= g.point(p)[1] - z - 1),
-        "#c39c67",
-        0.9,
-      );
-    }
-    const level = clamp(fullness);
-    if (level > 0) {
-      const n = Math.max(1, Math.ceil(level * 5));
-      for (let i = 0; i < n; i++) {
-        const up = 6.6 + level * 3 + (i % 3) * 0.6;
-        bundle(
-          g,
-          shift(p, -5 + 2.7 * i, i % 2 ? -1.3 : 1.6, up),
-          item,
-          0.58 + level * 0.15,
-        );
-      }
-    }
-    const ends = [
-      shift(p, 0, -6.7, 8.3),
-      shift(p, 0, -4, 14.8),
-      shift(p, 0, 2.5, 16),
-      shift(p, 0, 7, 8.4),
-    ];
-    g.line(ends, "#795d3b", 1.45);
-    g.line(ends.slice(0, 3), "#d6b57b", 0.65);
-  }
   // Each key is a beat within the actual tile service, expressed as bend, hand
   // reach and hand height. The cut, gathering and lift are separate beat ranges.
   const poses = {
+    plow: [
+      [0, 0.08, 6, 52],
+      [0.18, 0.1, 11, 57],
+      [0.39, 0.6, 15, 36],
+      [0.59, 0.96, 18, 24],
+      [0.77, 0.7, 7, 28],
+      [1, 0.14, 3, 47],
+    ],
     sow: [
       [0, 0, 4, 45],
       [0.19, 0.42, -2, 39],
@@ -318,30 +277,6 @@
   }
   function jointAlong(a, b, t) {
     return a.map((v, i) => mix(v, b[i], t));
-  }
-  function leg(g, side, hip, foot, pants) {
-    const dx = foot[0] - hip[0],
-      dz = foot[2] - hip[2],
-      dist = Math.max(0.01, Math.hypot(dx, dz));
-    const bow = Math.sqrt(Math.max(1, 21 * 21 - 0.25 * dist * dist));
-    const knee = shift(
-      jointAlong(hip, foot, 0.51),
-      (-dz / dist) * bow,
-      side * 0.4,
-      (dx / dist) * bow,
-    );
-    const calf = jointAlong(knee, foot, 0.58);
-    limb(g, hip, knee, 4.65, 3.55, pants);
-    limb(g, knee, foot, 3.5, 2.45, toneHex(pants, -0.08));
-    limb(g, calf, foot, 3, 2.5, "#625242");
-    const heel = shift(foot, -1.9, 0, -1.2),
-      toe = shift(foot, 4.2, 0, -1.7);
-    limb(g, heel, toe, 2.55, 2.35, "#514438");
-    g.line(
-      [shift(heel, 0, side * 0.45, -1.5), shift(toe, 0.4, side * 0.4, -1)],
-      "#383b34",
-      1.25,
-    );
   }
   function toneHex(hex, n) {
     const key = hex + ":" + n;
@@ -403,71 +338,6 @@
     sides(g, crown, ridge, hat, toneHex(hat, 0.24));
     sides(g, crown, ring(g, brim, 4.65, 4.35, 2.4), "#715c43");
   }
-  function scatter(g, hand, p, compost) {
-    const flight = clamp(
-      (p - (compost ? 0.57 : 0.54)) / (compost ? 0.4 : 0.41),
-    );
-    if (flight <= 0 || flight >= 1) return;
-    for (let i = 0; i < (compost ? 6 : 8); i++) {
-      const t = clamp(flight * (1 + i * 0.027) - i * 0.026);
-      const tip = shift(
-        hand,
-        t * (12 + (i % 4) * 4),
-        t * (i - 3) * 2.5,
-        (1 - t) * (t * 25) - t * hand[2] + 1,
-      );
-      g.ellipse(
-        tip,
-        compost ? 1.25 : 0.86,
-        compost ? 0.9 : 0.6,
-        compost ? (i % 2 ? "#70583d" : "#9a7c50") : "#e6c46f",
-      );
-    }
-  }
-  function watering(g, hand, p, reduced) {
-    const tilt = phase(p, 0.19, 0.43) * (1 - phase(p, 0.74, 0.97));
-    const body = shift(hand, 1, 0, -7);
-    const base = ring(g, body, 5.3, 3.5, 0, 12),
-      rim = ring(g, shift(body, 1.5 * tilt, 0, 0), 5, 3.7, 7, 12);
-    sides(g, base, rim, "#809b9a", "#b7c9bf");
-    g.line(
-      [
-        shift(body, -3, 0, 6),
-        shift(body, -4, 0, 10),
-        shift(body, 2, 0, 11),
-        shift(body, 4, 0, 6),
-      ],
-      "#6b827e",
-      1.25,
-    );
-    const tip = shift(body, 13, 0, 8 - tilt * 5);
-    limb(g, shift(body, 4, 0, 2.7), tip, 2, 1.2, "#7f9996");
-    g.ellipse(tip, 2.05, 1.4, "#afbfaf");
-    if (tilt < 0.35) return;
-    for (let i = 0; i < 6; i++) {
-      const t = reduced ? 0.2 + i * 0.116 : (p * 4.3 + i * 0.167) % 1;
-      const drop = shift(
-        tip,
-        7 * t + (i % 3) * 1.5 * t,
-        ((i % 3) - 1) * t * 2.1,
-        -(tip[2] - 1) * t * t,
-      );
-      g.line([drop, shift(drop, 0.4, 0, -1.45)], "#b9e2de", 1.12);
-    }
-  }
-  function sickle(g, hand, p) {
-    const sweep = phase(p, 0.31, 0.54);
-    const base = shift(hand, 4 - 6 * sweep, -1, 2),
-      end = shift(base, 6 - 3 * sweep, -5, 2.5);
-    g.line([shift(hand, -1.5, 0, -2), base], "#926c41", 2.3);
-    const [a, b, c] = [base, shift(base, 10, -1, 7), end].map(g.point);
-    g.c.beginPath();
-    g.c.moveTo(...a);
-    g.c.quadraticCurveTo(...b, ...c);
-    g.c.quadraticCurveTo(b[0] - 2, b[1] + 3, a[0], a[1]);
-    g.c.fillStyle = "#c8c9ab";
-    g.c.fill();
-  }
   function shadow(g, length, width) {
     ellipse(
       g.c,
@@ -481,168 +351,276 @@
     g.ellipse([0, 0, 0], length * 0.53, width * 0.5, "rgba(30,37,28,.21)");
   }
 
-  function person(g, w, opt) {
-    const [skin, shirt, pants, hat] = staff[Math.abs(w.id || 0) % staff.length];
-    const near = g.fx < 0 ? -1 : 1,
-      far = -near;
-    const moving = ["walk", "return", "haul"].includes(w.state) && !opt.parked;
-    const job = opt.job;
-    const working = w.state === "work" && !job;
-    const servicing = job ? job.state === "service" : w.state === "unload";
-    const task = servicing ? "unload" : working ? opt.task || w.task : "";
-    const p = clamp(
-      job?.duration && Number.isFinite(job.remaining)
-        ? 1 - job.remaining / job.duration
-        : (opt.progress ?? w.progress ?? 0),
+  const handSprites = new Map();
+  const uniform = [
+    ["#cd8357", "#bb6247", "#356571", "#e5bd69"],
+    ["#ac724f", "#5d996d", "#335c69", "#dab47c"],
+    ["#e4a47c", "#a36993", "#4e617a", "#cb9658"],
+    ["#996247", "#5b9da1", "#435b70", "#e3b76b"],
+    ["#d49a76", "#cf9150", "#427066", "#9ca281"],
+    ["#ba8058", "#7f829d", "#3c6772", "#daad6d"],
+  ];
+  function personSprite(id, task, frame, away, walking, bucket, item, pull) {
+    const key = [id, task, frame, +away, +walking, bucket, item, +pull].join(
+      "/",
     );
-    const articulation = opt.reduced ? (task === "harvest" ? 0.43 : 0.58) : p;
-    const [bend, reach, alt] = poseAt(task, articulation);
-    const distance =
-      opt.distance ?? Math.max(0, (w.duration || 0) - (w.distance || 0));
-    const stance = 0.44,
-      step = 17;
-    const projectedSpeed = Math.hypot(g.fx, g.fy * groundDepth);
-    const cycleDistance = (2 * step * g.worldUnit * projectedSpeed) / stance;
-    const gait =
-      moving && !opt.reduced
-        ? distance / cycleDistance + (w.id || 0) * 0.19
-        : 0.17;
-    const bob = moving && !opt.reduced ? 0.95 * Math.cos(gait * TAU * 2) : 0;
-    const load = Math.max(0, opt.load ?? w.cargo ?? 0);
-    const filled = clamp(load / Math.max(1, opt.capacity || 4));
-    const item = opt.item || w.item || "wheat";
-    const hips = [-2.9 * bend, 0, 43 - 11 * bend + bob],
-      neck = shift(hips, 17 * bend + 1.5, 0, 30 - 13 * bend);
-    const chest = jointAlong(hips, neck, 0.77);
-    const sling = load > 0 || task === "unload";
-    const carrying = sling && !working;
-    const feet = {},
-      hands = {},
-      shoulders = {};
-    for (const side of [-1, 1]) {
-      const swing = (gait + (side === 1 ? 0.5 : 0)) % 1;
-      // The stance foot travels backwards under the pelvis; only the returning
-      // foot leaves the ground. Both feet keep their marks throughout field work.
-      const stride =
-        moving && !opt.reduced
-          ? swing < stance
-            ? mix(step, -step, swing / stance)
-            : mix(-step, step, smooth((swing - stance) / (1 - stance)))
-          : side * (working ? 5.8 : 3.5);
-      const lift =
-        moving && !opt.reduced && swing > stance
-          ? 7.2 * Math.sin((Math.PI * (swing - stance)) / (1 - stance))
-          : 0;
-      feet[side] = [stride, side * 3.6, 3.1 + lift];
-      shoulders[side] = shift(chest, 0, side * 6, 0);
-      hands[side] = [moving ? -stride * 0.65 : 2, side * 7.4, 40 + bob];
+    if (handSprites.has(key)) return handSprites.get(key);
+    const canvas = document.createElement("canvas");
+    canvas.width = 46;
+    canvas.height = 40;
+    const c = canvas.getContext("2d"),
+      [skin, shirt, pants, straw] = uniform[id],
+      ink = "#3d4138",
+      hair = "#694c38",
+      boot = "#72533b",
+      highlight = toneHex(skin, 0.25);
+    // Ink in complete screen pixels. The two views share the same motion
+    // timing, while hat back, bib, sleeve and boots change with orientation.
+    const rect = (x, y, w, h, col) => {
+      c.fillStyle = col;
+      c.fillRect(Math.round(x), Math.round(y), w, h);
+    };
+    function stroke(x0, y0, x1, y1, col, w = 1) {
+      x0 = Math.round(x0);
+      y0 = Math.round(y0);
+      x1 = Math.round(x1);
+      y1 = Math.round(y1);
+      let dx = Math.abs(x1 - x0),
+        dy = -Math.abs(y1 - y0),
+        err = dx + dy,
+        sx = x0 < x1 ? 1 : -1,
+        sy = y0 < y1 ? 1 : -1;
+      while (true) {
+        rect(x0, y0, w, w, col);
+        if (x0 === x1 && y0 === y1) break;
+        let e = 2 * err;
+        if (e >= dy) {
+          err += dy;
+          x0 += sx;
+        }
+        if (e <= dx) {
+          err += dx;
+          y0 += sy;
+        }
+      }
     }
-    const lead = 1,
-      other = -lead;
-    if (task) {
-      hands[lead] = [reach, 5.2, alt];
-      hands[other] =
-        task === "harvest"
-          ? [8 + bend * 7, -4, alt + 4]
-          : task === "unload"
-            ? [reach - 2, -5.3, alt]
-            : [1 + 6 * bend, -6.6, 39 - 12 * bend];
-    } else if (carrying) {
-      hands[near] = [6, near * 9.6, 39];
-      hands[-near] = [1, -near * 7.9, 40];
+    const p = frame / 9,
+      stride = walking ? Math.sin(p * TAU) : 0,
+      bob = walking && Math.abs(stride) > 0.78 ? 1 : 0;
+    const pose = poseAt(task, p),
+      bend = task ? pose[0] : 0,
+      root = 15,
+      collarX = root + Math.round(3 * bend),
+      collarY = 16 + Math.round(4 * bend) - bob,
+      headX = collarX + 1,
+      headY = collarY - 8,
+      hipY = 25 - bob,
+      clothShadow = toneHex(shirt, -0.33),
+      legShadow = toneHex(pants, -0.3),
+      hem = toneHex(pants, 0.24);
+    const armX = task
+        ? 18 + Math.round(pose[1] * 0.28)
+        : walking
+          ? 17 - Math.round(stride * 3)
+          : 17,
+      armY = task ? 35 - Math.round(pose[2] * 0.3) : bucket ? 22 : 24 - bob;
+    // Creased trouser legs and leather clogs keep traction at the actual feet.
+    function foot(far) {
+      const d = far ? -1 : 1,
+        x = root + d * 2 + Math.round(stride * d * 3),
+        y = 34 - (walking && stride * d > 0.5 ? 2 : 0) - (far ? 1 : 0);
+      stroke(root + d, hipY - 2, x - d, hipY + 4, far ? legShadow : pants, 3);
+      stroke(x - d, hipY + 4, x - 1, y - 2, far ? legShadow : pants, 3);
+      if (!far) stroke(x, hipY + 4, x, y - 2, hem);
+      rect(x - 1, y - 2, 3, 2, far ? "#594937" : boot);
+      rect(x - 1, y, 5, 1, ink);
+      rect(x + 1, y - 1, 3, 1, boot);
     }
-    if (opt.pull) {
-      hands[near] = [-8, near * 6, 33];
-      hands[far] = [-9, far * 6, 34];
+    foot(true);
+    foot(false);
+    let offX = collarX - 5,
+      offY = collarY + 3;
+    const offHand =
+      task === "plow"
+        ? [armX + 2, armY - 3]
+        : [root - 4 - Math.round(stride * 1.5), 23 - bob];
+    stroke(offX, offY, ...offHand, clothShadow, 3);
+    rect(offHand[0], offHand[1], 3, 2, skin);
+    for (let y = collarY; y <= hipY; y++) {
+      const k = (y - collarY) / Math.max(1, hipY - collarY),
+        xx = Math.round(collarX * (1 - k) + root * k);
+      rect(xx - 3, y, 7, 1, ink);
+      rect(xx - 2, y, 5, 1, shirt);
+      rect(xx - 2, y, 1, 1, clothShadow);
     }
-    const itemPos =
-      task === "unload"
-        ? shift(hands[lead], 1, -4, -8.4)
-        : [7, near * 10.6, carrying ? 29.8 + bob : 30 - 6 * bend];
-    shadow(g, 13.8, 4.2);
-    leg(g, far, shift(hips, 0, far * 3.3, 0), feet[far], toneHex(pants, -0.12));
-    arm(g, far, shoulders[far], hands[far], toneHex(shirt, -0.12), skin);
-    leg(g, near, shift(hips, 0, near * 3.3, 0), feet[near], pants);
-    const belt = shift(hips, 1, 0, 2),
-      upper = shift(chest, 0, 0, 1.2);
-    sides(
-      g,
-      ring(g, belt, 4.5, 5.5, 0, 12),
-      ring(g, upper, 5.1, 6.6, 0, 12),
-      shirt,
-      toneHex(shirt, 0.15),
-    );
-    sides(
-      g,
-      ring(g, shift(belt, 0, 0, -3), 4.6, 5.6, 0, 12),
-      ring(g, belt, 4.9, 5.8, 1, 12),
-      pants,
-    );
-    if (g.fy > -0.5) {
-      g.poly(
-        [
-          shift(belt, 4.5, -4, 0),
-          shift(belt, 4.8, 4, 0),
-          shift(upper, 4.9, 3, 0),
-          shift(upper, 4.9, -3, 0),
-        ],
-        pants,
-      );
-      for (const side of [-1, 1])
-        g.line(
-          [
-            shift(upper, -1, side * 4.6, 1.3),
-            shift(upper, 4.7, side * 2.8, -2),
-          ],
-          toneHex(pants, 0.25),
-          1.5,
-        );
+    rect(root - 3, hipY - 3, 7, 4, pants);
+    rect(root - 3, hipY, 6, 1, legShadow);
+    if (!away) {
+      stroke(collarX - 1, collarY, root, hipY - 4, hem, 1);
+      stroke(collarX + 2, collarY, root + 2, hipY - 4, pants, 1);
+      rect(root, hipY - 6, 4, 4, pants);
+      rect(root + 1, hipY - 5, 2, 1, hem);
+      rect(root, hipY - 6, 1, 1, "#e3bd71");
+    } else {
+      stroke(collarX - 2, collarY, root + 2, hipY - 4, pants);
+      stroke(collarX + 2, collarY, root - 1, hipY - 4, hem);
     }
-    limb(g, shift(neck, 0, 0, -2.1), shift(neck, 0.5, 0, 2), 2.8, 2.6, skin);
-    face(g, neck, skin, hat, w.id || 0);
+    rect(headX - 2, headY + 6, 4, 3, skin);
+    rect(headX - 4, headY + 1, 8, 5, hair);
+    rect(headX - 3, headY + 6, 6, 1, hair);
+    if (!away) {
+      rect(headX - 1, headY + 2, 6, 4, skin);
+      rect(headX + 4, headY + 4, 2, 1, highlight);
+      rect(headX + 3, headY + 2, 1, 1, ink);
+      rect(headX, headY + 3, 2, 1, highlight);
+      rect(headX, headY + 6, 3, 1, skin);
+      rect(headX - 3, headY + 3, 2, 2, skin);
+    } else {
+      rect(headX - 3, headY + 2, 6, 3, "#815c3d");
+      rect(headX + 2, headY + 4, 2, 2, skin);
+    }
+    // Straw crown, indigo ribbon, sunlit brim and underside.
+    rect(headX - 7, headY, 14, 2, ink);
+    rect(headX - 6, headY - 1, 14, 2, straw);
+    rect(headX - 5, headY - 2, 10, 2, "#a1794b");
+    rect(headX - 4, headY - 4, 8, 3, straw);
+    rect(headX - 3, headY - 5, 6, 1, toneHex(straw, 0.24));
+    rect(headX - 3, headY - 4, 2, 2, "#f7da96");
+    rect(headX - 4, headY - 2, 8, 1, away ? "#6f7259" : "#6c644b");
+    rect(headX - 6, headY - 1, 3, 1, "#f5d787");
     if (task === "sow" || task === "fertilize") {
-      const pouch = shift(hands[other], 0, 0, -5.6);
-      g.ellipse(pouch, 4.4, 5.3, task === "sow" ? "#c09b66" : "#846a4e");
-      g.ellipse(
-        shift(pouch, 0, 0, 3.3),
-        3.6,
-        1.4,
-        task === "sow" ? "#d9b66f" : "#68533c",
-      );
+      rect(root - 5, hipY - 4, 4, 5, "#745235");
+      rect(root - 5, hipY - 3, 3, 3, task === "sow" ? "#c39354" : "#8d7052");
+      rect(root - 5, hipY - 4, 4, 1, "#d6ad64");
     }
-    arm(g, near, shoulders[near], hands[near], shirt, skin);
-    if (task === "water") watering(g, hands[lead], articulation, opt.reduced);
-    if (task === "sow" || task === "fertilize")
-      scatter(g, hands[lead], articulation, task === "fertilize");
-    if (task === "harvest") {
-      if (articulation > 0.54) bundle(g, hands[other], item, 1.25);
-      sickle(g, hands[lead], articulation);
-    }
-    if (task === "unload" || carrying || (working && sling)) {
-      const tilt =
-        task === "unload"
-          ? phase(articulation, 0.44, 0.63) * (1 - phase(articulation, 0.8, 1))
-          : 0;
-      const [bx, by] = g.point(itemPos);
-      g.c.save();
-      g.c.translate(bx, by);
-      g.c.scale(1.13, 1.13);
-      basket(g, [0, 0, 0], filled * (1 - tilt * 0.85), item, tilt);
-      g.c.restore();
-      if (tilt > 0.3 && filled > 0) {
-        const t = phase(articulation, 0.54, 0.88);
-        bundle(
-          g,
-          shift(itemPos, 5 + t * 15, -1, -t * t * (itemPos[2] - 4) + 4),
-          item,
-          0.85,
+    const elbowX = collarX + 3,
+      elbowY = collarY + 4,
+      handX = pull ? 13 : armX,
+      handY = pull ? 23 : armY;
+    stroke(collarX + 2, collarY + 1, elbowX, elbowY, clothShadow, 3);
+    stroke(collarX + 2, collarY + 1, elbowX, elbowY - 1, shirt, 2);
+    rect(elbowX, elbowY, 3, 1, toneHex(shirt, 0.34));
+    stroke(elbowX, elbowY + 1, handX, handY, skin, 2);
+    rect(handX, handY, 2, 2, highlight);
+    if (task === "plow") {
+      const lift = 1 - Math.sin(p * Math.PI),
+        tipX = handX + 5 + Math.round(lift * 4),
+        tipY = Math.round(32 - lift * 14);
+      const dx = tipX - handX,
+        dy = tipY - handY;
+      stroke(handX - dx * 0.62, handY - dy * 0.62, tipX, tipY, ink, 2);
+      stroke(handX - dx * 0.62, handY - dy * 0.62, tipX, tipY, "#ba8b53");
+      rect(tipX - 1, tipY, 6, 2, "#697c77");
+      rect(tipX + 1, tipY, 4, 1, "#c1c9aa");
+      rect(tipX + 4, tipY + 1, 2, 3, "#91a396");
+      rect(tipX + 4, tipY + 3, 2, 1, ink);
+      if (p > 0.33 && p < 0.79) {
+        rect(tipX + 2, tipY + 3, 2, 1, "#7a5636");
+        rect(tipX + 5, tipY + 4, 2, 1, "#a9804b");
+      }
+    } else if (task === "water") {
+      const tilt = p > 0.22 && p < 0.8;
+      rect(handX - 2, handY + 2, 7, 5, "#4d7170");
+      rect(handX - 1, handY + 2, 4, 4, "#75a9ac");
+      rect(handX - 2, handY + 1, 5, 1, "#c0d4bf");
+      stroke(handX + 4, handY + 4, handX + 9, handY + 1, "#557c80", 2);
+      rect(handX + 8, handY, 3, 2, "#a9c9c1");
+      if (tilt)
+        for (let i = 0; i < 4; i++)
+          rect(handX + 10 + (i % 2), handY + 3 + i * 2, 1, 1, "#b7e2e1");
+    } else if (task === "harvest") {
+      stroke(handX, handY + 1, handX + 4, handY - 1, "#986337", 2);
+      stroke(handX + 4, handY - 1, handX + 7, handY - 3, "#c5d4bd", 2);
+      stroke(handX + 8, handY - 2, handX + 9, handY - 6, "#789199");
+      rect(handX + 8, handY - 6, 2, 1, "#dbe0cb");
+      if (frame >= 6)
+        for (let j = 0; j < 3; j++)
+          stroke(
+            offHand[0] + j,
+            offHand[1] + 2,
+            offHand[0] + j - 1,
+            offHand[1] - 3 - (j % 2),
+            goodsColor(item),
+          );
+    } else if (
+      (task === "sow" || task === "fertilize") &&
+      frame >= 5 &&
+      frame < 9
+    ) {
+      for (let j = 0; j < 5; j++) {
+        const d = (frame - 4) * 1.4 + j * 1.1;
+        rect(
+          handX + d,
+          handY + Math.round(0.11 * d * d) - (j % 2),
+          1 + (j % 2),
+          1,
+          task === "sow" ? "#e9c878" : j % 2 ? "#99805a" : "#745239",
         );
       }
     }
+    if (bucket || task === "unload") {
+      const bx = task === "unload" ? handX - 1 : root + 2,
+        by = task === "unload" ? handY + 1 : hipY - 2;
+      rect(bx - 1, by, 8, 5, "#795638");
+      rect(bx, by + 1, 6, 3, "#c18d54");
+      rect(bx - 1, by, 8, 1, "#e6b774");
+      rect(bx + 1, by + 3, 5, 1, "#9a6e45");
+      rect(bx + 2, by + 1, 1, 4, "#d3a362");
+      if (bucket)
+        for (let j = 0; j <= bucket; j++)
+          rect(bx + j, by - 1 - (j % 2), 2, 2, goodsColor(item));
+    }
+    if (handSprites.size > 768) handSprites.clear();
+    handSprites.set(key, canvas);
+    return canvas;
   }
-
-  // The wheel disk is vertical in the vehicle's local forward plane. Treads
-  // and spokes rotate over measured travel, including when the vehicle backs up.
+  function person(g, w, opt) {
+    const moving = ["walk", "haul", "return"].includes(w.state) && !opt.parked,
+      job = opt.job;
+    const servicing = job ? job.state === "service" : w.state === "unload";
+    const task = servicing
+      ? "unload"
+      : !job && w.state === "work"
+        ? opt.task || w.task || ""
+        : "";
+    const distance =
+      opt.distance ?? Math.max(0, (w.duration || 0) - (w.distance || 0));
+    const p = job?.duration
+      ? 1 - job.remaining / job.duration
+      : (opt.progress ?? w.progress ?? 0);
+    const frame = task
+      ? Math.round((opt.reduced ? 0.55 : clamp(p)) * 9)
+      : moving && !opt.reduced
+        ? Math.floor(distance * 0.94) % 10
+        : 2;
+    const id = Math.abs(w.id || 0) % uniform.length,
+      load = opt.load ?? w.cargo ?? 0,
+      bucket = load
+        ? Math.max(1, Math.ceil(3 * clamp(load / (opt.capacity || 4))))
+        : 0;
+    const sprite = personSprite(
+      id,
+      task,
+      frame,
+      g.fy < -0.42,
+      moving,
+      bucket,
+      opt.item || w.item || "wheat",
+      !!opt.pull,
+    );
+    shadow(g, 19, 5);
+    g.c.save();
+    g.c.scale(g.fx < 0 ? -1 : 1, 1);
+    g.c.imageSmoothingEnabled = false;
+    g.c.drawImage(
+      sprite,
+      -15 * 3.03,
+      -34 * 3.03,
+      sprite.width * 3.03,
+      sprite.height * 3.03,
+    );
+    g.c.restore();
+  }
   function wheel(g, f, l, r, width, spin, hub, rubber = true) {
     const side = l < 0 ? -1 : 1;
     const point = (a, depth = 0, rad = r) => [
@@ -762,7 +740,39 @@
       "#665f47",
       3.6,
     );
-    if (task === "sow" || task === "fertilize") {
+    if (task === "plow") {
+      // Offset moldboards turn the earth individually behind the hitch.
+      box(g, [f + 1, 0, 8], 7, 43, 3, "#9f6146", "#c4804d");
+      for (const l of [-15, -1, 13]) {
+        g.line(
+          [
+            [f + 1, l, 9],
+            [f - 6, l, 3],
+          ],
+          "#494f43",
+          2.8,
+        );
+        g.poly(
+          [
+            [f - 6, l, 7],
+            [f - 13, l + 1, 6],
+            [f - 16, l + 5, 1],
+            [f - 5, l + 6, 1],
+          ],
+          "#889b8b",
+        );
+        g.line(
+          [
+            [f - 14, l + 4, 2],
+            [f - 5, l + 6, 1],
+          ],
+          "#c4cab0",
+          1.3,
+        );
+        if (p > 0.19 && p < 0.92)
+          g.ellipse([f - 14 - ((l + 15) % 4), l + 4, 1], 3, 1.5, "#967145");
+      }
+    } else if (task === "sow" || task === "fertilize") {
       box(g, [f, 0, 8], 13, 30, 8, task === "sow" ? "#a76847" : "#8b8562");
       const bin = ring(g, [f, 0, 15], 7, 14, 1, 12);
       g.poly(bin, task === "sow" ? "#d3ab64" : "#69573c");
@@ -864,6 +874,8 @@
     }
   }
   function tractor(g, w, opt, parked = false) {
+    g.c.save();
+    g.c.scale(1.36, 1.36);
     const auto = opt.level >= 3;
     const near = g.fx < 0 ? -1 : 1;
     const task = !parked && w.state === "work" ? opt.task || w.task : "";
@@ -875,7 +887,7 @@
         ? 0
         : (opt.distance ?? Math.max(0, (w.duration || 0) - (w.distance || 0)));
     const spin = distance / (14 * unit);
-    const body = auto ? "#477477" : "#587653",
+    const body = auto ? "#287c81" : "#438244",
       metal = "#4f5b50";
     shadow(g, 47, 13);
     if (task && g.fy >= 0)
@@ -890,10 +902,29 @@
       [-23, 17],
       [26, 10.8],
     ])
-      wheel(g, f, -near * 16, r, 8, spin, toneHex(body, 0.17));
+      wheel(g, f, -near * 16, r, 8, spin, auto ? "#c8bf86" : "#d7ad56");
     box(g, [0, 0, 11.5], 69, 24, 5.5, metal);
     box(g, [16, 0, 18], 36, 20, 13, body);
     box(g, [17, 0, 30], 32, 19, 1.8, toneHex(body, 0.2));
+    for (const side of [-1, 1]) {
+      g.line(
+        [
+          [5, side * 10.1, 26],
+          [27, side * 10.1, 26],
+        ],
+        auto ? "#e6cb7a" : "#eed390",
+        2.1,
+      );
+      for (const f of [6, 11, 16, 21])
+        g.line(
+          [
+            [f, side * 10.3, 21],
+            [f + 1, side * 10.3, 24],
+          ],
+          "#405c48",
+          1.2,
+        );
+    }
     const end = 34.1;
     g.poly(
       [
@@ -932,6 +963,17 @@
     if (auto) {
       box(g, [-14, 0, 19], 22, 18, 9, toneHex(body, 0.04));
       box(g, [-14, 0, 28], 15, 13, 4, "#b5bdac");
+      for (const l of [-8, 8])
+        g.poly(
+          [
+            [-23, l, 31],
+            [-6, l, 31],
+            [-9, l, 46],
+            [-21, l, 46],
+          ],
+          l === near * 8 ? "#83a9a4" : "#648b8e",
+        );
+      box(g, [-15, 0, 46], 19, 20, 2.5, "#47737a", "#8fb4a9");
       g.line(
         [
           [-17, 0, 31],
@@ -946,8 +988,16 @@
       box(g, [-15, 0, 20], 12, 15, 4, "#514b3d");
       if (!parked) seatDriver(g, [-15, 0, 23], w.id);
     }
-    wheel(g, -23, near * 16, 17, 9, spin, toneHex(body, 0.16));
-    wheel(g, 26, near * 15, 10.8, 6, (spin * 17) / 10.8, toneHex(body, 0.23));
+    wheel(g, -23, near * 16, 17, 9, spin, auto ? "#c8bf86" : "#d7ad56");
+    wheel(
+      g,
+      26,
+      near * 15,
+      10.8,
+      6,
+      (spin * 17) / 10.8,
+      auto ? "#d8cfa0" : "#e1bb6c",
+    );
     if (task && g.fy < 0)
       implement(
         g,
@@ -961,6 +1011,7 @@
       box(g, [-38, 0, 12], 18, 23, 4, "#725f45");
       crate(g, [-38, 0, 16], opt.item || w.item, cargo);
     }
+    g.c.restore();
   }
   function horse(g, f, spin, moving) {
     const near = g.fx < 0 ? -1 : 1,
@@ -1106,7 +1157,7 @@
       return;
     }
     shadow(g, 44, 10);
-    const metal = tier === 3 ? "#5b7979" : "#847154";
+    const metal = tier === 3 ? "#4a8581" : "#967148";
     for (const f of [-22, 19])
       wheel(g, f, -near * 13, 10.2, 4, spin, metal, tier === 3);
     box(g, [0, 0, 10], 63, 26, 4, "#586054");
@@ -1182,7 +1233,9 @@
     const dpr = c.canvas.clientWidth
       ? c.canvas.width / c.canvas.clientWidth
       : 1;
-    const cssScale = Math.hypot(transform.a, transform.b) / Math.max(0.1, dpr);
+    const cssScale =
+      opt.screenScale ||
+      Math.hypot(transform.a, transform.b) / Math.max(0.1, dpr);
     const optical = clamp(11 / Math.max(1, 8.3 * cssScale), 1, 1.35);
     const scale = unit * (opt.scale || 1) * optical;
     c.scale(scale, scale);
@@ -1199,7 +1252,7 @@
         return;
       }
       if (mechanized) {
-        const [dx, dy] = g.point([-55, -8, 0]);
+        const [dx, dy] = g.point([-70, -12, 0]);
         g.c.save();
         g.c.translate(dx, dy);
         tractor(g, { ...w, cargo: 0 }, { ...opt, load: 0 }, true);

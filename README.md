@@ -1,6 +1,6 @@
 # Fieldwork
 
-A single-player farming business simulator in an isometric landscape. Name your farm, buy your first parcel and choose what the farmer grows. Expand into animal husbandry, processing and freight while the people and vehicles carry out your decisions.
+A single-player farming business simulator in a detailed isometric pixel-art landscape. Name your farm, buy your first parcel and choose what the farmer grows. Expand into animal husbandry, processing and freight while the people and vehicles carry out your decisions.
 
 [Play Homestead](https://ianhuxx.github.io/idle-farm-simulator/?scenario=homestead#estate) · [Play Established Cooperative](https://ianhuxx.github.io/idle-farm-simulator/?scenario=cooperative#industry) · [Explore crops and livestock](https://ianhuxx.github.io/idle-farm-simulator/?scenario=cooperative#agriculture) · [Download the game](https://ianhuxx.github.io/idle-farm-simulator/downloads/) · [Research and design](docs/design.md)
 
@@ -10,7 +10,7 @@ A single-player farming business simulator in an isometric landscape. Name your 
 
 The Homestead opens on a farmhouse and meadow. At Headquarters, enter a farm name and compare three deed sizes and eight crops. You start with $1,250 in equity. Each proposal shows the purchase price, seed bill, expected yield, buyer price and remaining cash. Pay for the land in full or finance half. The clock starts when you sign.
 
-Your farmer sows, tends, harvests and carries the crop home under a repeating field assignment. Choose a fixed cooperative price, accept fluctuating spot prices, or keep a crop for feed and processing. Cash arrives with the cart at the buyer. Use **Headquarters → Fields** to change subsequent plantings, **Land** to buy a neighboring parcel with access, **Finance** to borrow or repay, and **Climate** to check the forecast and fund protection.
+Your farmer plows, sows, tends, harvests and carries the crop home under a repeating field assignment. Each harvest leaves stubble to plow again. In the field controls, choose no dressing, livestock compost, purchased fertilizer, or compost first. A $12 bag covers twelve tiles. Automatic work uses stock on hand and continues planting when supplies run out. Choose a fixed cooperative price, accept fluctuating spot prices, or keep a crop for feed and processing. Cash arrives with the cart at the buyer. Use **Headquarters → Fields** to change subsequent plantings, **Land** to buy a neighboring parcel with access, **Finance** to borrow or repay, and **Climate** to check the forecast and fund protection.
 
 The farm stays in view while you shop for tools, inspect a worker or read a report. On phones the selected tool opens below the farm. Select the farmer and choose **Watch worker** for a close view of the job. **Fit farm** frames your headquarters and fields again.
 
@@ -23,7 +23,7 @@ On desktop, drag either divider to resize a sidebar. You can also focus a divide
 | Decision | Effect |
 | --- | --- |
 | Plant eight crops | Grow wheat, corn, clover, oats, barley, field peas, potatoes and sunflowers. Compare seed cost on the selected acreage, seasonal speed, dry yield and likely receipts. Changing crop families affects the next planting. |
-| Water and fertilize | Water accelerates growth and improves yield. Livestock compost or purchased fertilizer restores soil fertility. Rain speeds crop growth. |
+| Water and fertilize | Water accelerates growth and improves yield. Choose a nutrient source for each field and buy fertilizer by the bag. The crew dresses individual tiles until supplies run out. Rain speeds crop growth. |
 | Plan fields and roads | Expand a parcel from 12 to 20 to 30 tiles, acquire up to four parcels, choose each field gate, build optional road links and surface individual sections. Crews and vehicles use the fastest open route. |
 | Schedule fieldwork | Give each acre a repeating crop routine or queue individual jobs. Seed costs, worker availability and barn space affect when work can proceed. Tractors and better tools increase how much each worker can do. |
 | Manage a crew | Hire up to eight people across four roles. Each worker claims one tile. Loaded baskets wait at the barn if storage fills. |
@@ -35,7 +35,7 @@ On desktop, drag either divider to resize a sidebar. You can also focus a divide
 | Route carts | Pickups compete for finite carts and barn space. Choose the pickup priority, increase loads or expand storage. Outgoing deliveries load first. |
 | Process and sell | Turn two wheat into one flour. Lock in daily prices or fill multi-product contracts. On-time contracts earn an extra 15%. |
 | Maintain the farm | Equipment wear slows production. Feed animals, service machines, reserve grain and manage working capital. |
-| Measure production | Compare 1, 3 and 10 simulation minutes of harvests, arrivals, dispatches, traffic, crew time, fleet usage and cash flow. Record a baseline and compare results after an investment. |
+| Measure production | Compare 1, 3 and 10 simulation minutes of harvests, arrivals, dispatches, traffic, crew time, fleet usage and cash flow. Record a baseline and compare results after an investment. Field conditions shows the live ground, prepared tiles, standing crops and estimated yield parcel by parcel. |
 
 The **Ledger** carries actual input and processing costs through recipes and transfers. Inspect individual order contribution, cash movement, accrued profit, and the last fourteen accounting days. The industrial **Freight desk** and **Flow report** trace each ingredient through the warehouse, running batches and incoming freight. Office decisions explain purchases, skipped loads and upcoming arrivals.
 
@@ -64,7 +64,7 @@ Hire nine departments at headquarters and add office space as they grow. The pro
 
 ## Source and verification
 
-The contents of `dist/` are the editable source. There is no compilation step or runtime dependency.
+The game runs directly from the editable source in `dist/`. To regenerate the original pixel-art farm sprites, run `python3 scripts/art/estate_sprites.py` with Pillow installed. The downloadable games already contain the artwork.
 
 | File | Role |
 | --- | --- |
@@ -78,7 +78,7 @@ The contents of `dist/` are the editable source. There is no compilation step or
 | `dist/industry-world.js`, `dist/industry-ui.js` | Three regional maps, office management, freight desk and production reports |
 | `dist/app.js` | Controls, facility panels, marketplace, ledger and portable save files |
 | `dist/style.css`, `dist/index.html` | Responsive interface and game shell |
-| `dist/assets/` | Original farmhouse, meadow, facilities, crop specimens and interface art |
+| `dist/assets/` | Original pixel-art farmhouse, meadow, facilities, crop specimens and interface art |
 | `tests/simulation.test.cjs` | Production, accounting, persistence and full-campaign regression checks |
 
 Run `node --test tests/*.test.cjs` with Node 18 or newer. Run `python3 scripts/package.py` to create the game downloads and the itch.io listing kit in `release/`.
@@ -89,4 +89,4 @@ To verify the offline download in Chromium, install Playwright for Python in you
 
 The GitHub Pages build includes the game and a downloads page on the same host. After committing a release, run `python3 scripts/publish_pages.py` to package it and publish the `gh-pages` branch through the configured Git origin. Every release archive contains editable browser source.
 
-Run `node scripts/compare-estates.cjs` to replay the first two days for each of the eight crops. The report records actual seed prices, sales receipts and cash on hand. Check the named farm and funding journey with `python3 tests/estate_business_smoke.py` and actual nested iframe sizes with `python3 tests/embed_smoke.py`. Run `python3 tests/watch_worker_smoke.py` to check the close camera on desktop and phone.
+Run `node scripts/compare-field-care.cjs` to compare the same wheat harvest with no dressing, an empty fertilizer store and one purchased bag. Run `node scripts/compare-estates.cjs` to replay the first two days for each of the eight crops. The report records actual seed prices, sales receipts and cash on hand. Check the named farm and funding journey with `python3 tests/estate_business_smoke.py` and actual nested iframe sizes with `python3 tests/embed_smoke.py`. Run `python3 tests/watch_worker_smoke.py` to check the close camera on desktop and phone. Run `python3 tests/tillage_smoke.py` to follow explicit supply purchases, plowing and consecutive harvests through the controls.
