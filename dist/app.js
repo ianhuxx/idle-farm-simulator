@@ -1,0 +1,291 @@
+(() => {
+  "use strict";
+  const S=window.FarmSim;
+  const $=id=>document.getElementById(id);
+  const svgPaths={
+    sprout:'<path d="M12 21v-8M12 16C5 16 3 11 3 6c6 0 10 3 9 10ZM12 12c0-6 3-9 9-9 0 6-3 10-9 9Z"/>',
+    store:'<path d="m3 9 2-5h14l2 5M4 11v9h16v-9M3 9c0 4 5 4 6 0 1 4 5 4 6 0 1 4 6 4 6 0H3ZM8 20v-6h6v6"/>',
+    ledger:'<path d="M5 3h15v18H5zM8 3v18M11 8h6M11 12h6M11 16h4"/>',
+    book:'<path d="M12 6C9 4 5 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14"/>',
+    mute:'<path d="m11 5-5 4H3v6h3l5 4zM16 9l5 6m0-6-5 6"/>',
+    sound:'<path d="m11 5-5 4H3v6h3l5 4zM15 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14"/>',
+    settings:'<path d="m10 3-.5 2-2 1-2-.5-2 3 1.5 1.8v3.2L3.5 15l2 3 2-.5 2 1L10 21h4l.6-2.5 2-1 2 .5 2-3-1.5-1.7v-3l1.5-1.8-2-3-2 .5-2-1L14 3Z"/><circle cx="12" cy="12" r="3"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.4 4.4l2.2 2.2m10.8 10.8 2.2 2.2M4.4 19.6l2.2-2.2M17.4 6.6l2.2-2.2"/>',
+    cloud:'<path d="M7 18a5 5 0 1 1 .8-9.9 6.5 6.5 0 0 1 12.3 3.1A3.5 3.5 0 0 1 19 18Z"/>',
+    map:'<path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2ZM8 3v15m8-12v15"/>',
+    route:'<circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M8 6h7c5 0 5 6 0 6H9c-5 0-5 6 0 6h7"/>',
+    expand:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>',
+    pause:'<path d="M8 5v14m8-14v14" stroke-width="3"/>',play:'<path d="m7 4 13 8-13 8Z"/>',
+    activity:'<path d="M2 12h4l3-7 5 15 3-8h5"/>',
+    wheat:'<path d="m4 21 14-15M8 17c-2 0-4-2-4-5 3 0 5 2 4 5Zm3-4c-2-1-3-3-3-6 3 1 4 3 3 6Zm3-3c-1-2-1-4 1-7 2 2 2 4-1 7Zm-3 4c2-3 5-3 7-3-1 3-3 5-7 3Zm-4 4c2-2 5-3 8-2-2 3-5 4-8 2Zm10-10c-1-3 1-5 4-6 0 3-1 5-4 6Z"/>',
+    animal:'<path d="m6 8-4-3 1 6 4 1m11-4 4-3-1 6-4 1M7 7l2-3 1 3h4l2-3 1 4-1 8H8z"/><rect x="7" y="14" width="10" height="6" rx="3"/><path d="M10 11h.1M14 11h.1m-4 6h.1m4 0h.1"/>',
+    haul:'<path d="M2 5h3l2 10h11l3-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+    chev:'<path d="m9 5 7 7-7 7"/>',box:'<path d="m3 7 9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10m-5-17 9 5"/>',
+    contract:'<path d="M6 3h9l3 3v15H6ZM14 3v5h4M9 11h6m-6 4h6"/>',
+    fence:'<path d="M3 21V6l2-3 2 3v15m3 0V6l2-3 2 3v15m3 0V6l2-3 2 3v15M2 9h20M2 16h20"/>',
+    check:'<path d="m4 12 5 5L20 6"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+    tool:'<path d="m14 7 3 3 4-4c1 5-2 8-7 7l-8 8-3-3 8-8c-1-5 2-8 7-7Z"/>'
+  };
+  function icon(k){return '<i data-icon="'+k+'" aria-hidden="true"><svg viewBox="0 0 24 24">'+(svgPaths[k]||"")+'</svg></i>';}
+  document.querySelectorAll("i[data-icon]").forEach(el=>el.outerHTML=icon(el.dataset.icon));
+  const esc=value=>String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmt=n=>"$"+Math.round(n).toLocaleString("en-US");
+  const pct=n=>Math.round(n*100)+"%";
+  const timeLeft=t=>t<0?"Bonus elapsed":Math.floor(t/60)+"m "+Math.floor(t%60)+"s";
+  const gauge=(n,label)=>'<div class="gauge" role="progressbar" aria-label="'+esc(label)+'" aria-valuenow="'+Math.round(n*100)+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+Math.max(0,Math.min(100,n*100))+'%"></i></div>';
+  const summary=(a,b)=>'<div class="summary-line"><span>'+a+'</span><strong>'+b+'</strong></div>';
+  const sprite=(k,alt="")=>'<img class="pixel" src="'+(window.fieldworkAssets?.[k]||"assets/"+k+".png")+'" alt="'+esc(alt)+'">';
+  const btn=(verb,label,k="",value="",style="secondary",disabled=false)=>'<button class="'+style+'" data-act="'+verb+'" data-key="'+k+'" data-val="'+value+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
+  const button=(verb,label,style="secondary")=>'<button class="'+style+'" data-do="'+verb+'">'+label+'</button>';
+  const select=(verb,k,title,options,selected)=>'<label class="select-line"><span>'+title+'</span><select data-set="'+verb+'" data-key="'+k+'">'+options.map(([v,name])=>'<option value="'+v+'"'+(v==selected?" selected":"")+'>'+name+'</option>').join("")+'</select></label>';
+  const SAVE="fieldwork-clover-creek-v1";
+  function verifySave(v){
+    const base=S.fresh(),fkeys=Object.keys(S.facilities),goods=S.keys;
+    const num=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isFinite(n)&&n>=0&&n<=max;
+    function shape(a,b){if(Array.isArray(b))return Array.isArray(a);if(b&&typeof b==="object")return a&&typeof a==="object"&&Object.keys(b).every(k=>shape(a[k],b[k]));if(typeof b==="number")return num(a);return typeof a===typeof b;}
+    const stock=o=>o&&Object.keys(o).every(k=>goods.includes(k))&&Object.values(o).every(n=>num(n)&&Number.isInteger(n));
+    const trip=t=>t&&fkeys.includes(t.from)&&fkeys.includes(t.to)&&goods.includes(t.item)&&["sale","contract","pickup"].includes(t.purpose)&&num(t.qty,10000)&&t.qty>0&&Number.isInteger(t.qty)&&(t.purpose!=="sale"||num(t.unit,1000));
+    if(!v||v.version!==1||!shape(v,base)||!Object.values(v.levels).every(n=>[1,2,3].includes(n))||!Object.hasOwn(S.crops,v.field.crop)||!Object.hasOwn(S.crops,v.field.next)||!["empty","growing","ready"].includes(v.field.phase)||!stock(v.stock)||!stock(v.contract.delivered)||!Object.values(v.queued).every(stock)||!Number.isInteger(v.contract.index)||v.contract.index!==v.completed||![1,2,4].includes(v.settings.speed)||!["balanced",...S.producers].includes(v.priority)||v.cursor<0||v.cursor>=S.producers.length||!Number.isInteger(v.cursor)||v.trips.length>3||v.waiting.length>2000||!v.trips.every(t=>trip(t)&&num(t.time)&&num(t.duration)&&t.duration>0)||!v.waiting.every(trip)||v.flow.length>1000||!v.flow.every(f=>f&&num(f.at)&&num(f.qty)&&fkeys.includes(f.from)&&fkeys.includes(f.to))||v.transactions.length>60||!v.transactions.every(t=>t&&num(t.at)&&typeof t.why==="string"&&Number.isFinite(t.amount))||v.journal.length>30||!v.journal.every(j=>j&&num(j.at)&&typeof j.message==="string"))throw Error("Invalid save");
+    return v;
+  }
+  let state=S.fresh(),saveAvailable=true,loadIssue=false;
+  try{const raw=localStorage.getItem(SAVE);if(raw)state=verifySave(JSON.parse(raw));}catch{loadIssue=true;}
+  let page="farm",modal=null,modalKey=null,zoom=1,toastTimer,feedback="",clock=0,lastTime=performance.now(),nextUI=0,lastDraw=0,saveClock=0,audioCtx=null;
+  const cache=new WeakMap();
+  function put(el,html){
+    if(cache.get(el)===html)return;
+    if(el.contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;
+    const a=document.activeElement;
+    const signature=el.contains(a)&&a.tagName==="BUTTON"?["act","do","key","val","facility"].map(k=>a.dataset[k]||"").join("|"):null;
+    const scroll=el.scrollTop,dialogScroll=$("dialog").scrollTop;el.innerHTML=html;cache.set(el,html);
+    if(signature){const next=[...el.querySelectorAll("button")].find(b=>["act","do","key","val","facility"].map(k=>b.dataset[k]||"").join("|")===signature);if(next&&!next.disabled)next.focus({preventScroll:true});}
+    el.scrollTop=scroll;if(el===$("dialog-content"))$("dialog").scrollTop=dialogScroll;
+  }
+  function toast(msg){$("toast").textContent=msg;$("toast").classList.add("toast-show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("toast-show"),3300);}
+  function save(){try{state.saveTime=Date.now();localStorage.setItem(SAVE,JSON.stringify(state));saveAvailable=true;}catch{saveAvailable=false;}$("save-status").innerHTML=icon(saveAvailable?"check":"box")+(saveAvailable?"Saved locally":"Export to save");}
+  function chime(high=false){if(!state.settings.sound)return;try{audioCtx||=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();const start=audioCtx.currentTime;for(const [i,hz] of (high?[523,659,784]:[392,494]).entries()){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.value=hz;g.gain.setValueAtTime(.0001,start+i*.075);g.gain.exponentialRampToValueAtTime(.055,start+i*.075+.009);g.gain.exponentialRampToValueAtTime(.0001,start+i*.075+.16);o.connect(g);g.connect(audioCtx.destination);o.start(start+i*.075);o.stop(start+i*.075+.18);}}catch{}}
+  function pageTo(p){
+    page=["market","ledger"].includes(p)?p:"farm";
+    ["farm","market","ledger"].forEach(k=>$(k+"-page").hidden=k!==page);
+    document.querySelectorAll("[data-tab]").forEach(b=>{b.classList.toggle("active",b.dataset.tab===page);b.setAttribute("aria-current",b.dataset.tab===page?"page":"false");});
+    $("page-title").textContent={farm:"Clover Creek Farm",market:"Farm market",ledger:"Farm ledger"}[page];
+    if(location.hash!=="#"+page){try{history.replaceState(null,"","#"+page);}catch{/* Embedded hosts may disable URL changes. */}}
+    update();draw();
+  }
+  const tier=k=>S.facilities[k].tiers[state.levels[k]-1];
+  function status(k){
+    if(k==="field")return S.stage(state);
+    if(k==="barn")return state.trips.length?state.trips.length+" active haul"+(state.trips.length===1?"":"s"):"Carts on standby";
+    if(k==="mill")return state.mill.active?"Milling · "+pct(state.mill.progress):state.levels.mill>=2?"Waiting for wheat":"Ready to mill";
+    if(k==="market")return state.waiting.length?"Dispatch queued":"Open for trade";
+    const a=state.animals[k];return a.ready?a.ready+(k==="coop"?" eggs":" milk")+" to collect":a.feed?(k==="coop"?"Laying eggs":"Producing milk"):"Needs feed";
+  }
+  function op(k,ico,name,desc,css){return '<button class="op-row" data-facility="'+k+'"><span class="op-icon '+css+'">'+icon(ico)+'</span><span class="op-copy"><b>'+name+'</b><small>'+desc+'</small></span>'+icon("chev")+'</button>';}
+  function contractHTML(detailed=false){
+    const c=S.order(state),accepted=state.contract.accepted,goods=Object.entries(c.goods);
+    const amount=goods.reduce((n,[,v])=>n+v,0),done=S.total(state.contract.delivered);
+    const lines=goods.length<=2||detailed?goods.map(([k,v])=>'<div class="contract-progress"><span>'+S.items[k].name+'</span><strong>'+(state.contract.delivered[k]||0)+' / '+v+'</strong></div>'+gauge((state.contract.delivered[k]||0)/v,k+" delivered")).join(""):'<div class="contract-progress"><span>'+goods.length+' goods requested</span><strong>'+done+' / '+amount+'</strong></div>'+gauge(done/amount,"Order progress");
+    return '<div class="contract-top eyebrow"><span>'+icon("contract")+(accepted?"Active contract":"Next contract")+'</span><span>'+String(state.contract.index%6+1).padStart(2,"0")+' / 06</span></div><div class="between"><h2>'+c.name+'</h2><span class="reward">'+sprite("coin")+fmt(c.reward)+'</span></div><div class="contract-list">'+lines+'</div>'+
+      (detailed?'<p class="hint">'+(accepted?'On-time bonus +15% · '+timeLeft(c.due-(state.elapsed-state.contract.started)):'Accept to start the bonus timer.')+'</p>':"")+
+      (detailed?btn(accepted?"dispatch":"accept",icon("haul")+(accepted?"Dispatch available goods":"Accept contract"),"","","contract-action",accepted&&!S.possible(state)):button("contract",icon("contract")+(accepted?"View contract":"Review contract"),"contract-action"));
+  }
+  function facilityCards(){
+    return Object.entries(S.facilities).map(([k,f])=>'<button class="facility-card" data-facility="'+k+'"><span class="facility-visual">'+sprite(k)+'<span class="level">LV '+state.levels[k]+'</span></span><strong>'+f.name+'</strong><small>'+tier(k)+'</small></button>').join("");
+  }
+  function draw(){
+    if(page!=="farm"||!window.FarmWorld)return;
+    window.FarmWorld.draw($("world"),{time:clock,zoom,routes:state.settings.routes,levels:state.levels,paused:state.settings.paused,field:state.field,ready:{field:state.field.phase==="ready"},hauls:state.trips.map(t=>({from:t.from,to:t.to,progress:t.time/t.duration}))});
+    const pins=window.FarmWorld.anchors($("world")),p=pins.field;
+    if(!p)return;
+    const label=state.field.phase==="ready"?"Harvest ready":state.field.phase==="empty"?"Sow field":S.items[state.field.crop].name+" · "+S.stage(state);
+    const x=p.x,y=p.y;
+    put($("pins"),'<button class="pin" data-facility="field" style="left:'+x.toFixed(1)+'px;top:'+y.toFixed(1)+'px">'+icon("wheat")+label+'</button>');
+  }
+  const upgradeNotes={
+    field:["A tractor harvests larger batches, grows crops faster, and sows the next crop after each harvest.","A self-driving tractor sows and harvests continuously. Larger loads keep your carts busy."],
+    barn:["Add a second cart. Each wagon hauls 8 units and the barn holds 110.","Three autonomous carts haul 14 units each. Storage expands to 180."],
+    mill:["Mill up to 8 wheat at once and automatically start batches above your grain reserve.","Mill up to 12 wheat per batch at triple the hand mill’s speed."],
+    dairy:["A milking machine collects milk and compost automatically and speeds production.","The robotic dairy refills feed, collects milk and increases output speed."],
+    coop:["A collection belt gathers eggs and compost automatically and speeds laying.","Automatic feeders keep the flock supplied while the egg belt collects each batch."],
+    market:["A delivery van cuts the travel time of sales and contract shipments by 25%.","The depot delivers faster and can sell surplus while protecting current order stock."]
+  };
+  function upgrades(k){
+    const l=state.levels[k],fac=S.facilities[k],lock=S.upgradeLock(state,k);
+    if(l===3)return '<div class="upbox"><span class="eyebrow">Equipment · Level 3</span><h3>'+tier(k)+'</h3><p class="hint">All equipment upgrades installed.</p></div>';
+    return '<div class="upbox"><span class="eyebrow">Next upgrade · Level '+(l+1)+'</span><h3>'+fac.tiers[l]+'</h3><p class="hint">'+upgradeNotes[k][l-1]+'</p>'+btn("upgrade","Upgrade · "+fmt(fac.costs[l-1]),k,"","primary",state.cash<fac.costs[l-1]||Boolean(lock))+(lock?'<p class="hint">'+lock+'</p>':'')+'</div>';
+  }
+  function pickupText(k){
+    const names=Object.entries(state.queued[k]).filter(([,n])=>n).map(([i,n])=>n+" "+i);
+    return names.length?names.join(", "):"Empty";
+  }
+  function maintenance(k){
+    if(!(k in state.wear))return "";
+    const w=state.wear[k],cost=Math.ceil((100-w)*.55);
+    return '<div class="dialog-section">'+summary("Equipment condition",w+"%")+(w<99?btn("repair","Service · "+fmt(cost),k,"","secondary compact",state.cash<cost):"")+'</div>';
+  }
+  function fieldPanel(){
+    const f=state.field;
+    let control;
+    if(f.phase==="ready")control=btn("harvest",(state.levels.field>=2?"Tractor harvest":"Hand harvest")+" · "+S.yieldSize(state)+" "+f.crop,"field","","primary");
+    else if(f.phase==="empty")control=btn("sow","Sow "+f.next+(S.crops[f.next].seed?" · "+fmt(S.crops[f.next].seed):" · free seed"),"field","","primary");
+    else control=btn("water",f.watered?"Field watered":"Water crop","field","","primary",f.watered);
+    const crops=Object.entries(S.crops).map(([k,c])=>[k,S.items[k].name+" · "+(c.seed?fmt(c.seed):"free seed")]);
+    return '<div class="dialog-section"><div class="between"><h3>'+S.stage(state)+'</h3><span class="badge">'+S.items[f.crop].name+'</span></div>'+
+      (f.phase==="growing"?gauge(f.growth,"Crop growth"):"")+summary("Soil fertility",f.soil+"%")+summary("Waiting for pickup",pickupText("field"))+
+      select("crop","field","Next sowing",crops,f.next)+'<p class="hint">Wheat feeds the mill. Corn sells for more. Clover restores soil and feeds livestock.</p><div class="action-group">'+control+btn("fertilize",state.compost?"Use compost · "+state.compost:"Fertilize · $12","field","","secondary",f.soil>=100)+'</div></div>';
+  }
+  function animalPanel(k){
+    const a=state.animals[k],item=k==="coop"?"eggs":"milk";
+    return '<div class="dialog-section"><div class="between"><h3>'+status(k)+'</h3><span class="badge">'+(k==="coop"?"Flock":"Herd")+'</span></div>'+gauge(a.progress,"Next production cycle")+
+      summary("Feeder",a.feed+" / 6")+summary("Animal comfort",a.care+"%")+summary("Ready to collect",a.ready+" "+item)+summary("Waiting for pickup",pickupText(k))+
+      '<div class="action-group">'+btn("collect","Collect "+item,k,"","primary",!a.ready)+btn("feed","Fill feeder",k,"","secondary",a.feed>=6)+btn("care",k==="coop"?"Lay bedding":"Groom herd",k,"","secondary",a.care>=100)+'</div><p class="hint">Feed uses 1 clover, corn, or wheat for 3 cycles. Purchased feed costs $6 when the barn has no grain.</p></div>';
+  }
+  function flowRate(to){return state.flow.filter(f=>f.to===to).reduce((n,f)=>n+f.qty,0);}
+  function barnPanel(){
+    const choices=[["balanced","Round robin"],...S.producers.map(k=>[k,S.facilities[k].name+" first"])];
+    const queued=S.producers.map(k=>[S.facilities[k].name,S.total(state.queued[k])]).filter(([,n])=>n);
+    const trips=state.trips.map(t=>'<div class="route-line"><span>'+S.facilities[t.from].name+' &rsaquo; '+S.facilities[t.to].name+'</span><b>'+t.qty+' '+t.item+'</b></div>'+gauge(t.time/t.duration,"Trip progress")).join("");
+    return '<div class="dialog-section"><h3>Cart network</h3>'+summary("Carts on the road",state.trips.length+" / "+S.fleet(state))+summary("Capacity per cart",S.load(state)+" units")+summary("Barn storage",S.total(state.stock)+" / "+S.capacity(state))+summary("Goods received in last minute",flowRate("barn")+" units")+
+      select("priority","barn","Pickup priority",choices,state.priority)+(queued.length?'<p class="notice">Waiting for a cart · '+queued.map(([k,n])=>k+" ("+n+")").join(", ")+'</p>':"")+
+      (S.total(state.stock)+S.inbound(state)>=S.capacity(state)?'<p class="notice">Storage is full. Dispatch an order, sell stock, or upgrade the barn.</p>':"")+
+      (trips||'<p class="hint">Carts start automatically when produce is ready for pickup.</p>')+'<p class="hint">Outgoing orders and market sales load first. Your chosen priority applies to farm pickups.</p></div>';
+  }
+  function millPanel(){
+    return '<div class="dialog-section"><h3>'+status("mill")+'</h3>'+gauge(state.mill.progress,"Mill cycle")+summary("Wheat in barn",state.stock.wheat)+summary("Recipe","2 wheat = 1 flour")+summary("Waiting for pickup",pickupText("mill"))+
+      (state.mill.active?summary("Batch output",state.mill.batch+" flour"):"")+
+      (state.levels.mill>=2?select("reserve","mill","Wheat kept in reserve",[0,4,8,12,16,24].map(x=>[x,x+" units"]),state.mill.reserve):"")+
+      '<div class="action-group">'+btn("mill","Start milling","mill","","primary",state.mill.active||state.stock.wheat<2)+'</div></div>';
+  }
+  function stallPanel(){
+    return '<div class="dialog-section"><h3>Trade & dispatch</h3>'+summary("Sales and contract revenue",fmt(state.sales))+summary("Shipped in last minute",flowRate("market")+" units")+
+      '<div class="action-group">'+button("market","Open market","primary")+button("contract","Current contract")+(state.levels.market===3?btn("tradeAuto","Surplus sales · "+(state.tradeAuto?"on":"off")):"")+'</div>'+(state.levels.market===3?'<p class="hint">Surplus trading keeps 12 of each item plus the outstanding demand of your accepted contract.</p>':"")+'</div>';
+  }
+  function facilityPanel(k){
+    const details=k==="field"?fieldPanel():k==="barn"?barnPanel():k==="mill"?millPanel():k==="market"?stallPanel():animalPanel(k);
+    return '<div class="facility-intro">'+sprite(k)+'<div><h2>'+S.facilities[k].name+'</h2><div class="subtle">'+tier(k)+' · Level '+state.levels[k]+'</div></div></div>'+details+maintenance(k)+upgrades(k);
+  }
+  function guide(){
+    const steps=[
+      ["Your first delivery","Open the crop field and hand-harvest the ripe wheat. Your cart carries batches to the barn. Open the bakery contract and dispatch the wheat as it arrives. Deliver all 12 units to get paid."],
+      ["Sow, water and fertilize","Choose the next crop and sow an empty field. Water once per growing cycle for faster growth and a larger harvest. Use compost from livestock or buy fertilizer to restore fertility. A clover harvest also improves the soil."],
+      ["Care for your animals","Fill feeders and groom cows or lay fresh bedding for hens. Comfortable animals produce faster. Collect milk and eggs for your cart, and spread the compost on your fields."],
+      ["Find the bottleneck","The hauling barn shows loads in transit, pickups waiting and space left. Prioritize a facility or upgrade carts. If storage fills, sell goods or fulfill an order. The ledger reports your last minute of actual shipments."],
+      ["Invest in equipment","Hand tools give way to tractors, then autonomous fieldwork. Each facility has three tiers. Complete your first hand harvest to unlock a tractor. Three fulfilled contracts unlock advanced equipment. Service worn equipment, reserve wheat for food or contracts, and expand storage as production grows."],
+      ["Earn the county ribbon","Finish six contracts, ending at the county fair. Deliver on time for a 15% bonus. Late deliveries still earn the base reward. After the fair you can keep improving the farm and taking new orders."],
+      ["Time and saves","Space pauses the farm. Use 1, 2 or 4 for simulation speed and Escape to close a panel. A farm day lasts three simulation minutes. Closing the game or hiding its tab pauses the clock. Settings can export saves for another device."]
+    ];
+    return '<h2>Field guide</h2>'+steps.map(([t,d])=>'<div class="guide-step"><h3>'+t+'</h3><p>'+d+'</p></div>').join("");
+  }
+  function contractDetails(){
+    const c=S.order(state);
+    const inventory=Object.entries(c.goods).map(([k])=>summary(S.items[k].name,state.stock[k]+" in barn · "+S.committed(state,k)+" in transit")).join("");
+    return contractHTML(true)+'<div class="dialog-section"><h3>Dispatch inventory</h3>'+inventory+'<p class="hint">The cart takes available goods from the barn. Payment arrives after the entire order reaches the market.</p></div>';
+  }
+  function settingsPanel(){
+    return '<h2>Game settings</h2><div class="dialog-section">'+summary("Farm clock",state.settings.paused?"Paused":"Running at "+state.settings.speed+"×")+
+      '<div class="action-group">'+button("pause",state.settings.paused?"Resume farm":"Pause farm")+button("sound","Sound · "+(state.settings.sound?"on":"off"))+'</div></div><div class="dialog-section"><h3>Save your farm</h3><p class="hint">Progress saves in this browser. Export your farm to move between devices or between the hosted and offline game.</p><div class="action-group">'+button("export","Export save","primary")+button("import","Import save")+'</div></div><div class="dialog-section"><h3>New farm</h3><p class="hint">Start again with hand tools and a fresh field.</p>'+button("resetcheck","Start a new farm","danger")+'</div>';
+  }
+  function showModal(name,k=null){modal=name;modalKey=k;feedback="";renderDialog();if(!$("dialog").open)$("dialog").showModal();$("dialog").scrollTop=0;}
+  function closeModal(){if($("dialog").open)$("dialog").close();modal=null;modalKey=null;feedback="";}
+  function renderDialog(){
+    if(!modal)return;
+    let h="",type="";
+    if(modal==="facility"){type=S.facilities[modalKey].group;h=facilityPanel(modalKey);}
+    if(modal==="contract"){type="Order book";h=contractDetails();}
+    if(modal==="guide"){type="Clover Creek Farm";h=guide();}
+    if(modal==="settings"){type="Fieldwork";h=settingsPanel();}
+    if(modal==="resetcheck"){type="Game settings";h='<h2>Start a new farm?</h2><p class="hint">This replaces the farm saved in this browser. Export your current save first if you want to keep it.</p><div class="action-group">'+button("settings","Keep current farm")+button("reset","Start new farm","danger")+'</div>';}
+    if(modal==="win"){type="County fair";h=sprite("field")+'<h2>Blue ribbon farm</h2><p class="hint">Clover Creek fulfilled all six county contracts. Your farm stays open for more orders.</p>'+summary("Units shipped",state.shipped)+summary("Farm balance",fmt(state.cash))+'<div class="action-group">'+button("close","Return to farm","primary")+'</div>';}
+    $("dialog-type").textContent=type;$("dialog").setAttribute("aria-label",modal==="facility"?S.facilities[modalKey].name:type);
+    put($("dialog-content"),h+(feedback?'<div class="feedback" role="status">'+esc(feedback)+'</div>':""));
+  }
+  function marketPage(){
+    const rows=S.keys.map(k=>'<div class="table-row"><strong>'+S.items[k].name+'</strong><span>'+state.stock[k]+'</span><span>'+fmt(S.price(state,k))+'</span><span class="button-line">'+btn("sell","Sell 1",k,1,"secondary compact",state.stock[k]<1)+btn("sell","Sell all",k,state.stock[k],"secondary compact",state.stock[k]<1)+'</span></div>').join("");
+    const queued=[...state.trips,...state.waiting].filter(t=>t.to==="market");
+    return '<div class="market-grid"><section class="sheet"><div class="sheet-head"><h2>Produce market</h2><span>Day '+S.day(state)+' prices</span></div><div class="table-row header"><span>Produce</span><span>In barn</span><span>Unit price</span><span>Sale</span></div>'+rows+'<p class="hint">Prices change daily. Each sale locks in today’s price and pays when the cart reaches the market.</p></section><div class="stack"><section class="panel contract">'+contractHTML()+'</section><section class="sheet"><h2>Outgoing loads</h2>'+(queued.length?queued.slice(0,6).map(t=>summary((t.purpose==="sale"?"Sale":"Contract")+" · "+S.items[t.item].name,t.qty+" units")).join(""):'<p class="hint">Your next sale or contract dispatch will appear here.</p>')+'</section></div></div>';
+  }
+  function dateLabel(at){return "Day "+(1+Math.floor(at/180));}
+  function ledgerPage(){
+    const tx=state.transactions.slice(0,12).map(t=>'<div class="log-entry"><time>'+dateLabel(t.at)+'</time><span>'+esc(t.why)+'</span><span class="money '+(t.amount<0?"expense":"")+'">'+(t.amount>=0?"+":"−")+fmt(Math.abs(t.amount))+'</span></div>').join("");
+    const log=state.journal.slice(0,7).map(j=>'<div class="log-entry"><time>'+dateLabel(j.at)+'</time><span>'+esc(j.message)+'</span></div>').join("");
+    return '<div class="ledger-grid"><section class="sheet"><div class="sheet-head"><h2>Farm accounts</h2><span>Lifetime</span></div>'+summary("Starting capital","$1,250")+summary("Sales & contracts",fmt(state.sales))+summary("Inputs, equipment & service",fmt(state.costs))+summary("Net earnings",(state.sales-state.costs<0?"−":"")+fmt(Math.abs(state.sales-state.costs)))+summary("Cash on hand",fmt(state.cash))+'<div class="dialog-section"><h3>Transactions</h3><div class="ledger-log">'+(tx||'<p class="ledger-empty">Your first purchase or delivery will appear here.</p>')+'</div></div></section><div class="stack"><section class="sheet"><h2>Farm throughput</h2>'+summary("Received in last minute",flowRate("barn")+" units")+summary("Shipped in last minute",flowRate("market")+" units")+summary("Lifetime produce shipped",state.shipped+" units")+summary("Contracts fulfilled",state.completed)+'</section><section class="sheet"><h2>Farm milestones</h2>'+(state.won?'<p class="notice">County fair blue ribbon earned</p>':'<p class="hint">'+Math.min(6,state.completed)+' of 6 county contracts completed</p>'+gauge(Math.min(1,state.completed/6),"County contracts"))+(log||'<p class="ledger-empty">Upgrades and completed orders appear here.</p>')+'</section></div></div>';
+  }
+  function update(){
+    $("day").textContent="Day "+String(S.day(state)).padStart(2,"0");$("cash").textContent=fmt(state.cash);
+    $("season").textContent=S.season(state)+" · Year "+(1+Math.floor((S.day(state)-1)/28));
+    const weather=document.querySelector(".status-ico");weather.title=S.conditions(state);weather.setAttribute("aria-label",S.conditions(state));put(weather,icon(S.conditions(state)==="Rainy"||S.conditions(state)==="Overcast"?"cloud":"sun"));
+    $("sound").innerHTML=icon(state.settings.sound?"sound":"mute");$("sound").setAttribute("aria-label",state.settings.sound?"Mute sound":"Enable sound");$("sound").title=$("sound").getAttribute("aria-label");
+    if(page==="farm"){
+      put($("operation-list"),op("field","wheat",S.items[state.field.crop].name+" field",status("field"),"")+op("dairy","animal","Dairy pasture",status("dairy"),"animal")+op("barn","route","Cart network",status("barn"),"haul"));
+      put($("contract"),contractHTML());put($("facilities"),facilityCards());
+      $("runstate").textContent=state.settings.paused?"Simulation paused":"Simulation live";document.querySelector(".live").classList.toggle("paused",state.settings.paused);
+      put($("pause"),icon(state.settings.paused?"play":"pause"));$("pause").setAttribute("aria-label",state.settings.paused?"Resume simulation":"Pause simulation");
+      $("routes").setAttribute("aria-pressed",String(state.settings.routes));$("zoom").textContent=Math.round(zoom*100)+"%";
+      document.querySelectorAll("[data-speed]").forEach(b=>{b.classList.toggle("chosen",Number(b.dataset.speed)===state.settings.speed);b.setAttribute("aria-pressed",String(Number(b.dataset.speed)===state.settings.speed));});
+    }else if(page==="market")put($("market-page"),marketPage());else put($("ledger-page"),ledgerPage());
+    renderDialog();
+  }
+  function command(v){
+    switch(v){
+      case "pause":state.settings.paused=!state.settings.paused;break;
+      case "routes":state.settings.routes=!state.settings.routes;break;
+      case "sound":state.settings.sound=!state.settings.sound;chime();break;
+      case "zoomin":zoom=Math.min(1.6,+(zoom+.15).toFixed(2));break;
+      case "zoomout":zoom=Math.max(.85,+(zoom-.15).toFixed(2));break;
+      case "expand":$("mapcard").classList.toggle("expanded");document.body.style.overflow=$("mapcard").classList.contains("expanded")?"hidden":"";break;
+      case "close":closeModal();break;
+      case "guide":case "settings":case "contract":case "resetcheck":showModal(v);break;
+      case "market":closeModal();pageTo("market");break;
+      case "reset":state=S.fresh();clock=0;zoom=1;closeModal();pageTo("farm");toast("A fresh season at Clover Creek Farm.");break;
+      case "export":{
+        const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="fieldwork-day-"+S.day(state)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);feedback="Farm save exported.";break;
+      }
+      case "import":$("save-import").click();break;
+    }
+    update();draw();save();
+  }
+  function perform(verb,k,val){const msg=S.action(state,verb,k,val);chime(verb==="upgrade");if(modal)feedback=msg;else toast(msg);update();draw();save();}
+  document.addEventListener("click",e=>{
+    const b=e.target.closest("button,a.brand");if(!b||b.disabled)return;
+    if(b.classList.contains("brand")){e.preventDefault();pageTo("farm");return;}
+    if(b.dataset.tab)pageTo(b.dataset.tab);
+    else if(b.dataset.facility)showModal("facility",b.dataset.facility);
+    else if(b.dataset.act)perform(b.dataset.act,b.dataset.key,b.dataset.val);
+    else if(b.dataset.do)command(b.dataset.do);
+    else if(b.dataset.speed){state.settings.speed=Number(b.dataset.speed);state.settings.paused=false;update();save();}
+  });
+  document.addEventListener("change",e=>{const b=e.target;if(b.dataset.set){b.blur();perform(b.dataset.set,b.dataset.key,b.value);}});
+  $("world").addEventListener("click",e=>{const k=window.FarmWorld?.hit($("world"),e.clientX,e.clientY);if(k)showModal("facility",k);});
+  $("dialog").addEventListener("close",()=>{modal=null;modalKey=null;feedback="";});
+  $("dialog").addEventListener("click",e=>{if(e.target===$("dialog")){const b=$("dialog").getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeModal();}});
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&$("mapcard").classList.contains("expanded")&&!modal){command("expand");return;}
+    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target.matches("input,select,textarea")||modal)return;
+    if(e.code==="Space"&&!e.target.closest("button,a")){e.preventDefault();command("pause");}
+    if(["1","2","4"].includes(e.key)){state.settings.speed=Number(e.key);state.settings.paused=false;save();update();}
+  });
+  $("save-import").addEventListener("change",async e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    try{if(file.size>1e6)throw Error();const imported=verifySave(JSON.parse(await file.text()));state=imported;feedback="Save imported. Welcome back to your farm.";clock=state.elapsed;save();update();draw();}
+    catch{feedback="This file is not a valid Fieldwork save. Your current farm is safe.";renderDialog();}e.target.value="";
+  });
+  window.addEventListener("resize",draw);window.addEventListener("hashchange",()=>pageTo(location.hash.slice(1)));
+  document.addEventListener("visibilitychange",()=>{lastTime=performance.now();if(document.hidden)save();});
+  window.addEventListener("pagehide",save);
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function frame(now){
+    const dt=Math.min(.25,Math.max(0,(now-lastTime)/1000));lastTime=now;
+    if(!document.hidden){
+      if(!state.settings.paused){const step=dt*state.settings.speed;const won=state.won,completed=state.completed;S.tick(state,step);clock+=step;
+        if(!won&&state.won){showModal("win");chime(true);save();}else if(state.completed!==completed){chime(true);if(modal)feedback=state.journal[0].message;else toast(state.journal[0].message);save();}
+      }
+      if(now>=nextUI){update();nextUI=now+400;}
+      if(now-lastDraw>(reduced?750:100)){draw();lastDraw=now;}
+      if((saveClock+=dt)>=5){save();saveClock=0;}
+    }
+    requestAnimationFrame(frame);
+  }
+  clock=state.elapsed;pageTo(location.hash.slice(1));save();if(loadIssue)toast("Local save unavailable. You can import a saved farm in Settings.");
+  requestAnimationFrame(frame);
+})();
