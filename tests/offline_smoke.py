@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import tempfile
 from playwright.sync_api import sync_playwright
+from workspace_browser import navigate, remember_map, visible_world
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = (ROOT / "release" / "Fieldwork-offline.html").read_text()
@@ -25,7 +26,9 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     page.on("request", lambda req: external.append(req.url) if req.url.startswith(("https:", "http:")) else None)
     # An isolated document exercises embedded assets and storage-denied fallback.
     page.set_content(GAME, wait_until="load")
+    remember_map(page)
     button = lambda name: page.get_by_role("button", name=name, exact=True)
+    dock = page.locator("#workspace-dock")
     button("Field guide").click()
     button("Replay field notes").click()
     assert page.get_by_text("Plant the first acre",exact=True).is_visible()
@@ -35,10 +38,9 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     button("Estate view").click()
     assert button("Acre view").is_visible()
     button("Acre view").click()
-    page.locator('#control-content [data-control="tab"][data-ref="company"]').click()
-    page.locator('#control-content [data-control="open"][data-ref="crewshop"]').click()
+    navigate(page, "staff")
     page.locator(".purchase").filter(has_text="Hire grower").get_by_role("button").click()
-    button("Close dialog").click()
+    visible_world(page)
     page.locator("#pins [data-facility=field]").click()
     page.locator("#control-inspector").get_by_role("button",name="Sow wheat",exact=True).click()
     assert page.get_by_role("progressbar",name="Sowing order",exact=True).is_visible()
@@ -70,43 +72,39 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     assert not page.locator("#dialog").is_visible()
     for width, height in [(390, 844), (852, 393), (768, 1024), (1024, 768), (1440, 900)]:
         page.set_viewport_size({"width": width, "height": height})
-        for view in ["Farmstead", "Industry", "Market", "Ledger"]:
-            button(view).click()
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, view)
-        button("Farmstead").click()
+        for route in ["farm", "industry", "market", "ledger"]:
+            navigate(page, route)
+            visible_world(page)
+        navigate(page, "farm")
         map_box=page.locator("#world").bounding_box()
-        assert map_box["width"] >= 150 and map_box["height"] >= 150
-        left=page.locator("#control-content").bounding_box()
-        right=page.locator("#control-inspector").bounding_box()
-        if width>865:
-            assert left["x"]+left["width"] <= map_box["x"]+2
-            assert right["x"] >= map_box["x"]+map_box["width"]-2
-        else:
-            assert map_box["y"] < left["y"]
-    page.locator('[data-estate="plan"]').click()
+        assert map_box["width"] >= 150 and map_box["height"] >= 100
+    navigate(page, "roads")
     page.get_by_role("heading",name="Estate survey").wait_for()
     button("Build Barn cut-through · $130").click()
     button("Close this road").click()
     button("Reopen this road").click()
     page.get_by_label("Road section",exact=True).select_option("cut")
     page.get_by_role("button",name="Lay gravel",exact=False).click()
+    dock.locator('[data-plan="surveyTab"][data-v="land"]').click()
     page.get_by_label("Field access",exact=True).select_option("north")
     button("Buy West Acre · $175").click()
     button("Extend to 20 tiles · $95").click()
     page.get_by_text("5 × 4 · 20 tiles",exact=True).wait_for()
+    dock.locator('[data-plan="surveyTab"][data-v="roads"]').click()
     button("Traffic").click()
-    page.locator('[data-estate="flow"]').click()
+    navigate(page,"flow")
     page.get_by_role("heading",name="Material flow").wait_for()
     button("3 min").click()
+    dock.locator('[data-plan="flowTab"][data-v="compare"]').click()
     assert page.get_by_role("heading",name="Shift comparison").is_visible()
     farm_cash=page.locator("#cash").inner_text()
     for width,height in [(390,844),(852,393),(1280,800)]:
         page.set_viewport_size({"width":width,"height":height})
-        for label in ["Land & roads","Flow report"]:
-            button(label).click()
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),(width,label)
-    button("Farm map").click()
-    button("Industry").click()
+        for route in ["roads","flow"]:
+            navigate(page,route)
+            visible_world(page)
+    navigate(page,"farm")
+    navigate(page,"industry")
     button("Play industrial scenario").click()
     page.get_by_role("heading", name="Shift report", exact=True).wait_for()
     assert page.locator("#factory-world").is_visible()
@@ -120,17 +118,18 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     button("Sign grower agreement · $45").click()
     page.get_by_text("Grower agreement active through", exact=False).wait_for()
     button("Buy grower load").click()
-    button("Flow report").click()
+    dock.get_by_role("button",name="Flow report",exact=True).click()
     assert page.get_by_role("heading", name="Line diagnostics").is_visible()
     button("District map").click()
     page.locator("[data-plant=depot].facility-card").click()
     assert page.get_by_role("heading", name="Freight depot", exact=True).is_visible()
     button("Install cold room · $280").click()
-    button("Close dialog").click()
+    visible_world(page)
+    page.locator("#dock-back").click()
     for width in [360, 390, 768, 1024, 1440]:
         page.set_viewport_size({"width": width, "height": 900})
         for view in ["District map", "Freight desk", "Head office", "Flow report"]:
-            button(view).click()
+            dock.get_by_role("button",name=view,exact=True).click()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, view)
     button("Game settings").click()
     with page.expect_download() as download:
@@ -154,17 +153,20 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
         button("Close dialog").click()
         button("Game settings").click()
     button("Close dialog").click()
-    page.locator('[data-estate="orders"]').click()
+    navigate(page,"orders")
     page.get_by_role("heading", name="Order journey").wait_for()
+    dock.locator('[data-desk="section"][data-ref="dispatch"]').click()
     page.get_by_label("Dispatch policy").select_option("minimum")
     page.get_by_label("Minimum load").select_option("3")
     page.get_by_label("Dispatch policy").select_option("available")
+    dock.locator('[data-desk="section"][data-ref="coverage"]').click()
     page.locator('#order-desk [data-desk="stage"][data-ref="transit"]').click()
     follow = page.locator('#order-desk [data-desk="focus-trip"]')
     follow.first.click()
     assert page.locator("#map-follow").is_visible()
     assert "L-" in page.locator("#map-follow").inner_text()
     button("Back to order").click()
+    dock.locator('[data-desk="section"][data-ref="dispatch"]').click()
     assert page.get_by_label("Dispatch policy").input_value() == "available"
     button("Game settings").click()
     with page.expect_download() as download:
@@ -180,15 +182,16 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     for width,height in [(320,740),(390,844),(852,393),(1440,900)]:
         page.set_viewport_size({"width":width,"height":height})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,"Orders")
-    button("Farm map").click()
+    navigate(page,"farm")
     page.locator('#shift-strip [data-speed="4"]').click()
-    page.locator('[data-estate="orders"]').click()
+    navigate(page,"orders")
     page.get_by_label("Order book").wait_for(timeout=35000)
     page.get_by_label("Order book").select_option("F-0001")
     page.get_by_role("heading",name="Delivery receipt").wait_for()
     assert page.get_by_text("$213 paid", exact=True).is_visible()
-    button("Ledger").click()
+    navigate(page,"ledger")
     page.get_by_role("heading",name="Income statement").wait_for()
+    dock.locator('[data-cost-report="products"]').click()
     assert page.get_by_role("heading",name="Realized contribution by product").is_visible()
     button("Game settings").click()
     with page.expect_download() as download:

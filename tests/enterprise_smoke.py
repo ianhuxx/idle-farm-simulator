@@ -9,6 +9,7 @@ import shutil
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from workspace_browser import navigate, remember_map, visible_world
 
 
 RELEASE = Path(__file__).resolve().parents[1] / "release" / "Fieldwork-offline.html"
@@ -16,7 +17,7 @@ RELEASE = Path(__file__).resolve().parents[1] / "release" / "Fieldwork-offline.h
 
 def check_farmstead(page):
     desk = page.locator("#agriculture-desk")
-    clock = page.locator("#order-clock")
+    clock = page.locator("#shift-strip")
     clock.get_by_role("button", name="Pause simulation").click()
     crop = desk.get_by_role("button", name="Oats, inspect seed", exact=True)
     crop.click()
@@ -48,12 +49,12 @@ def check_farmstead(page):
         page.set_viewport_size({"width": width, "height": height})
         for name in ("Seed catalog", "Livestock yards"):
             desk.get_by_role("button", name=name, exact=True).click()
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, name)
+            visible_world(page)
         expect(desk.get_by_role("heading", name="Sheep", exact=True)).to_be_visible()
 
     # Use the player clock and real dock/fleet. The buyer only enables the booking
     # after the player collects the wool and a cart finishes unloading at the barn.
-    clock.get_by_role("button", name="4×").click()
+    clock.locator('[data-speed="4"]').click()
     desk.get_by_role("button", name="Collect 2 wool").click(timeout=25_000)
     desk.get_by_role("button", name="Open market").click()
     buyer = page.locator(".buyer-card").filter(has_text="Willow Spinners")
@@ -62,8 +63,7 @@ def check_farmstead(page):
     proceeds = int(book.inner_text().split("$")[-1].replace(",", ""))
     book.click()
     expect(cash).to_have_text(f"${922 + proceeds:,}", timeout=20_000)
-    page.get_by_role("button", name="Farmstead", exact=True).click()
-    page.get_by_role("button", name="Crops & livestock", exact=True).click()
+    navigate(page, "agriculture")
     desk.get_by_role("button", name="Seed catalog", exact=True).click()
     expect(desk.get_by_role("button", name="No bare tiles")).to_be_disabled(timeout=20_000)
 
@@ -79,7 +79,8 @@ def main():
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.on("request", lambda req: external.append(req.url) if req.url.startswith(("http:", "https:")) else None)
         page.set_content(RELEASE.read_text(encoding="utf-8"), wait_until="load")
-        page.get_by_role("button", name="Crops & livestock", exact=True).click()
+        remember_map(page)
+        navigate(page, "agriculture")
         check_farmstead(page)
         assert not errors, errors
         assert not external, external

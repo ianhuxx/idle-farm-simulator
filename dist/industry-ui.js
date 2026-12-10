@@ -7,6 +7,9 @@
     const { put, icon, sprite, gauge, summary, fmt, esc } = ctx;
     let district = 0,
       view = "map",
+      selectedPlant = null,
+      freightSection = "cargo",
+      flowSection = "lines",
       freightGood = "wheat",
       traceGood = "",
       marginRecipe = "flour",
@@ -46,11 +49,13 @@
       '">' +
       label +
       "</button>";
-    const tab = (k, name, style = "secondary") =>
+    const tab = (k, name, style = "secondary", section = "") =>
       '<button class="' +
       style +
       '" data-work-view="' +
       k +
+      '" data-work-target="' +
+      section +
       '">' +
       name +
       "</button>";
@@ -306,7 +311,7 @@
                   ([k]) => I.need(s, district, k) > 0 && d.stock[k] > 0,
                 ),
               )
-            : tab("freight", "Manage freight", "contract-action")) +
+            : tab("freight", "Manage freight", "contract-action", "order")) +
         "</section>"
       );
     }
@@ -343,7 +348,12 @@
         d = local(),
         n = I.plan(s, district);
       if (!d.booked)
-        return tab("freight", "Book the next order", "secondary compact");
+        return tab(
+          "freight",
+          "Book the next order",
+          "secondary compact",
+          "order",
+        );
       const missing = Object.values(I.recipes).find(
         (r) => n[r.out] > 0 && !d.plants[r.plant].level,
       );
@@ -360,7 +370,12 @@
           "secondary compact",
         );
       if (I.space(s, district) < 2)
-        return tab("freight", "Clear warehouse space", "secondary compact");
+        return tab(
+          "freight",
+          "Clear warehouse space",
+          "secondary compact",
+          "cargo",
+        );
       const unstaffed = I.lines.find(
         (k) =>
           d.plants[k].level &&
@@ -376,14 +391,10 @@
           )
         : tab("flow", "Inspect production flow", "secondary compact");
     }
-    function map() {
-      const s = state(),
-        d = local(),
-        active = I.lines.filter(
-          (k) => d.plants[k].job && !d.plants[k].service,
-        ).length;
+    function mapFrame() {
       return (
-        '<div class="play-layout factory-layout"><section class="map-card"><div class="map-scene works-scene"><canvas id="factory-world" aria-label="Animated industrial district. Choose a facility from the map or facility cards."></canvas><div class="map-top"><span class="map-badge">' +
+        '<section class="map-card works-map-frame"><div class="map-scene works-scene"><canvas id="factory-world" aria-label="Industrial district. Select a plant on the map or in the facility list."></canvas>' +
+        '<div class="map-top"><span class="map-badge">' +
         icon("map") +
         "District map</span>" +
         action("routes", icon("route") + " Routes", "", "", "map-control") +
@@ -393,26 +404,18 @@
         Math.round(zoom * 100) +
         "%</span>" +
         action("zoomin", "+", "", "", "zoom-btn") +
-        '</div></div></div><div class="transport"><div class="live ' +
-        (s.settings.paused ? "paused" : "") +
-        '"><span class="status-light"></span><b>' +
-        (s.settings.paused ? "Simulation paused" : "Simulation live") +
-        '</b></div><div class="time-controls"><button data-do="pause" aria-label="Pause or resume industry">' +
-        icon(s.settings.paused ? "play" : "pause") +
-        '</button><div class="speeds">' +
-        [1, 2, 4]
-          .map(
-            (n) =>
-              '<button data-speed="' +
-              n +
-              '" class="' +
-              (n === s.settings.speed ? "chosen" : "") +
-              '">' +
-              n +
-              "×</button>",
-          )
-          .join("") +
-        '</div></div></div></section><aside class="sidebar">' +
+        "</div></div></div></section>"
+      );
+    }
+    function map() {
+      const s = state(),
+        d = local();
+      const active = I.lines.filter(
+        (k) => d.plants[k].job && !d.plants[k].service,
+      ).length;
+      return (
+        facilities() +
+        '<div class="works-overview">' +
         (d.owned
           ? '<section class="panel"><div class="section-title">' +
             icon("activity") +
@@ -430,8 +433,7 @@
             "</section>" +
             tender()
           : lease()) +
-        "</aside></div>" +
-        facilities()
+        "</div>"
       );
     }
     function plant(k) {
@@ -901,6 +903,36 @@
         "</section>"
       );
     }
+    const freightSections = {
+      cargo: "Cargo",
+      order: "Order",
+      inventory: "Stock",
+      board: "Vehicles",
+    };
+    const flowSections = {
+      lines: "Lines",
+      coverage: "Materials",
+      decisions: "Decisions",
+      journal: "Journal",
+    };
+    function sections(choices, current) {
+      return (
+        '<nav class="desk-sections" aria-label="District report sections">' +
+        Object.entries(choices)
+          .map(
+            ([key, name]) =>
+              '<button type="button" data-work-section="' +
+              key +
+              '" aria-pressed="' +
+              (current === key) +
+              '">' +
+              name +
+              "</button>",
+          )
+          .join("") +
+        "</nav>"
+      );
+    }
     function freight() {
       const s = state(),
         d = local();
@@ -937,117 +969,134 @@
         .filter(([i]) => i !== district && ind().regions[i].owned);
       if (!owned.some(([i]) => i === destination))
         destination = owned[0]?.[0] ?? -1;
+      const parts = {
+        cargo: () =>
+          '<section class="sheet"><div class="sheet-head"><h2>Warehouse & loadout</h2><span>' +
+          available +
+          " free slots</span></div>" +
+          sel(
+            "good",
+            "",
+            "Cargo",
+            I.goods.map((k) => [k, I.names[k]]),
+            k,
+          ) +
+          summary("Local stock", stock + " units") +
+          (S.keys.includes(k)
+            ? summary("At Clover Creek Farm", source + " units")
+            : "") +
+          summary("Spot price", fmt(I.gross(s, district, k)) + " / unit") +
+          (I.raw.includes(k)
+            ? summary(
+                "Grower price",
+                fmt(I.supplier(s, district, k)) + " / unit",
+              )
+            : "") +
+          '<div class="action-group">' +
+          (S.keys.includes(k)
+            ? action(
+                "farm",
+                "Haul from farm",
+                k,
+                qty,
+                "secondary",
+                !source || !available,
+              )
+            : "") +
+          (I.raw.includes(k)
+            ? action(
+                "supplier",
+                "Buy grower load",
+                k,
+                qty,
+                "secondary",
+                !available || s.cash < I.supplier(s, district, k),
+              )
+            : "") +
+          action("sale", "Sell up to " + qty, k, qty, "primary", !stock) +
+          "</div>" +
+          (owned.length
+            ? sel(
+                "destination",
+                "",
+                "Transfer destination",
+                owned,
+                destination,
+              ) +
+              action(
+                "transfer",
+                "Transfer up to " + qty,
+                k,
+                destination,
+                "secondary",
+                !stock,
+              )
+            : "") +
+          (ind().offices.supply
+            ? '<div class="grower-contract">' +
+              line(
+                d.grower.until > S.day(s)
+                  ? "Grower agreement active through day " +
+                      (d.grower.until - 1) +
+                      "."
+                  : "Pay $45 to lock grower rates 10% below today’s quote for three farm days.",
+              ) +
+              action(
+                "grower",
+                "Sign grower agreement · $45",
+                "",
+                "",
+                "secondary compact",
+                d.grower.until > S.day(s) || s.cash < 45,
+              ) +
+              "</div>"
+            : "") +
+          '<p class="hint">Loads reserve warehouse space when booked. Freight vehicles move one load at a time. A sale pays on arrival.</p>' +
+          sel(
+            "reserve",
+            "",
+            "Automated farm pickup reserve",
+            [0, 4, 8, 12, 20].map((n) => [n, n + " per item"]),
+            d.reserve,
+          ) +
+          sel(
+            "cashFloor",
+            "",
+            "Automatic purchasing cash floor",
+            [0, 50, 100, 250, 500, 1000].map((n) => [n, fmt(n)]),
+            d.cashFloor,
+          ) +
+          summary(
+            "Available to purchasing",
+            fmt(Math.max(0, s.cash - d.cashFloor)),
+          ) +
+          "</section>",
+        inventory: () =>
+          '<section class="sheet"><h2>Inventory</h2><div class="inventory-grid">' +
+          I.goods
+            .map(
+              (k) =>
+                '<button type="button" class="secondary compact" data-inspect-good="' +
+                k +
+                '">' +
+                product(k) +
+                I.names[k] +
+                " <b>" +
+                d.stock[k] +
+                "</b></button>",
+            )
+            .join("") +
+          "</div></section>",
+        order: () => tender(true) + trace(),
+        board: () =>
+          '<section class="sheet"><div class="sheet-head"><h2>Freight board</h2><span>' +
+          d.freight.length +
+          " loads</span></div>" +
+          (list || line("Vehicles are waiting at the depot.")) +
+          "</section>",
+      };
       return (
-        '<div class="market-grid"><div class="stack"><section class="sheet"><div class="sheet-head"><h2>Warehouse & loadout</h2><span>' +
-        available +
-        " free slots</span></div>" +
-        sel(
-          "good",
-          "",
-          "Cargo",
-          I.goods.map((k) => [k, I.names[k]]),
-          k,
-        ) +
-        summary("Local stock", stock + " units") +
-        (S.keys.includes(k)
-          ? summary("At Clover Creek Farm", source + " units")
-          : "") +
-        summary("Spot price", fmt(I.gross(s, district, k)) + " / unit") +
-        (I.raw.includes(k)
-          ? summary("Grower price", fmt(I.supplier(s, district, k)) + " / unit")
-          : "") +
-        '<div class="action-group">' +
-        (S.keys.includes(k)
-          ? action(
-              "farm",
-              "Haul from farm",
-              k,
-              qty,
-              "secondary",
-              !source || !available,
-            )
-          : "") +
-        (I.raw.includes(k)
-          ? action(
-              "supplier",
-              "Buy grower load",
-              k,
-              qty,
-              "secondary",
-              !available || s.cash < I.supplier(s, district, k),
-            )
-          : "") +
-        action("sale", "Sell up to " + qty, k, qty, "primary", !stock) +
-        "</div>" +
-        (owned.length
-          ? sel("destination", "", "Transfer destination", owned, destination) +
-            action(
-              "transfer",
-              "Transfer up to " + qty,
-              k,
-              destination,
-              "secondary",
-              !stock,
-            )
-          : "") +
-        (ind().offices.supply
-          ? '<div class="grower-contract">' +
-            line(
-              d.grower.until > S.day(s)
-                ? "Grower agreement active through day " +
-                    (d.grower.until - 1) +
-                    "."
-                : "Pay $45 to lock grower rates 10% below today’s quote for three farm days.",
-            ) +
-            action(
-              "grower",
-              "Sign grower agreement · $45",
-              "",
-              "",
-              "secondary compact",
-              d.grower.until > S.day(s) || s.cash < 45,
-            ) +
-            "</div>"
-          : "") +
-        '<p class="hint">Loads reserve warehouse space when booked. Freight vehicles move one load at a time. A sale pays on arrival.</p>' +
-        sel(
-          "reserve",
-          "",
-          "Automated farm pickup reserve",
-          [0, 4, 8, 12, 20].map((n) => [n, n + " per item"]),
-          d.reserve,
-        ) +
-        sel(
-          "cashFloor",
-          "",
-          "Automatic purchasing cash floor",
-          [0, 50, 100, 250, 500, 1000].map((n) => [n, fmt(n)]),
-          d.cashFloor,
-        ) +
-        summary(
-          "Available to purchasing",
-          fmt(Math.max(0, s.cash - d.cashFloor)),
-        ) +
-        '</section><section class="sheet"><h2>Inventory</h2><div class="inventory-grid">' +
-        I.goods
-          .map(
-            (k) =>
-              "<span>" +
-              product(k) +
-              I.names[k] +
-              " <b>" +
-              d.stock[k] +
-              "</b></span>",
-          )
-          .join("") +
-        '</div></section></div><div class="stack">' +
-        tender(true) +
-        trace() +
-        '<section class="sheet"><div class="sheet-head"><h2>Freight board</h2><span>' +
-        d.freight.length +
-        " loads</span></div>" +
-        (list || line("Vehicles are waiting at the depot.")) +
-        "</section></div></div>"
+        sections(freightSections, freightSection) + parts[freightSection]()
       );
     }
     function flow() {
@@ -1085,112 +1134,128 @@
             "</span></div>",
         )
         .join("");
-      return (
-        '<div class="market-grid"><div class="stack"><section class="sheet"><div class="sheet-head"><h2>Production throughput</h2><span>Last 60 simulation seconds</span></div><div class="industry-kpis">' +
-        counter(
-          samples.reduce((n, x) => n + x.out, 0),
-          "Units produced",
-        ) +
-        counter(
-          samples.reduce((n, x) => n + x.ship, 0),
-          "Units shipped",
-        ) +
-        counter(d.batches, "Lifetime batches") +
-        '</div><div class="history-chart" aria-label="Five-second production and shipping totals">' +
-        bars +
-        '</div><div class="chart-key"><span>Produced</span><span>Shipped</span></div></section><section class="sheet"><h2>Line diagnostics</h2>' +
-        I.lines
-          .map(
-            (k) =>
-              '<button class="line-diagnostic" data-plant="' +
-              k +
-              '">' +
-              sprite("works-" + k) +
-              "<span><b>" +
-              I.facilities[k].name +
-              "</b><small>" +
-              status(k) +
-              "</small></span><strong>" +
-              d.plants[k].produced +
-              " units</strong>" +
-              icon("chev") +
-              "</button>",
-          )
-          .join("") +
-        "</section>" +
-        (g.offices.finance
-          ? '<section class="sheet"><h2>Product margins</h2>' +
-            line(
-              "Estimated contribution per unit at today’s spot price, after replacement inputs and batch energy.",
-            ) +
-            sel(
-              "marginRecipe",
-              "",
-              "Compare recipe",
-              Object.entries(I.recipes).map(([k, r]) => [k, r.name]),
-              marginRecipe,
-            ) +
-            summary(
-              "Replacement cost per unit",
-              fmt(Math.round(I.recipeCost(s, district, marginRecipe))),
-            ) +
-            summary(
-              "Wholesale price per unit",
-              fmt(I.gross(s, district, I.recipes[marginRecipe].out)),
-            ) +
-            summary(
-              "Estimated margin per unit",
-              fmt(
-                Math.round(
-                  I.gross(s, district, I.recipes[marginRecipe].out) -
-                    I.recipeCost(s, district, marginRecipe),
+      const parts = {
+        lines: () =>
+          '<section class="sheet"><div class="sheet-head"><h2>Production throughput</h2><span>Last 60 simulation seconds</span></div><div class="industry-kpis">' +
+          counter(
+            samples.reduce((n, x) => n + x.out, 0),
+            "Units produced",
+          ) +
+          counter(
+            samples.reduce((n, x) => n + x.ship, 0),
+            "Units shipped",
+          ) +
+          counter(d.batches, "Lifetime batches") +
+          '</div><div class="history-chart" aria-label="Five-second production and shipping totals">' +
+          bars +
+          '</div><div class="chart-key"><span>Produced</span><span>Shipped</span></div></section><section class="sheet"><h2>Line diagnostics</h2>' +
+          I.lines
+            .map(
+              (k) =>
+                '<button class="line-diagnostic" data-plant="' +
+                k +
+                '">' +
+                sprite("works-" + k) +
+                "<span><b>" +
+                I.facilities[k].name +
+                "</b><small>" +
+                status(k) +
+                "</small></span><strong>" +
+                d.plants[k].produced +
+                " units</strong>" +
+                icon("chev") +
+                "</button>",
+            )
+            .join("") +
+          "</section>" +
+          (g.offices.finance
+            ? '<section class="sheet"><h2>Product margins</h2>' +
+              line(
+                "Estimated contribution per unit at today’s spot price, after replacement inputs and batch energy.",
+              ) +
+              sel(
+                "marginRecipe",
+                "",
+                "Compare recipe",
+                Object.entries(I.recipes).map(([k, r]) => [k, r.name]),
+                marginRecipe,
+              ) +
+              summary(
+                "Replacement cost per unit",
+                fmt(Math.round(I.recipeCost(s, district, marginRecipe))),
+              ) +
+              summary(
+                "Wholesale price per unit",
+                fmt(I.gross(s, district, I.recipes[marginRecipe].out)),
+              ) +
+              summary(
+                "Estimated margin per unit",
+                fmt(
+                  Math.round(
+                    I.gross(s, district, I.recipes[marginRecipe].out) -
+                      I.recipeCost(s, district, marginRecipe),
+                  ),
                 ),
-              ),
-            ) +
-            summary(
-              "Finished per batch",
-              I.recipes[marginRecipe].qty +
-                " " +
-                I.names[I.recipes[marginRecipe].out],
-            ) +
-            "</section>"
-          : "") +
-        '</div><div class="stack">' +
-        trace() +
-        policyDesk() +
-        '<section class="sheet"><h2>Shift activity</h2>' +
-        (log || line("Batch completions and deliveries appear here.")) +
-        '</section><section class="sheet"><h2>Company charter</h2>' +
-        summary(
-          "Districts open",
-          g.regions.filter((d) => d.owned).length + " / 3",
-        ) +
-        summary("Freight contracts", g.freightOrders + " / 12") +
-        line(
-          g.champion
-            ? "National distributor charter earned. Wholesale trade continues."
-            : "Complete 12 freight contracts, including two in each district, to become a national distributor.",
-        ) +
-        "</section></div></div>"
-      );
+              ) +
+              summary(
+                "Finished per batch",
+                I.recipes[marginRecipe].qty +
+                  " " +
+                  I.names[I.recipes[marginRecipe].out],
+              ) +
+              "</section>"
+            : ""),
+        coverage: trace,
+        decisions: policyDesk,
+        journal: () =>
+          '<section class="sheet"><h2>Shift activity</h2>' +
+          (log || line("Batch completions and deliveries appear here.")) +
+          '</section><section class="sheet"><h2>Company charter</h2>' +
+          summary(
+            "Districts open",
+            g.regions.filter((d) => d.owned).length + " / 3",
+          ) +
+          summary("Freight contracts", g.freightOrders + " / 12") +
+          line(
+            g.champion
+              ? "National distributor charter earned. Wholesale trade continues."
+              : "Complete 12 freight contracts, including two in each district, to become a national distributor.",
+          ) +
+          "</section>",
+      };
+      return sections(flowSections, flowSection) + parts[flowSection]();
+    }
+    function go(region = 0, destination = "map", plantKey = null) {
+      const index = Number(region);
+      district =
+        Number.isInteger(index) && index >= 0 && index < I.regions.length
+          ? index
+          : 0;
+      view = ["map", "freight", "office", "flow"].includes(destination)
+        ? destination
+        : "map";
+      selectedPlant = Object.hasOwn(I.facilities, plantKey) ? plantKey : null;
     }
     function render() {
+      const content = selectedPlant
+        ? '<section class="sheet works-focus"><button type="button" class="secondary compact" data-work="closePlant">Back to district</button>' +
+          plant(selectedPlant) +
+          "</section>"
+        : view === "map"
+          ? map()
+          : view === "office"
+            ? office()
+            : view === "freight"
+              ? freight()
+              : flow();
       put(
         document.getElementById("industry-page"),
-        regionNav() +
-          localNav() +
-          (view === "map"
-            ? map()
-            : view === "office"
-              ? office()
-              : view === "freight"
-                ? freight()
-                : flow()),
+        regionNav() + localNav() + mapFrame() + content,
       );
     }
     function draw(time) {
       const canvas = document.getElementById("factory-world");
-      if (!canvas || !root.FactoryWorld || view !== "map") return;
+      if (!canvas || !root.FactoryWorld) return;
       const d = local(),
         jobs = Object.fromEntries(
           I.lines.map((k) => [
@@ -1224,8 +1289,17 @@
       });
     }
     function click(b) {
+      if (b.dataset.workSection) {
+        const key = b.dataset.workSection;
+        if (view === "flow" && Object.hasOwn(flowSections, key))
+          flowSection = key;
+        else if (view === "freight" && Object.hasOwn(freightSections, key))
+          freightSection = key;
+        ctx.after("");
+        return true;
+      }
       if (b.dataset.region !== undefined) {
-        district = Number(b.dataset.region);
+        go(b.dataset.region, view);
         ctx.after("");
         return true;
       }
@@ -1236,12 +1310,18 @@
       }
       if (b.dataset.inspectGood) {
         freightGood = b.dataset.inspectGood;
+        freightSection = "cargo";
         view = "freight";
         ctx.after("");
         return true;
       }
       if (b.dataset.workView) {
-        view = b.dataset.workView;
+        go(district, b.dataset.workView);
+        if (
+          view === "freight" &&
+          Object.hasOwn(freightSections, b.dataset.workTarget)
+        )
+          freightSection = b.dataset.workTarget;
         ctx.after("");
         return true;
       }
@@ -1251,7 +1331,13 @@
       }
       if (b.dataset.work) {
         const verb = b.dataset.work;
-        if (verb === "decisionHistory") {
+        if (verb === "closePlant") {
+          if (ctx.closePlant) ctx.closePlant();
+          else {
+            selectedPlant = null;
+            ctx.after("");
+          }
+        } else if (verb === "decisionHistory") {
           showDecisionHistory = !showDecisionHistory;
           ctx.after("");
         } else if (verb === "routes") {
@@ -1293,16 +1379,23 @@
     }
     return {
       render,
+      go,
+      location: () => ({ district, view, plant: selectedPlant }),
       draw,
       click,
       change,
       hit,
       plant,
       reset() {
-        district = 0;
+        go();
+        freightSection = "cargo";
+        flowSection = "lines";
+        freightGood = "wheat";
+        destination = 0;
+        marginRecipe = "flour";
+        routes = true;
         traceGood = "";
         showDecisionHistory = false;
-        view = "map";
         zoom = 1;
       },
     };

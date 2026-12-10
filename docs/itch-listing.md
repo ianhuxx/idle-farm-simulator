@@ -18,7 +18,9 @@ The village bakery needs twelve wheat. Robin has one bare acre, a basket that ho
 
 In **Fieldwork**, you decide where the next dollar goes. Hire a grower, buy a bigger basket, extend the field, or put gravel on the busiest road. Open the farm survey to choose gates and build shortcuts. Record a baseline in the flow report, then see how the next shift compares. Four adjoining parcels can grow to 120 tiles, with a crew of up to eight and equipment ranging from hand tools to self-driving tractors.
 
-Keep the farm in view while you switch between Orders, Plan, Supply and Company. Inspect the farmer or an acre beside the map, choose a crop routine and set which field gets labor first. Follow a bakery order from the furrow to the customer. Click a load to find its cart on the map. Send each basket as it arrives, wait for a full cart, or stage a whole order. If workers and wagons start queuing at the barn, buy a second loading bay and measure the difference.
+Watch the farm while you work. Open the equipment shop beside the map to buy Robin a bigger basket, then watch the next trip. Pull up the ledger while a cart is on the road and see the payment arrive. The same workspace holds crop plans, livestock, roads and the regional factory tools. Drag the side panels to suit your screen or press **F** to watch the farm fill the workspace.
+
+Follow a bakery order from the furrow to the customer. Click a load to find its cart on the map. Send each basket as it arrives, wait for a full cart, or stage a whole order. If workers and wagons start queuing at the barn, buy a second loading bay and measure the difference.
 
 Choose among eight crops. Follow spring oats with field peas, compare the seasonal forecast with tomorrow’s buyers, or plant sunflowers for the oil press. A big spot sale can push the local price down. Book a buyer’s quota to lock in a premium before sending the cart.
 
@@ -68,3 +70,4 @@ If an explanation field appears, use “Generative AI was used to create the gam
 2. For an optional offline download, upload `uploads/Fieldwork-offline.html` as a separate downloadable file. Name it **Fieldwork — Offline Edition**. For the download instructions, use “Open the HTML file in your desktop browser. The game, graphics, and fonts are included.”
 3. Under **Cover image**, choose `media/00-cover-630x500.png`.
 4. Under **Screenshots**, add the five numbered JPGs in order, showing the farm, seed catalog, livestock yards, industrial district and local buyers.
+5. The kit also includes a short crew animation and a workspace recording showing equipment, road traffic, the flow report and the ledger during one shift.

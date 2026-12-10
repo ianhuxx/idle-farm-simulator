@@ -24,7 +24,8 @@
   function create(ctx) {
     const S = root.FarmSim;
     const { state, put, btn, select, gauge, fmt, icon, esc, focus, open } = ctx;
-    let chosenOrder = null,
+    let section = "coverage",
+      chosenOrder = null,
       chosenItem = "",
       chosenStage = "",
       chosenLoad = "",
@@ -75,12 +76,17 @@
     }
     function selectOrder(id) {
       chosenOrder = id || null;
+      section =
+        id && state().orderBook.history.some((r) => r.id === id)
+          ? "receipt"
+          : "coverage";
       resetDetail();
     }
     function current() {
       selectOrder(S.orders.view(state()).id);
     }
     function reset() {
+      section = "coverage";
       selectOrder(null);
     }
 
@@ -588,8 +594,11 @@
           locate("plot", Math.max(0, p), "Find field"),
         ];
       }
-      const livestock = S.orders.livestockSources(s).find((p) => p.item === good.item);
-      const key = livestock?.facility || (good.item === "flour" ? "mill" : null);
+      const livestock = S.orders
+        .livestockSources(s)
+        .find((p) => p.item === good.item);
+      const key =
+        livestock?.facility || (good.item === "flour" ? "mill" : null);
       if (key) {
         const built = s.crew.built[key];
         return [
@@ -902,18 +911,44 @@
       const record = past || v;
       if (chosenOrder !== record.id) selectOrder(record.id);
       const top = mast(v, record, Boolean(past), s);
+      const sections = past
+        ? { receipt: "Receipt", shipments: "Shipments" }
+        : {
+            coverage: "Coverage",
+            dispatch: "Dispatch",
+            shipments: "Shipments",
+            dock: "Loading bays",
+          };
+      if (!Object.hasOwn(sections, section))
+        section = past ? "receipt" : "coverage";
+      const tabs =
+        '<nav class="desk-sections" aria-label="Order sections">' +
+        Object.entries(sections)
+          .map(([key, name]) =>
+            control(
+              "section",
+              key,
+              name,
+              "od-tab",
+              ' aria-pressed="' + (section === key) + '"',
+            ),
+          )
+          .join("") +
+        "</nav>";
       let body;
-      if (past)
-        body =
-          '<div class="od-layout"><div>' +
-          shipments(past, s.elapsed) +
-          "</div><div>" +
-          receipt(s, past) +
-          "</div></div>";
+      if (section === "shipments") body = shipments(record, s.elapsed);
+      else if (section === "receipt") body = receipt(s, past);
+      else if (section === "dock")
+        body = '<section class="sheet od-sheet">' + dockPanel() + "</section>";
+      else if (section === "dispatch")
+        body = v.accepted
+          ? policyPanel(v)
+          : '<section class="sheet od-sheet"><h3>Dispatch policy</h3><p class="hint">Accept the order to reserve stock and schedule deliveries.</p>' +
+            btn("accept", "Accept order", "", "", "primary") +
+            "</section>";
       else {
         const [title, desc, link] = nextStep(s, v);
         body =
-          '<div class="od-layout"><div class="od-main">' +
           coverage(s, v) +
           '<section class="od-next"><span>' +
           icon("activity") +
@@ -923,18 +958,11 @@
           esc(desc) +
           "</p></div>" +
           link +
-          "</section>" +
-          shipments(v, s.elapsed) +
-          "</div>" +
-          '<div class="od-side">' +
-          (v.accepted ? policyPanel(v) : "") +
-          '<section class="sheet od-sheet">' +
-          dockPanel() +
-          "</section></div></div>";
+          "</section>";
       }
       put(
         document.getElementById("order-desk"),
-        '<div class="od-desk">' + top + body + "</div>",
+        '<div class="od-desk">' + top + tabs + body + "</div>",
       );
     }
 
@@ -953,17 +981,19 @@
         open("facility", id);
         return true;
       }
+      if (kind === "section") section = id;
       if (kind === "load") {
         chosenLoad = chosenLoad === id ? "" : id;
         allEvents = false;
       }
       if (kind === "load-journal") {
+        section = "shipments";
         chosenLoad = id;
         allEvents = false;
         render();
         document
           .querySelector("#order-shipments .od-load[aria-pressed=true]")
-          ?.focus();
+          ?.focus({ preventScroll: true });
         return true;
       }
       if (kind === "item") chosenItem = id;

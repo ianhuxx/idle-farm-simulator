@@ -8,7 +8,9 @@
   function create({ state, put, btn, select, summary, gauge, fmt }) {
     let section = "cut",
       windowSeconds = 60,
-      overlay = "routes";
+      overlay = "routes",
+      surveySection = "roads",
+      flowSection = "material";
     const toggle = (kind, value, text, on) =>
       '<button data-plan="' +
       kind +
@@ -19,9 +21,60 @@
       '">' +
       text +
       "</button>";
+    const surveySections = {
+      roads: "Road survey",
+      land: "Land office",
+      network: "Road network",
+    };
+    const flowSections = {
+      material: "Material flow",
+      dispatch: "Dispatch",
+      crew: "Crew time",
+      roads: "Road traffic",
+      compare: "Baseline",
+    };
+    const nav = (title, type, options, active) =>
+      '<nav class="desk-sections" aria-label="' +
+      title +
+      '">' +
+      Object.entries(options)
+        .map(([key, label]) => toggle(type, key, label, key === active))
+        .join("") +
+      "</nav>";
+    let snapshot = null;
+    function readings(s, seconds) {
+      if (
+        !snapshot ||
+        snapshot.farm !== s ||
+        snapshot.seconds !== seconds ||
+        s.elapsed < snapshot.at ||
+        s.elapsed >= snapshot.at + 0.4
+      )
+        snapshot = {
+          farm: s,
+          at: s.elapsed,
+          seconds,
+          data: N.report(s, seconds),
+        };
+      return snapshot.data;
+    }
+    function overlayForMap(view) {
+      const survey = view === "roads" && surveySection === "roads";
+      const traffic = view === "flow" && flowSection === "roads";
+      if (!survey && !traffic) return null;
+      const mode = survey ? overlay : "traffic";
+      const sample = readings(state(), survey ? 60 : windowSeconds);
+      return {
+        selected: survey ? section : null,
+        mode,
+        roads: sample.roads,
+        dockWait: sample.dockWait,
+        observed: sample.span,
+      };
+    }
     function planMap(s) {
       const c = s.crew,
-        stats = N.report(s, 60),
+        stats = readings(s, 60),
         roads = N.roads(c),
         trafficMax = Math.max(1, ...Object.values(stats.roads));
       const acreage = C.names
@@ -229,7 +282,7 @@
         ) +
         summary(
           "Traffic · last minute",
-          (N.report(s, 60).roads[section] || 0).toFixed(1) +
+          (readings(s, 60).roads[section] || 0).toFixed(1) +
             " vehicle / crew sec",
         );
       if (!built) {
@@ -286,99 +339,111 @@
       }
       const [cols, rows] = N.size(length),
         nextLength = length === 12 ? 20 : 30;
+      const sectionsByUse = {
+        roads: () =>
+          '<section class="sheet survey-sheet"><div class="sheet-head"><h2>Estate survey</h2><div class="plan-switch">' +
+          toggle("overlay", "routes", "Roads", overlay === "routes") +
+          toggle("overlay", "traffic", "Traffic", overlay === "traffic") +
+          toggle("overlay", "wait", "Dock delay", overlay === "wait") +
+          "</div></div>" +
+          planMap(s) +
+          '<p class="hint">' +
+          (overlay === "traffic"
+            ? "Warmer roads carried more worker and vehicle traffic in the last simulated minute."
+            : overlay === "wait"
+              ? "The receiving court accumulated " +
+                readings(s, 60).dockWait.toFixed(1) +
+                " seconds of waiting for an occupied bay in the last simulated minute."
+              : "Select a road on the survey or use the road selector. Dashed lines show proposed links and closed routes.") +
+          "</p></section>" +
+          '<section class="sheet"><h2>Road works</h2>' +
+          sectionPick +
+          '<div class="survey-detail">' +
+          roadDetail +
+          "</div></section>",
+        land: () =>
+          '<section class="sheet"><h2>Land office</h2>' +
+          select("plot", "", "Parcel", scope, c.selected) +
+          summary(
+            "Cultivated area",
+            cols + " × " + rows + " · " + length + " tiles",
+          ) +
+          select(
+            "gate",
+            "",
+            "Field access",
+            [
+              ["auto", "Fastest gate"],
+              ["north", "North gate"],
+              ["south", "South gate"],
+            ],
+            lot.gate,
+          ) +
+          summary(
+            "Tile 6 to barn",
+            travel + " s · " + workingGate.side + " gate",
+          ) +
+          '<p class="hint">Estimate for a farmhand at current road speeds. An assigned worker finishes the route already underway.</p><div class="action-group">' +
+          (length < 30
+            ? btn(
+                "expandPlot",
+                "Extend to " +
+                  nextLength +
+                  " tiles · " +
+                  fmt(N.acresPrice(lot)),
+                "",
+                "",
+                "primary",
+                !!lot.order || s.cash < N.acresPrice(lot),
+              )
+            : "") +
+          (c.plots.length < 4
+            ? btn(
+                "land",
+                "Buy " + C.names[c.plots.length] + " · " + fmt(C.landPrice(c)),
+                "",
+                "",
+                "secondary",
+                s.cash < C.landPrice(c),
+              )
+            : "") +
+          "</div>" +
+          (lot.order && length < 30
+            ? '<p class="hint">Boundary work opens when the current field order finishes.</p>'
+            : "") +
+          "</section>",
+        network: () =>
+          '<section class="sheet"><h2>Estate roads</h2>' +
+          summary("Standard surface", N.surfaces[c.roads.surface - 1]) +
+          summary(
+            "Improved sections",
+            visible.filter((r) => r.grade > 1).length + " / " + visible.length,
+          ) +
+          summary(
+            "Optional links",
+            Object.values(c.roads.links).filter(Boolean).length + " / 3",
+          ) +
+          '<p class="hint">Crews and carts choose their quickest open route. Surface an individual section above, or resurface the whole network here.</p>' +
+          (c.roads.surface < 3
+            ? btn(
+                "surface",
+                "Estate-wide " +
+                  N.surfaces[c.roads.surface].toLowerCase() +
+                  " · " +
+                  fmt(N.districtPrice(c)),
+                "",
+                "",
+                "secondary",
+                s.cash < N.districtPrice(c),
+              )
+            : "") +
+          "</section>",
+      };
       return (
-        '<div class="survey-layout"><section class="sheet survey-sheet"><div class="sheet-head"><h2>Estate survey</h2><div class="plan-switch">' +
-        toggle("overlay", "routes", "Roads", overlay === "routes") +
-        toggle("overlay", "traffic", "Traffic", overlay === "traffic") +
-        toggle("overlay", "wait", "Dock delay", overlay === "wait") +
-        "</div></div>" +
-        planMap(s) +
-        '<p class="hint">' +
-        (overlay === "traffic"
-          ? "Warmer roads carried more worker and vehicle traffic in the last simulated minute."
-          : overlay === "wait"
-            ? "The receiving court accumulated " +
-              N.report(s, 60).dockWait.toFixed(1) +
-              " seconds of waiting for an occupied bay in the last simulated minute."
-            : "Select a road on the survey or use the road selector. Dashed lines show proposed links and closed routes.") +
-        "</p></section>" +
-        '<section class="sheet"><h2>Road works</h2>' +
-        sectionPick +
-        '<div class="survey-detail">' +
-        roadDetail +
-        "</div></section>" +
-        '<section class="sheet"><h2>Land office</h2>' +
-        select("plot", "", "Parcel", scope, c.selected) +
-        summary(
-          "Cultivated area",
-          cols + " × " + rows + " · " + length + " tiles",
-        ) +
-        select(
-          "gate",
-          "",
-          "Field access",
-          [
-            ["auto", "Fastest gate"],
-            ["north", "North gate"],
-            ["south", "South gate"],
-          ],
-          lot.gate,
-        ) +
-        summary(
-          "Tile 6 to barn",
-          travel + " s · " + workingGate.side + " gate",
-        ) +
-        '<p class="hint">Estimate for a farmhand at current road speeds. An assigned worker finishes the route already underway.</p><div class="action-group">' +
-        (length < 30
-          ? btn(
-              "expandPlot",
-              "Extend to " + nextLength + " tiles · " + fmt(N.acresPrice(lot)),
-              "",
-              "",
-              "primary",
-              !!lot.order || s.cash < N.acresPrice(lot),
-            )
-          : "") +
-        (c.plots.length < 4
-          ? btn(
-              "land",
-              "Buy " + C.names[c.plots.length] + " · " + fmt(C.landPrice(c)),
-              "",
-              "",
-              "secondary",
-              s.cash < C.landPrice(c),
-            )
-          : "") +
-        "</div>" +
-        (lot.order && length < 30
-          ? '<p class="hint">Boundary work opens when the current field order finishes.</p>'
-          : "") +
-        "</section>" +
-        '<section class="sheet"><h2>Estate roads</h2>' +
-        summary("Standard surface", N.surfaces[c.roads.surface - 1]) +
-        summary(
-          "Improved sections",
-          visible.filter((r) => r.grade > 1).length + " / " + visible.length,
-        ) +
-        summary(
-          "Optional links",
-          Object.values(c.roads.links).filter(Boolean).length + " / 3",
-        ) +
-        '<p class="hint">Crews and carts choose their quickest open route. Surface an individual section above, or resurface the whole network here.</p>' +
-        (c.roads.surface < 3
-          ? btn(
-              "surface",
-              "Estate-wide " +
-                N.surfaces[c.roads.surface].toLowerCase() +
-                " · " +
-                fmt(N.districtPrice(c)),
-              "",
-              "",
-              "secondary",
-              s.cash < N.districtPrice(c),
-            )
-          : "") +
-        "</section></div>"
+        nav("Estate planning", "surveyTab", surveySections, surveySection) +
+        '<div class="survey-layout">' +
+        sectionsByUse[surveySection]() +
+        "</div>"
       );
     }
     const colors = {
@@ -434,7 +499,7 @@
       );
     }
     function flow(s) {
-      const r = N.report(s, windowSeconds),
+      const r = readings(s, windowSeconds),
         c = s.crew,
         observed = Math.max(0.01, r.span);
       const rate = (n) => ((60 * n) / observed).toFixed(1);
@@ -535,7 +600,7 @@
             gauge(hours ? v / hours : 0, k + " share"),
         )
         .join("");
-      return (
+      const top =
         '<div class="report-head"><div><span class="eyebrow">Farm operations</span><h2>Flow report</h2></div><div class="plan-switch">' +
         [60, 180, 600]
           .map((n) => toggle("window", n, n / 60 + " min", windowSeconds === n))
@@ -554,78 +619,93 @@
               "</span></div>",
           )
           .join("") +
-        "</div>" +
-        '<div class="survey-layout"><section class="sheet"><h2>Material flow</h2><div class="chart-legend"><span>Harvest</span><span>Barn arrivals</span><span>Shipments</span></div>' +
-        chart(s, r) +
-        '<p class="hint">Units per five simulated seconds. ' +
-        Math.round(r.span) +
-        " seconds observed in this window.</p></section>" +
-        '<section class="sheet"><h2>Dispatch & storage</h2>' +
-        summary("Barn occupancy", S.total(s.stock) + " / " + S.capacity(s)) +
-        gauge(S.total(s.stock) / S.capacity(s), "Barn occupancy") +
-        summary(
-          "Active fleet time",
-          Math.round((100 * r.fleet) / Math.max(1, r.fleetSlots)) + "%",
-        ) +
-        summary("Loaded cart travel", r.cartLoaded.toFixed(1) + " cart s") +
-        summary("Empty cart travel", r.cartEmpty.toFixed(1) + " cart s") +
-        summary(
-          "Bay occupation",
-          r.dockSlots
-            ? Math.round((100 * r.dockBusy) / r.dockSlots) + "%"
-            : "—",
-        ) +
-        summary("Waiting for a bay", r.dockWait.toFixed(1) + " crew / cart s") +
-        summary("Loads handled", Math.round(r.dockLoads)) +
-        summary(
-          "Mean dispatch to delivery",
-          r.deliveries
-            ? (r.cycle / r.deliveries).toFixed(1) + " s"
-            : "Awaiting delivery",
-        ) +
-        summary(
-          "Company receipts / spend",
-          fmt(r.income) + " / " + fmt(r.expense),
-        ) +
-        "</section>" +
-        '<section class="sheet"><h2>Crew time</h2>' +
-        timeRows +
-        '</section><section class="sheet"><h2>Work by parcel</h2>' +
-        c.plots
-          .map((lot, i) =>
-            summary(
-              C.names[i],
-              Math.round(r.plots[i]) +
-                " tile tasks · " +
-                lot.tiles.length +
-                " tiles",
-            ),
-          )
-          .join("") +
-        summary("Orders outstanding", waiting + " tile tasks") +
-        '<p class="hint">' +
-        bottleneck +
-        "</p></section>" +
-        '<section class="sheet road-report"><h2>Busiest roads</h2>' +
-        (pressure.length
-          ? pressure
-              .slice(0, 6)
-              .map(
-                ([id, n]) =>
-                  summary(
-                    N.sections[id].name,
-                    n.toFixed(1) + " crew / vehicle sec",
-                  ) +
-                  gauge(n / pressure[0][1], N.sections[id].name + " traffic"),
-              )
-              .join("")
-          : '<p class="hint">Traffic appears after a worker or cart travels on a road.</p>') +
-        "</section>" +
-        baselineBox +
+        "</div>";
+      const sectionsByUse = {
+        material: () =>
+          '<section class="sheet"><h2>Material flow</h2><div class="chart-legend"><span>Harvest</span><span>Barn arrivals</span><span>Shipments</span></div>' +
+          chart(s, r) +
+          '<p class="hint">Units per five simulated seconds. ' +
+          Math.round(r.span) +
+          " seconds observed in this window.</p></section>",
+        dispatch: () =>
+          '<section class="sheet"><h2>Dispatch & storage</h2>' +
+          summary("Barn occupancy", S.total(s.stock) + " / " + S.capacity(s)) +
+          gauge(S.total(s.stock) / S.capacity(s), "Barn occupancy") +
+          summary(
+            "Active fleet time",
+            Math.round((100 * r.fleet) / Math.max(1, r.fleetSlots)) + "%",
+          ) +
+          summary("Loaded cart travel", r.cartLoaded.toFixed(1) + " cart s") +
+          summary("Empty cart travel", r.cartEmpty.toFixed(1) + " cart s") +
+          summary(
+            "Bay occupation",
+            r.dockSlots
+              ? Math.round((100 * r.dockBusy) / r.dockSlots) + "%"
+              : "—",
+          ) +
+          summary(
+            "Waiting for a bay",
+            r.dockWait.toFixed(1) + " crew / cart s",
+          ) +
+          summary("Loads handled", Math.round(r.dockLoads)) +
+          summary(
+            "Mean dispatch to delivery",
+            r.deliveries
+              ? (r.cycle / r.deliveries).toFixed(1) + " s"
+              : "Awaiting delivery",
+          ) +
+          summary(
+            "Company receipts / spend",
+            fmt(r.income) + " / " + fmt(r.expense),
+          ) +
+          "</section>",
+        crew: () =>
+          '<section class="sheet"><h2>Crew time</h2>' +
+          timeRows +
+          '</section><section class="sheet"><h2>Work by parcel</h2>' +
+          c.plots
+            .map((lot, i) =>
+              summary(
+                C.names[i],
+                Math.round(r.plots[i]) +
+                  " tile tasks · " +
+                  lot.tiles.length +
+                  " tiles",
+              ),
+            )
+            .join("") +
+          summary("Orders outstanding", waiting + " tile tasks") +
+          '<p class="hint">' +
+          bottleneck +
+          "</p></section>",
+        roads: () =>
+          '<section class="sheet road-report"><h2>Busiest roads</h2>' +
+          (pressure.length
+            ? pressure
+                .slice(0, 6)
+                .map(
+                  ([id, n]) =>
+                    summary(
+                      N.sections[id].name,
+                      n.toFixed(1) + " crew / vehicle sec",
+                    ) +
+                    gauge(n / pressure[0][1], N.sections[id].name + " traffic"),
+                )
+                .join("")
+            : '<p class="hint">Traffic appears after a worker or cart travels on a road.</p>') +
+          "</section>",
+        compare: () => baselineBox,
+      };
+      return (
+        top +
+        nav("Flow reports", "flowTab", flowSections, flowSection) +
+        '<div class="survey-layout">' +
+        sectionsByUse[flowSection]() +
         "</div>"
       );
     }
     return {
+      overlayForMap,
       render(view) {
         const s = state();
         put(
@@ -639,7 +719,14 @@
         return true;
       },
       click(type, v) {
-        if (type === "road") section = v;
+        if (type === "road") {
+          section = v;
+          surveySection = "roads";
+        }
+        if (type === "surveyTab" && Object.hasOwn(surveySections, v))
+          surveySection = v;
+        if (type === "flowTab" && Object.hasOwn(flowSections, v))
+          flowSection = v;
         if (type === "overlay") overlay = v;
         if (type === "window") windowSeconds = Number(v);
       },

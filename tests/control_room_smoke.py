@@ -11,6 +11,7 @@ import shutil
 import tempfile
 
 from playwright.sync_api import sync_playwright
+from workspace_browser import navigate, remember_map, visible_world
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,6 +52,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     page = context.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(URL)
+    remember_map(page)
     desk = page.locator("#control-content")
     desk.get_by_role("button", name="Start field routine", exact=True).click()
     desk.get_by_role("button", name="Enable automatic dispatch", exact=True).click()
@@ -81,8 +83,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     for width, height in [(320, 740), (390, 844), (852, 393), (1100, 650), (1440, 900)]:
         page.set_viewport_size({"width": width, "height": height})
         for tab in ["plan", "supply", "company", "orders"]:
-            desk.locator(f'[data-control="tab"][data-ref="{tab}"]').click()
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, tab)
+            navigate(page,tab)
+            visible_world(page)
         assert page.locator("#world").is_visible()
     page.locator('#shift-strip [data-speed="4"]').click()
     wait_for_harvest(page, saved["harvested"] + 2)

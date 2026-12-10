@@ -13,31 +13,35 @@
     />
     <title>Fieldwork · Clover Creek Farm</title>
     <link rel="icon" href="assets/tractor.png" />
-    <link rel="stylesheet" href="style.css?v=6.0.0" />
-    <link rel="stylesheet" href="agriculture.css?v=6.0.0" />
-    <script defer src="agriculture.js?v=6.0.0"></script>
-    <script defer src="economy.js?v=6.0.0"></script>
-    <script defer src="network.js?v=6.0.0"></script>
-    <link rel="stylesheet" href="orders.css?v=6.0.0" />
-    <link rel="stylesheet" href="control-room.css?v=6.0.0" />
-    <script defer src="costing.js?v=6.0.0"></script>
-    <script defer src="dock.js?v=6.0.0"></script>
-    <script defer src="orders.js?v=6.0.0"></script>
-    <script defer src="husbandry.js?v=6.0.0"></script>
-    <script defer src="crew.js?v=6.0.0"></script>
-    <script defer src="shift-plan.js?v=6.0.0"></script>
-    <script defer src="sim.js?v=6.0.0"></script>
-    <script defer src="industry.js?v=6.0.0"></script>
-    <script defer src="industry-world.js?v=6.0.0"></script>
-    <script defer src="industry-ui.js?v=6.0.0"></script>
-    <script defer src="world.js?v=6.0.0"></script>
-    <script defer src="farm-plan.js?v=6.0.0"></script>
-    <script defer src="costing-ui.js?v=6.0.0"></script>
-    <script defer src="order-ui.js?v=6.0.0"></script>
-    <script defer src="agriculture-ui.js?v=6.0.0"></script>
-    <script defer src="control-room.js?v=6.0.0"></script>
-    <script defer src="shift-display.js?v=6.0.0"></script>
-    <script defer src="app.js?v=6.0.0"></script>
+    <link rel="stylesheet" href="style.css?v=7.0.0" />
+    <link rel="stylesheet" href="agriculture.css?v=7.0.0" />
+    <script defer src="agriculture.js?v=7.0.0"></script>
+    <script defer src="economy.js?v=7.0.0"></script>
+    <script defer src="network.js?v=7.0.0"></script>
+    <link rel="stylesheet" href="orders.css?v=7.0.0" />
+    <link rel="stylesheet" href="control-room.css?v=7.0.0" />
+    <link rel="stylesheet" href="workspace.css?v=7.0.0" />
+    <link rel="stylesheet" href="splitters.css?v=7.0.0" />
+    <script defer src="costing.js?v=7.0.0"></script>
+    <script defer src="dock.js?v=7.0.0"></script>
+    <script defer src="orders.js?v=7.0.0"></script>
+    <script defer src="husbandry.js?v=7.0.0"></script>
+    <script defer src="crew.js?v=7.0.0"></script>
+    <script defer src="shift-plan.js?v=7.0.0"></script>
+    <script defer src="sim.js?v=7.0.0"></script>
+    <script defer src="industry.js?v=7.0.0"></script>
+    <script defer src="industry-world.js?v=7.0.0"></script>
+    <script defer src="industry-ui.js?v=7.0.0"></script>
+    <script defer src="world.js?v=7.0.0"></script>
+    <script defer src="farm-plan.js?v=7.0.0"></script>
+    <script defer src="costing-ui.js?v=7.0.0"></script>
+    <script defer src="order-ui.js?v=7.0.0"></script>
+    <script defer src="agriculture-ui.js?v=7.0.0"></script>
+    <script defer src="control-room.js?v=7.0.0"></script>
+    <script defer src="shift-display.js?v=7.0.0"></script>
+    <script defer src="workspace.js?v=7.0.0"></script>
+    <script defer src="dock-resize.js?v=7.0.0"></script>
+    <script defer src="app.js?v=7.0.0"></script>
   </head>
   <body>
     <header class="topbar">
@@ -47,20 +51,7 @@
             >Fieldwork</span
           ></a
         >
-        <nav class="primary-nav" aria-label="Game views">
-          <button data-tab="farm" class="nav-item active">
-            <i data-icon="sprout"></i>Farmstead
-          </button>
-          <button data-tab="industry" class="nav-item">
-            <i data-icon="factory"></i>Industry
-          </button>
-          <button data-tab="market" class="nav-item">
-            <i data-icon="store"></i>Market
-          </button>
-          <button data-tab="ledger" class="nav-item">
-            <i data-icon="ledger"></i>Ledger
-          </button>
-        </nav>
+        <div id="workspace-view-controls"></div>
         <div class="nav-tools">
           <button class="guide-button" data-do="guide">
             <i data-icon="book"></i><span>Field guide</span>
@@ -101,13 +92,6 @@
               ><strong id="day">Day 01</strong>
             </div>
           </div>
-          <span
-            id="order-clock"
-            class="order-clock"
-            role="group"
-            aria-label="Simulation controls"
-            hidden
-          ></span>
           <div class="status-item balance">
             <img class="pixel" src="assets/coin.png" alt="" />
             <div>
@@ -117,27 +101,24 @@
         </div>
       </section>
       <div id="farm-page">
-        <nav class="estate-nav" aria-label="Farm management views">
-          <button data-estate="map">Farm map</button
-          ><button data-estate="agriculture">Crops &amp; livestock</button
-          ><button data-estate="orders">Orders</button
-          ><button data-estate="plan">Land &amp; roads</button
-          ><button data-estate="flow">Flow report</button>
-        </nav>
         <div id="farm-map-view">
           <section id="shift-strip" aria-label="Current shift"></section>
           <nav class="control-jumps" aria-label="Farm workspace">
-            <a href="#mapcard">Map</a><a href="#control-content">Controls</a>
+            <a href="#mapcard">Map</a><a href="#workspace-nav">Controls</a>
             <a href="#control-inspector">Inspector</a
             ><a href="#shift-log">Log</a>
           </nav>
-          <div class="play-layout control-floor">
-            <aside
-              class="control-wing"
-              id="control-content"
-              aria-label="Farm control room"
-              tabindex="-1"
-            ></aside>
+          <div class="play-layout control-floor" id="control-floor">
+            <aside class="control-wing" aria-label="Farm departments">
+              <nav
+                id="workspace-nav"
+                aria-label="Workspace navigation"
+                tabindex="-1"
+              ></nav>
+              <div id="station-mount">
+                <div id="control-content" aria-label="Farm control room"></div>
+              </div>
+            </aside>
             <section
               class="map-card"
               id="mapcard"
@@ -198,25 +179,57 @@
             </section>
             <aside
               class="control-inspector"
-              id="control-inspector"
-              aria-label="Farm inspector"
+              id="workspace-dock"
+              aria-label="Management dock"
               tabindex="-1"
-            ></aside>
+            >
+              <header class="workspace-dock-head">
+                <button
+                  id="dock-back"
+                  type="button"
+                  aria-label="Back"
+                  title="Previous panel"
+                  data-do="dock-back"
+                >
+                  <i data-icon="back"></i>Back
+                </button>
+                <h2 id="dock-title">Farm inspector</h2>
+                <button
+                  id="dock-home"
+                  type="button"
+                  data-do="dock-home"
+                  aria-label="Farm inspector"
+                  title="Farm inspector"
+                >
+                  <i data-icon="map"></i>
+                </button>
+              </header>
+              <div id="control-inspector" aria-label="Farm inspector"></div>
+              <div id="handheld-station" hidden></div>
+              <div id="farm-extra" hidden></div>
+              <div id="order-desk" hidden></div>
+              <div id="agriculture-desk" hidden></div>
+              <section id="industry-page" class="other-page" hidden></section>
+              <section id="market-page" class="other-page" hidden></section>
+              <section id="ledger-page" class="other-page" hidden></section>
+              <section
+                id="management-panel"
+                aria-label="Management actions"
+                hidden
+              ></section>
+            </aside>
           </div>
-          <section id="control-fleet" aria-label="Field crew and freight fleet"></section>
+          <section
+            id="control-fleet"
+            aria-label="Field crew and freight fleet"
+          ></section>
           <section
             id="shift-log"
             aria-label="Shift activity"
             tabindex="-1"
           ></section>
         </div>
-        <div id="farm-extra" hidden></div>
-        <div id="order-desk" hidden></div>
-        <div id="agriculture-desk" hidden></div>
       </div>
-      <section id="industry-page" class="other-page" hidden></section>
-      <section id="market-page" class="other-page" hidden></section>
-      <section id="ledger-page" class="other-page" hidden></section>
       <footer>
         <span><i data-icon="sprout"></i> Clover Creek Farm</span
         ><button data-do="settings" id="save-status">

@@ -4,13 +4,17 @@ A single-player pixel-art farming and industrial logistics game. Start on one ba
 
 [Play Homestead](https://ianhuxx.github.io/idle-farm-simulator/?scenario=homestead#farm) · [Play Established Cooperative](https://ianhuxx.github.io/idle-farm-simulator/?scenario=cooperative#industry) · [Explore crops and livestock](https://ianhuxx.github.io/idle-farm-simulator/?scenario=cooperative#agriculture) · [Download the game](https://ianhuxx.github.io/idle-farm-simulator/downloads/) · [Research and design](docs/design.md)
 
-![Clover Creek Farm with its wheat field, dairy pasture, hauling barn and delivery contract](media/fieldwork-gameplay.jpg)
+![A working shift at Clover Creek Farm with its tool browser, live map and inspector](media/fieldwork-gameplay.jpg)
 
 ## Start playing
 
 From the farm control room, choose **Start field routine** to give Robin a standing wheat assignment. Choose **Enable automatic dispatch** on the bakery order if you want the cart to send wheat as baskets reach the barn. After twelve wheat arrive, the bakery pays. Robin continues the field routine. Open **Plan** to change the crop, add tending jobs, prioritize an acre or pause its routine. **Sell overflow** can book one cartload of the routine crop when barn occupancy reaches 80%. It keeps enough for the active county order plus four spare units.
 
-Select a worker, load or facility to inspect it beside the live map. **Hire & equip** adds faster tools, carrying gear, quarters and specialists. Facilities on surveyed lots can be built from their cards. **Land & roads** manages parcels and roads. **Flow report** measures the production chain. Space pauses, and 1, 2, and 4 change simulation speed.
+The farm stays in the center as you use the tool browser. Open **Land & roads** to improve a route, select a worker to inspect their assignment, or open the ledger to see what a buyer just paid. You can make purchases, change a field routine and review the accounts with the clock running. The district map opens inside the industry tools. On a phone the selected tool sits below the farm.
+
+On desktop, drag either divider to resize a sidebar. You can also focus a divider and use the arrow keys. Double-click it or press **Home** to restore its standard width. **F** toggles a map-focused layout and restores your chosen panels when pressed again. **Space** pauses, and **1**, **2**, and **4** change simulation speed.
+
+[Watch a working shift move between equipment, roads, throughput and finance](media/fieldwork-workspace.webp)
 
 ## Farm systems
 
@@ -78,6 +82,6 @@ Run `node --test tests/*.test.cjs` with Node 18 or newer. Run `python3 scripts/p
 
 Read the [Throughput systems analysis](docs/throughput-reference.md) for the order, scheduling, transport and finance decisions behind the farm control room. The production design takes inspiration from order fulfillment and transport constraints in [Throughput by Vayamos](https://vayamos.itch.io/throughput). Fieldwork uses its own code, graphics, crops, contracts and progression. DM Sans and DM Serif Text are bundled under the SIL Open Font License. Their license texts are included in `dist/fonts/` and the downloads.
 
-To verify the offline download in Chromium, install Playwright for Python in your development environment, build the downloads, then run `python3 tests/offline_smoke.py`. This test runs the embedded document with networking disabled, imports genuine saves from versions 1–5, follows an in-transit load, collects the bakery payment, and checks the farm and factory controls on phone, tablet and desktop layouts. Run `python3 tests/enterprise_smoke.py` to check the crop and livestock controls. Run `python3 tests/control_room_smoke.py` to follow an automated first harvest through payment, a second harvest, and save recovery. Run `node scripts/compare-dispatch.cjs` and `node scripts/compare-bays.cjs` for matched dispatch and loading-bay benchmarks. Run `node scripts/compare-crops.cjs` to compare actual yields, delivery times and cash earned from all eight spring plantings.
+To verify the offline download in Chromium, install Playwright for Python in your development environment, build the downloads, then run `python3 tests/offline_smoke.py`. This test runs the embedded document with networking disabled, imports genuine saves from versions 1–5, follows an in-transit load, collects the bakery payment, and checks the farm and factory controls on phone, tablet and desktop layouts. Run `python3 tests/enterprise_smoke.py` to check the crop and livestock controls. Run `python3 tests/control_room_smoke.py` to follow an automated first harvest through payment, a second harvest, and save recovery. Run `python3 tests/workspace_smoke.py` to verify the same interactive canvas stays visible through an equipment purchase, road changes, finance and factory operations at desktop and phone sizes. Run `node scripts/compare-dispatch.cjs` and `node scripts/compare-bays.cjs` for matched dispatch and loading-bay benchmarks. Run `node scripts/compare-crops.cjs` to compare actual yields, delivery times and cash earned from all eight spring plantings.
 
 The GitHub Pages build includes the game and a downloads page on the same host. After committing a release, run `python3 scripts/publish_pages.py` to package it and publish the `gh-pages` branch through the configured Git origin. Every release archive contains editable browser source.

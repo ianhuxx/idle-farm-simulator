@@ -28,6 +28,14 @@ Our design interpretation is that movement earns its space on screen when it exp
 
 That loop extends beyond grain. A flock consumes feed before eggs become available for collection. A regional mill consumes grain and energy before a finished batch reaches stock. Internal freight carries the existing product cost into another district. The Ledger recognizes realized contribution on a paid sale or settled order. It also shows the value of unsold stock at current market depth, allowing the operator to compare keeping grain for feed or processing with selling it today. [Fieldwork’s game systems](design.md)
 
+### Using the farm workspace in Fieldwork 7
+
+Throughput keeps its plant visible beside the control room and object inspector. Its production strip and fleet list fold independently. Fieldwork 6 kept the farm visible when opening Company, but the full Orders and Ledger screens replaced it. In Fieldwork 7, those tools open beside the farm. The crew and freight strip and operations log sit below it. [Throughput’s playable build](https://html-classic.itch.zone/html/20404159/index.html?v=1794260502) · [Fieldwork workspace](../dist/workspace.js)
+
+1. In **County orders**, choose **Start field routine**. Follow Robin across the acre while opening **Market**, **Finance** and **Flow report** in the Explorer. Each opens in the right inspector while the same farm keeps running. On narrow screens, choose a tool from the **Workspace** menu.
+2. Open **Land & roads → Road survey**. Choose **Barn cut-through** to see its planned path drawn in dashes before construction. Choose **Main street**, then **Traffic** after the crew has traveled. Warmer segments carried more worker and vehicle traffic in the last simulated minute. Open **Finance** to clear the survey markings while keeping the same farm view.
+3. Close **Browser**, then press **F** for Focus. **Escape** restores the previous pane visibility and selected tool. Use **Expand log** below the farm to check recent events alongside the crew’s current jobs. [Road survey](../dist/farm-plan.js) · [Crew strip and operations log](../dist/shift-display.js)
+
 ### A measured delivery bottleneck
 
 The first bakery order needs **12 wheat by simulation second 180**. Its base price is **$185**, with a rounded **$28** on-time bonus. To isolate the outbound journey, we started three copies of the same farm at second 150 with all 12 wheat in the barn, one empty bay, no other work, and immediate dispatch. We ran Fieldwork’s simulation in quarter-second increments.
