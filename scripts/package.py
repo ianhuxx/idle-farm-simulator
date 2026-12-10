@@ -19,9 +19,9 @@ css = re.sub(r'url\(["\']?(fonts/[^)"\']+)["\']?\)', lambda m: 'url("' + encoded
 html = re.sub(r'<link\b[^>]*href="style.css"[^>]*>', lambda m: '<style>' + css + '</style>', html)
 assets = {p.stem: encoded(p, "image/png") for p in sorted((DIST / "assets").glob("*.png"))}
 html = re.sub(r'((?:src|href)=")assets/([\w-]+)\.png"', lambda m: m[1] + assets[m[2]] + '"', html)
-html = re.sub(r'<script\b[^>]*src="(?:sim|world|app)\.js"[^>]*>\s*</script>', "", html)
+html = re.sub(r'<script\b[^>]*src="(?:sim|world|app|industry|industry-world|industry-ui)\.js"[^>]*>\s*</script>', "", html)
 all_scripts = ['window.fieldworkAssets = ' + json.dumps(assets) + ';']
-all_scripts.extend((DIST / n).read_text() for n in ("sim.js", "world.js", "app.js"))
+all_scripts.extend((DIST / n).read_text() for n in ("sim.js", "industry.js", "industry-world.js", "industry-ui.js", "world.js", "app.js"))
 licenses = '\n'.join(p.read_text() for p in sorted((DIST / "fonts").glob("*LICENSE.txt")))
 html = html.replace("</body>", '<script type="text/plain" id="font-licenses">' + licenses + '</script>\n<script>\n' + '\n'.join(all_scripts) + '\n</script>\n</body>')
 (OUT / "Fieldwork-offline.html").write_text(html)
@@ -30,3 +30,4 @@ with ZipFile(OUT / "Fieldwork-itch.zip", "w", compression=ZIP_DEFLATED) as archi
         if file.is_file():
             archive.write(file, file.relative_to(DIST))
 print("Packaged", *(p.name for p in sorted(OUT.iterdir()) if p.is_file()))
+(OUT / "index.html").write_text((ROOT / "scripts" / "downloads.html").read_text())

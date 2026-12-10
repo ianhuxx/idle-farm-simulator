@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#233f30" />
+    <title>Fieldwork · Game downloads</title>
+    <link rel="icon" href="../assets/tractor.png" />
+    <link rel="stylesheet" href="../style.css" />
+    <style>
+      .download-page {
+        max-width: 850px;
+        margin: 0 auto;
+        padding-top: 36px;
+      }
+      .download-page h1 {
+        margin: 8px 0 20px;
+      }
+      .download-page .sheet {
+        display: grid;
+        grid-template-columns: 65px minmax(0, 1fr);
+        gap: 15px;
+        margin: 12px 0;
+      }
+      .download-page .sheet > img {
+        width: 65px;
+        height: 55px;
+        object-fit: contain;
+      }
+      .download-page .hint {
+        margin: 6px 0 12px;
+      }
+      .download-page .primary,
+      .download-page .secondary {
+        text-decoration: none;
+      }
+      .download-page .links {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-top: 22px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="top-inner">
+        <a class="brand" href="../"
+          ><img class="pixel" src="../assets/tractor.png" alt="" /><span
+            >Fieldwork</span
+          ></a
+        >
+      </div>
+    </header>
+    <main class="download-page">
+      <span class="eyebrow">Clover Creek Farm</span>
+      <h1>Game downloads</h1>
+      <section class="sheet">
+        <img class="pixel" src="../assets/barn.png" alt="" />
+        <div>
+          <h2>Play offline</h2>
+          <p class="hint">
+            Open the downloaded HTML file in your desktop browser. Both farm
+            scenarios, all three industrial districts, the artwork and the fonts
+            are included.
+          </p>
+          <a
+            class="primary"
+            href="Fieldwork-offline.html"
+            download="Fieldwork-offline.html"
+            >Download offline game</a
+          >
+        </div>
+      </section>
+      <section class="sheet">
+        <img class="pixel" src="../assets/works-depot.png" alt="" />
+        <div>
+          <h2>Publish on itch.io</h2>
+          <p class="hint">
+            Upload this ZIP as a playable HTML game on itch.io. You can also
+            extract it to any static web host. The entry page is at the archive
+            root.
+          </p>
+          <a
+            class="primary"
+            href="Fieldwork-itch.zip"
+            download="Fieldwork-itch.zip"
+            >Download HTML5 ZIP</a
+          >
+        </div>
+      </section>
+      <div class="links">
+        <a href="../?scenario=homestead#farm">Play Homestead</a
+        ><a href="../?scenario=cooperative#industry"
+          >Play Established Cooperative</a
+        ><a href="https://github.com/ianhuxx/idle-farm-simulator"
+          >Game source</a
+        >
+      </div>
+    </main>
+  </body>
+</html>

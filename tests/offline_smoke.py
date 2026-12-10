@@ -48,18 +48,63 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     page.locator("#save-import").set_input_files(save_file)
     page.get_by_text("Save imported. Welcome back to your farm.", exact=True).wait_for()
     button("Close dialog").click()
-    assert page.get_by_text("$880", exact=True).is_visible()
+    assert page.locator("#cash").inner_text() == "$880"
     button("LV 2 Crop field Tractor").click()
     assert page.get_by_text("Tractor · Level 2", exact=True).is_visible()
     button("Close dialog").click()
     for width, height in [(390, 844), (768, 1024), (1024, 768), (1440, 900)]:
         page.set_viewport_size({"width": width, "height": height})
-        for view in ["Farmstead", "Market", "Ledger"]:
+        for view in ["Farmstead", "Industry", "Market", "Ledger"]:
             button(view).click()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, view)
         button("Farmstead").click()
         assert page.locator("#world").bounding_box()["height"] >= 280
+    button("Industry").click()
+    button("Play industrial scenario").click()
+    page.get_by_role("heading", name="Shift report", exact=True).wait_for()
+    assert page.locator("#factory-world").is_visible()
+    button("Head office").click()
+    page.get_by_role("heading", name="Company headquarters", exact=True).wait_for()
+    quality = page.locator(".dept").filter(has=page.get_by_role("heading", name="Quality laboratory", exact=True))
+    quality.get_by_role("button", name="Hire · $220", exact=True).click()
+    assert quality.get_by_text("STAFF 1 / 2", exact=True).is_visible()
+    button("Freight desk").click()
+    page.get_by_label("Cargo", exact=True).select_option("milk")
+    button("Sign grower agreement · $45").click()
+    page.get_by_text("Grower agreement active through", exact=False).wait_for()
+    button("Buy grower load").click()
+    button("Flow report").click()
+    assert page.get_by_role("heading", name="Line diagnostics").is_visible()
+    button("District map").click()
+    page.locator("[data-plant=depot].facility-card").click()
+    assert page.get_by_role("heading", name="Freight depot", exact=True).is_visible()
+    button("Install cold room · $280").click()
+    button("Close dialog").click()
+    for width in [360, 390, 768, 1024, 1440]:
+        page.set_viewport_size({"width": width, "height": 900})
+        for view in ["District map", "Freight desk", "Head office", "Flow report"]:
+            button(view).click()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, view)
+    button("Game settings").click()
+    with page.expect_download() as download:
+        button("Export save").click()
+    industrial_save = Path(tmp,"cooperative.json")
+    download.value.save_as(industrial_save)
+    original=json.loads(industrial_save.read_text())
+    assert original["industry"]["offices"]["quality"]==1
+    page.locator("#save-import").set_input_files(industrial_save)
+    page.get_by_text("Save imported. Welcome back to your farm.", exact=True).wait_for()
+    button("Switch to homestead").click()
+    assert page.locator("#cash").inner_text() == "$880"
+    legacy=saved.copy()
+    legacy.pop("industry",None)
+    legacy_path=Path(tmp,"legacy.json")
+    legacy_path.write_text(json.dumps(legacy))
+    button("Game settings").click()
+    page.locator("#save-import").set_input_files(legacy_path)
+    page.get_by_text("Save imported. Welcome back to your farm.", exact=True).wait_for()
+    button("Close dialog").click()
     assert not errors, errors
     assert not external, external
-    print("Offline harvest, sow, water, compost, upgrade, export/import and four viewport sizes passed with networking disabled.")
+    print("Offline farm and factory actions, isolated scenarios, legacy imports and responsive layouts passed with networking disabled.")
     browser.close()

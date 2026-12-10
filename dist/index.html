@@ -9,12 +9,15 @@
     <meta name="theme-color" content="#223d30" />
     <meta
       name="description"
-      content="Grow Clover Creek Farm from hand tools to autonomous tractors. Raise animals, manage cart routes and fill delivery contracts in an original pixel-art farming simulator."
+      content="Grow Clover Creek Farm from hand tools to autonomous tractors. Build regional food factories, automate supply chains and fill freight contracts in an original pixel-art farming simulator."
     />
     <title>Fieldwork · Clover Creek Farm</title>
     <link rel="icon" href="assets/tractor.png" />
     <link rel="stylesheet" href="style.css" />
     <script defer src="sim.js"></script>
+    <script defer src="industry.js"></script>
+    <script defer src="industry-world.js"></script>
+    <script defer src="industry-ui.js"></script>
     <script defer src="world.js"></script>
     <script defer src="app.js"></script>
   </head>
@@ -29,6 +32,9 @@
         <nav class="primary-nav" aria-label="Game views">
           <button data-tab="farm" class="nav-item active">
             <i data-icon="sprout"></i>Farmstead
+          </button>
+          <button data-tab="industry" class="nav-item">
+            <i data-icon="factory"></i>Industry
           </button>
           <button data-tab="market" class="nav-item">
             <i data-icon="store"></i>Market
@@ -173,6 +179,7 @@
           <div id="facilities"></div>
         </section>
       </div>
+      <section id="industry-page" class="other-page" hidden></section>
       <section id="market-page" class="other-page" hidden></section>
       <section id="ledger-page" class="other-page" hidden></section>
       <footer>

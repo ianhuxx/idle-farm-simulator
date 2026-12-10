@@ -1461,3 +1461,400 @@ select {
     transition: none !important;
   }
 }
+.region-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin: 0 0 13px;
+}
+.region-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  background: #f9fbef;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.region-chip small {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.region-chip.selected {
+  background: #e9efde;
+  border-color: #93a781;
+}
+.region-chip i {
+  width: 17px;
+  height: 17px;
+  color: #637955;
+}
+.industry-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+}
+.industry-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 8px 12px;
+  border-bottom: 3px solid transparent;
+}
+.industry-tabs button.current {
+  color: #2d563d;
+  border-bottom-color: #547852;
+}
+.industry-tabs button:hover {
+  background: #e9ecdf;
+}
+.industry-tabs i {
+  width: 16px;
+  height: 16px;
+}
+.works-facilities {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.works-scene {
+  background: #afbd98;
+}
+.lease-panel h2,
+.industrial-order h2 {
+  font-size: 25px;
+}
+.lease-panel .hint,
+.industrial-order .hint {
+  margin: 6px 0 10px;
+}
+.lease-panel .primary {
+  width: 100%;
+  margin-top: 4px;
+}
+.scenario-shortcut {
+  border-top: 1px solid var(--line);
+  margin-top: 15px;
+  padding-top: 13px;
+}
+.scenario-shortcut strong {
+  font-size: 15px;
+}
+.scenario-shortcut .secondary {
+  font-size: 13px;
+}
+.buyer {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.office-overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.office-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.dept {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 7px;
+}
+.dept .between {
+  width: 100%;
+}
+.dept h3 {
+  font-size: 22px;
+}
+.dept p {
+  flex: 1;
+}
+.inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 10px 0;
+}
+.inventory-grid > span {
+  background: #eef1e5;
+  border-radius: 5px;
+  padding: 7px 8px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.inventory-grid img,
+.contract-progress .goods-sprite {
+  width: 27px;
+  height: 24px;
+  object-fit: contain;
+}
+.load-row {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.load-row small {
+  color: var(--muted);
+}
+.load-row b {
+  font-size: 14px;
+}
+.industry-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.stat-cell {
+  display: flex;
+  flex-direction: column;
+}
+.stat-cell strong {
+  font: 32px/1.2 var(--serif);
+}
+.stat-cell span,
+.chart-key {
+  color: var(--muted);
+  font-size: 12px;
+}
+.history-chart {
+  display: flex;
+  align-items: end;
+  gap: 3px;
+  background: repeating-linear-gradient(
+    to top,
+    #dfe5d7 0,
+    #dfe5d7 1px,
+    transparent 1px,
+    transparent 25%
+  );
+  height: 94px;
+  margin: 15px 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+.bar-pair {
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  flex: 1;
+  height: 100%;
+}
+.bar-pair > * {
+  width: 45%;
+  background: #689067;
+}
+.bar-pair > b {
+  background: #c69a51;
+}
+.chart-key {
+  display: flex;
+  gap: 12px;
+}
+.chart-key span:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: #689067;
+  margin-right: 5px;
+}
+.chart-key span + span:before {
+  background: #c69a51;
+}
+.line-diagnostic {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 9px 0;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+.line-diagnostic img {
+  width: 42px;
+  height: 37px;
+  object-fit: contain;
+}
+.line-diagnostic span {
+  display: grid;
+}
+.line-diagnostic b,
+.line-diagnostic strong {
+  font-size: 14px;
+}
+.line-diagnostic small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.line-diagnostic strong {
+  margin-left: auto;
+}
+.factory-layout .sidebar .sheet,
+.lease-panel {
+  flex: 1;
+}
+.factory-layout .panel h2 {
+  letter-spacing: -0.03em;
+}
+.factory-layout .sidebar .panel {
+  padding: 16px;
+}
+.order-good {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.order-good img {
+  width: 24px;
+  height: 20px;
+  object-fit: contain;
+}
+.factory-layout .map-scene {
+  min-height: 350px;
+}
+@media (max-width: 850px) {
+  .region-chip {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .region-chip small {
+    width: 100%;
+    margin-left: 22px;
+  }
+  .office-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .top-inner {
+    gap: 12px;
+  }
+  .nav-item {
+    padding: 7px 9px;
+  }
+  .works-facilities {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .factory-layout .sidebar:has(.lease-panel) {
+    display: block;
+  }
+  .lease-panel .scenario-shortcut {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .lease-panel .scenario-shortcut .hint {
+    margin: 0;
+  }
+  .lease-panel .primary {
+    width: auto;
+  }
+}
+@media (max-width: 540px) {
+  .region-nav {
+    gap: 4px;
+  }
+  .region-chip {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .region-chip i {
+    display: none;
+  }
+  .region-chip small {
+    font-size: 10px;
+    margin: 0;
+  }
+  .industry-tabs {
+    gap: 1px;
+    justify-content: space-between;
+  }
+  .industry-tabs button {
+    font-size: 12px;
+    padding: 7px 3px;
+  }
+  .industry-tabs button i {
+    width: 13px;
+  }
+  .works-scene,
+  .factory-layout .map-scene {
+    min-height: 285px;
+  }
+  .office-grid {
+    grid-template-columns: 1fr;
+  }
+  .office-overview {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .inventory-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .works-facilities {
+    gap: 6px;
+  }
+  .works-facilities .facility-card {
+    padding: 7px;
+  }
+  .factory-layout .sidebar .panel {
+    padding: 11px;
+  }
+  .factory-layout .panel h2 {
+    font-size: 20px;
+  }
+  .factory-layout .summary-line {
+    font-size: 12px;
+  }
+  .nav-item {
+    padding: 7px 5px;
+    font-size: 12px;
+  }
+}
+.works-scene canvas {
+  filter: saturate(1.18) contrast(1.06);
+}
+.grower-contract {
+  margin: 11px 0;
+  padding: 10px 12px;
+  background: #edf1e1;
+  border-radius: 6px;
+}
+.grower-contract .hint {
+  margin-bottom: 6px;
+}
+@media (min-width: 541px) and (max-width: 900px) {
+  .guide-button span {
+    display: none;
+  }
+  .guide-button {
+    padding: 6px;
+  }
+  .top-inner {
+    padding: 0 15px;
+    gap: 12px;
+  }
+  .nav-tools {
+    gap: 5px;
+  }
+  .nav-item {
+    padding: 7px 8px;
+  }
+  .brand span {
+    font-size: 26px;
+  }
+}

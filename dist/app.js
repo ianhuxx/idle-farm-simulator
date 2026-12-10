@@ -3,6 +3,7 @@
   const S = window.FarmSim;
   const $ = (id) => document.getElementById(id);
   const svgPaths = {
+    factory: '<path d="M3 21V10l6 3V8l6 4V3h4l2 18H3Zm4-4h2m3 0h2m3 0h1"/>',
     sprout:
       '<path d="M12 21v-8M12 16C5 16 3 11 3 6c6 0 10 3 9 10ZM12 12c0-6 3-9 9-9 0 6-3 10-9 9Z"/>',
     store:
@@ -140,6 +141,10 @@
       .join("") +
     "</select></label>";
   const SAVE = "fieldwork-clover-creek-v1";
+  const I = window.FactorySim;
+  let profile = "homestead";
+  const profiles = {};
+  const slot = () => (profile === "homestead" ? SAVE : SAVE + "-cooperative");
   function verifySave(v) {
     const base = S.fresh(),
       fkeys = Object.keys(S.facilities),
@@ -216,17 +221,30 @@
       !v.journal.every((j) => j && num(j.at) && typeof j.message === "string")
     )
       throw Error("Invalid save");
+    if (v.industry !== undefined && !I.verify(v.industry))
+      throw Error("Invalid industrial save");
+    I.init(v);
     return v;
   }
   let state = S.fresh(),
     saveAvailable = true,
     loadIssue = false;
+  const requestedScenario = new URLSearchParams(location.search).get(
+    "scenario",
+  );
   try {
-    const raw = localStorage.getItem(SAVE);
+    profile = ["homestead", "cooperative"].includes(requestedScenario)
+      ? requestedScenario
+      : localStorage.getItem(SAVE + "-profile") === "cooperative"
+        ? "cooperative"
+        : "homestead";
+    if (profile === "cooperative") state = I.established();
+    const raw = localStorage.getItem(slot());
     if (raw) state = verifySave(JSON.parse(raw));
   } catch {
     loadIssue = true;
   }
+  I.init(state);
   let page = "farm",
     modal = null,
     modalKey = null,
@@ -249,6 +267,12 @@
         parent.append(next);
         continue;
       }
+      if (
+        current.nodeName === "CANVAS" &&
+        next.nodeName === "CANVAS" &&
+        current.id === next.id
+      )
+        continue;
       if (current.isEqualNode(next)) continue;
       if (current.nodeName !== next.nodeName) {
         current.replaceWith(next);
@@ -291,7 +315,8 @@
   function save() {
     try {
       state.saveTime = Date.now();
-      localStorage.setItem(SAVE, JSON.stringify(state));
+      localStorage.setItem(slot(), JSON.stringify(state));
+      localStorage.setItem(SAVE + "-profile", profile);
       saveAvailable = true;
     } catch {
       saveAvailable = false;
@@ -299,6 +324,39 @@
     $("save-status").innerHTML =
       icon(saveAvailable ? "check" : "box") +
       (saveAvailable ? "Saved locally" : "Export to save");
+  }
+  function changeProfile(next) {
+    if (!["cooperative", "homestead"].includes(next) || profile === next)
+      return;
+    save();
+    profiles[profile] = state;
+    profile = next;
+    try {
+      const url = new URL(location.href);
+      if (url.searchParams.has("scenario")) {
+        url.searchParams.set("scenario", next);
+        history.replaceState(null, "", url);
+      }
+    } catch {}
+    let restored = profiles[next];
+    if (!restored) {
+      try {
+        const raw = localStorage.getItem(slot());
+        if (raw) restored = verifySave(JSON.parse(raw));
+      } catch {}
+    }
+    state = restored || (next === "cooperative" ? I.established() : S.fresh());
+    I.init(state);
+    closeModal();
+    works.reset();
+    clock = state.elapsed;
+    save();
+    pageTo(next === "cooperative" ? "industry" : "farm");
+    toast(
+      next === "cooperative"
+        ? "Established cooperative loaded."
+        : "Homestead loaded.",
+    );
   }
   function chime(high = false) {
     if (!state.settings.sound) return;
@@ -322,8 +380,8 @@
     } catch {}
   }
   function pageTo(p) {
-    page = ["market", "ledger"].includes(p) ? p : "farm";
-    ["farm", "market", "ledger"].forEach(
+    page = ["market", "ledger", "industry"].includes(p) ? p : "farm";
+    ["farm", "market", "ledger", "industry"].forEach(
       (k) => ($(k + "-page").hidden = k !== page),
     );
     document.querySelectorAll("[data-tab]").forEach((b) => {
@@ -331,6 +389,7 @@
       b.setAttribute("aria-current", b.dataset.tab === page ? "page" : "false");
     });
     $("page-title").textContent = {
+      industry: "Industrial districts",
       farm: "Clover Creek Farm",
       market: "Farm market",
       ledger: "Farm ledger",
@@ -475,6 +534,10 @@
       .join("");
   }
   function draw() {
+    if (page === "industry") {
+      works.draw(clock);
+      return;
+    }
     if (page !== "farm" || !window.FarmWorld) return;
     window.FarmWorld.draw($("world"), {
       time: clock,
@@ -849,6 +912,20 @@
         "Space pauses the farm. Use 1, 2 or 4 for simulation speed and Escape to close a panel. A farm day lasts three simulation minutes. Closing the game or hiding its tab pauses the clock. Settings can export saves for another device.",
       ],
     ];
+    steps.push(
+      [
+        "Open a food hub",
+        "After the bakery delivery, commission Clover Railhead in Industry. Its roller mill, depot and powerhouse come with eight wheat. Start two flour batches and dispatch the first freight order. Open Factory facilities to change recipes, build lines and add capacity.",
+      ],
+      [
+        "Run an automated company",
+        "Hire staff in Head office. Purchasing buys inputs, production schedules batches and dispatch arranges farm pickups. Promote Production to plan intermediate goods and Dispatch to fulfill and book orders. Expand headquarters for more desks. Power shortfalls, freight queues, equipment wear, cash and cold storage all affect flow.",
+      ],
+      [
+        "Build a regional network",
+        "Two freight orders unlock Milltown Works. Five unlock Harbor Exchange. Each district has its own warehouse and fleet. Transfer goods from the freight desk. Complete twelve orders, including two in each district, to earn a national distributor charter. For an operating industrial start, choose Established cooperative in Settings.",
+      ],
+    );
     return (
       "<h2>Field guide</h2>" +
       steps
@@ -879,6 +956,16 @@
       '<p class="hint">The cart takes available goods from the barn. Payment arrives after the entire order reaches the market.</p></div>'
     );
   }
+  function scenarioSettings() {
+    const other = profile === "homestead" ? "cooperative" : "homestead";
+    return (
+      '<div class="dialog-section"><h3>Farm scenarios</h3><p class="hint">Each scenario has its own save. Homestead begins with hand tools. Established cooperative begins with staffed factories and automated freight.</p><button class="secondary" data-profile="' +
+      other +
+      '">Switch to ' +
+      (other === "cooperative" ? "established cooperative" : "homestead") +
+      "</button></div>"
+    );
+  }
   function settingsPanel() {
     return (
       '<h2>Game settings</h2><div class="dialog-section">' +
@@ -894,8 +981,9 @@
       '</div></div><div class="dialog-section"><h3>Save your farm</h3><p class="hint">Progress saves in this browser. Export your farm to move between devices or between the hosted and offline game.</p><div class="action-group">' +
       button("export", "Export save", "primary") +
       button("import", "Import save") +
-      '</div></div><div class="dialog-section"><h3>New farm</h3><p class="hint">Start again with hand tools and a fresh field.</p>' +
+      '</div></div><div class="dialog-section"><h3>New farm</h3><p class="hint">Restart the current scenario.</p>' +
       button("resetcheck", "Start a new farm", "danger") +
+      scenarioSettings() +
       "</div>"
     );
   }
@@ -917,6 +1005,10 @@
     if (!modal) return;
     let h = "",
       type = "";
+    if (modal === "plant") {
+      type = "District facility";
+      h = works.plant(modalKey);
+    }
     if (modal === "facility") {
       type = S.facilities[modalKey].group;
       h = facilityPanel(modalKey);
@@ -1048,7 +1140,8 @@
       .join("");
     return (
       '<div class="ledger-grid"><section class="sheet"><div class="sheet-head"><h2>Farm accounts</h2><span>Lifetime</span></div>' +
-      summary("Starting capital", "$1,250") +
+      summary("Starting capital", fmt(state.industry.capital)) +
+      summary("Credit outstanding", fmt(state.industry.debt)) +
       summary("Sales & contracts", fmt(state.sales)) +
       summary("Inputs, equipment & service", fmt(state.costs)) +
       summary(
@@ -1137,7 +1230,8 @@
           String(Number(b.dataset.speed) === state.settings.speed),
         );
       });
-    } else if (page === "market") put($("market-page"), marketPage());
+    } else if (page === "industry") works.render();
+    else if (page === "market") put($("market-page"), marketPage());
     else put($("ledger-page"), ledgerPage());
     renderDialog();
   }
@@ -1181,7 +1275,9 @@
         pageTo("market");
         break;
       case "reset":
-        state = S.fresh();
+        state = profile === "cooperative" ? I.established() : S.fresh();
+        I.init(state);
+        works.reset();
         clock = 0;
         zoom = 1;
         closeModal();
@@ -1226,6 +1322,11 @@
       pageTo("farm");
       return;
     }
+    if (b.dataset.profile) {
+      changeProfile(b.dataset.profile);
+      return;
+    }
+    if (works.click(b)) return;
     if (b.dataset.tab) pageTo(b.dataset.tab);
     else if (b.dataset.facility) showModal("facility", b.dataset.facility);
     else if (b.dataset.act)
@@ -1240,10 +1341,15 @@
   });
   document.addEventListener("change", (e) => {
     const b = e.target;
+    if (works.change(b)) return;
     if (b.dataset.set) {
       b.blur();
       perform(b.dataset.set, b.dataset.key, b.value);
     }
+  });
+  $("industry-page").addEventListener("click", (e) => {
+    if (e.target.id === "factory-world")
+      works.hit(e.target, e.clientX, e.clientY);
   });
   $("world").addEventListener("click", (e) => {
     const k = window.FarmWorld?.hit($("world"), e.clientX, e.clientY);
@@ -1331,6 +1437,13 @@
         const won = state.won,
           completed = state.completed;
         S.tick(state, step);
+        const champion = state.industry.champion;
+        I.tick(state, step);
+        if (!champion && state.industry.champion) {
+          chime(true);
+          toast("National distributor charter earned!");
+          save();
+        }
         clock += step;
         if (!won && state.won) {
           showModal("win");
@@ -1358,8 +1471,32 @@
     }
     requestAnimationFrame(frame);
   }
+  const works = window.FactoryUI.create({
+    state: () => state,
+    profile: () => profile,
+    put,
+    icon,
+    sprite,
+    gauge,
+    summary,
+    fmt,
+    esc,
+    open: showModal,
+    after(msg) {
+      if (msg) {
+        if (modal) feedback = msg;
+        else toast(msg);
+        chime();
+      }
+      update();
+      draw();
+      save();
+    },
+  });
   clock = state.elapsed;
-  pageTo(location.hash.slice(1));
+  pageTo(
+    location.hash.slice(1) || (profile === "cooperative" ? "industry" : "farm"),
+  );
   save();
   if (loadIssue)
     toast("Local save unavailable. You can import a saved farm in Settings.");
