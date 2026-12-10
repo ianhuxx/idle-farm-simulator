@@ -48,3 +48,5 @@ The contents of `dist/` are the editable source. There is no compilation step or
 Run `node --test tests/simulation.test.cjs` with Node 18 or newer. Run `python3 scripts/package.py` to create both release downloads in `release/`.
 
 The production design takes inspiration from order fulfillment and transport constraints in [Throughput by Vayamos](https://vayamos.itch.io/throughput). Fieldwork uses its own code, graphics, crops, contracts and progression. DM Sans and DM Serif Text are bundled under the SIL Open Font License. Their license texts are included in `dist/fonts/` and the downloads.
+
+To verify the offline download in Chromium, install Playwright for Python in your development environment, build the downloads, then run `python3 tests/offline_smoke.py`. This optional test runs the embedded document with networking disabled, buys a tractor, transfers a save and checks all three views at four screen sizes.

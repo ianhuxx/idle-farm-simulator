@@ -2,248 +2,609 @@
 (function (root) {
   "use strict";
   const items = {
-    wheat: {name:"Wheat", price:9}, corn: {name:"Corn", price:15}, clover: {name:"Clover", price:7},
-    flour: {name:"Flour", price:24}, milk: {name:"Milk", price:21}, eggs: {name:"Eggs", price:13}
+    wheat: { name: "Wheat", price: 9 },
+    corn: { name: "Corn", price: 15 },
+    clover: { name: "Clover", price: 7 },
+    flour: { name: "Flour", price: 24 },
+    milk: { name: "Milk", price: 21 },
+    eggs: { name: "Eggs", price: 13 },
   };
   const crops = {
-    wheat: {seconds:38, seed:0, yield:12}, corn: {seconds:52, seed:16, yield:12}, clover: {seconds:28, seed:5, yield:14}
+    wheat: { seconds: 38, seed: 0, yield: 12 },
+    corn: { seconds: 52, seed: 16, yield: 12 },
+    clover: { seconds: 28, seed: 5, yield: 14 },
   };
   const facilities = {
-    field:{name:"Crop field", group:"Cultivation", tiers:["Hand tools","Tractor","Autonomous tractor"], costs:[370,880]},
-    barn:{name:"Hauling barn", group:"Logistics", tiers:["Handcart","Wagon team","Autonomous fleet"], costs:[290,720]},
-    mill:{name:"Flour mill", group:"Processing", tiers:["Hand mill","Powered mill","Automatic mill"], costs:[280,630]},
-    dairy:{name:"Dairy pasture", group:"Husbandry", tiers:["Hand milking","Milking machine","Robotic dairy"], costs:[310,690]},
-    coop:{name:"Chicken coop", group:"Husbandry", tiers:["Hand gathering","Egg belt","Automatic coop"], costs:[230,560]},
-    market:{name:"Market stall", group:"Trading", tiers:["Farm stall","Delivery van","Trade depot"], costs:[260,620]}
+    field: {
+      name: "Crop field",
+      group: "Cultivation",
+      tiers: ["Hand tools", "Tractor", "Autonomous tractor"],
+      costs: [370, 880],
+    },
+    barn: {
+      name: "Hauling barn",
+      group: "Logistics",
+      tiers: ["Handcart", "Wagon team", "Autonomous fleet"],
+      costs: [290, 720],
+    },
+    mill: {
+      name: "Flour mill",
+      group: "Processing",
+      tiers: ["Hand mill", "Powered mill", "Automatic mill"],
+      costs: [280, 630],
+    },
+    dairy: {
+      name: "Dairy pasture",
+      group: "Husbandry",
+      tiers: ["Hand milking", "Milking machine", "Robotic dairy"],
+      costs: [310, 690],
+    },
+    coop: {
+      name: "Chicken coop",
+      group: "Husbandry",
+      tiers: ["Hand gathering", "Egg belt", "Automatic coop"],
+      costs: [230, 560],
+    },
+    market: {
+      name: "Market stall",
+      group: "Trading",
+      tiers: ["Farm stall", "Delivery van", "Trade depot"],
+      costs: [260, 620],
+    },
   };
   const contracts = [
-    {name:"Village bakery", client:"Baker’s order", goods:{wheat:12}, reward:185, due:180},
-    {name:"Breakfast baskets", client:"The Willow Inn", goods:{eggs:8,milk:4}, reward:270, due:210},
-    {name:"The flour run", client:"Village bakery", goods:{flour:8}, reward:330, due:250},
-    {name:"Harvest supper", client:"Clover Creek Hall", goods:{corn:12,milk:6}, reward:490, due:300},
-    {name:"Winter stores", client:"County cooperative", goods:{clover:14,flour:12,eggs:12}, reward:760, due:360},
-    {name:"County fair", client:"Willow County", goods:{wheat:20,corn:16,flour:12,milk:10,eggs:16}, reward:1350, due:500}
+    {
+      name: "Village bakery",
+      client: "Baker’s order",
+      goods: { wheat: 12 },
+      reward: 185,
+      due: 180,
+    },
+    {
+      name: "Breakfast baskets",
+      client: "The Willow Inn",
+      goods: { eggs: 8, milk: 4 },
+      reward: 270,
+      due: 210,
+    },
+    {
+      name: "The flour run",
+      client: "Village bakery",
+      goods: { flour: 8 },
+      reward: 330,
+      due: 250,
+    },
+    {
+      name: "Harvest supper",
+      client: "Clover Creek Hall",
+      goods: { corn: 12, milk: 6 },
+      reward: 490,
+      due: 300,
+    },
+    {
+      name: "Winter stores",
+      client: "County cooperative",
+      goods: { clover: 14, flour: 12, eggs: 12 },
+      reward: 760,
+      due: 360,
+    },
+    {
+      name: "County fair",
+      client: "Willow County",
+      goods: { wheat: 20, corn: 16, flour: 12, milk: 10, eggs: 16 },
+      reward: 1350,
+      due: 500,
+    },
   ];
-  const weather = ["Sunny","Breezy","Rainy","Sunny","Overcast","Rainy","Breezy"];
-  const producers = ["field","dairy","coop","mill"];
+  const weather = [
+    "Sunny",
+    "Breezy",
+    "Rainy",
+    "Sunny",
+    "Overcast",
+    "Rainy",
+    "Breezy",
+  ];
+  const producers = ["field", "dairy", "coop", "mill"];
   const keys = Object.keys(items);
-  const blankStock = () => Object.fromEntries(keys.map(k=>[k,0]));
-  const total = obj => Object.values(obj).reduce((a,b)=>a+b,0);
-  const bounded = (n,lo,hi)=>Math.min(hi, Math.max(lo,n));
+  const blankStock = () => Object.fromEntries(keys.map((k) => [k, 0]));
+  const total = (obj) => Object.values(obj).reduce((a, b) => a + b, 0);
+  const bounded = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
   function fresh() {
-    return {version:1, elapsed:0, cash:1250, sales:0, costs:0, harvested:0, completed:0, shipped:0,
-      stock:{...blankStock(), wheat:4, eggs:2, milk:2}, queued:Object.fromEntries(producers.map(k=>[k,blankStock()])),
-      levels:Object.fromEntries(Object.keys(facilities).map(k=>[k,1])), wear:{field:100,mill:100,dairy:100,coop:100},
-      field:{crop:"wheat",next:"wheat",phase:"ready",growth:1,watered:false,soil:80,boosted:false},
-      animals:{dairy:{feed:3,care:90,progress:0.30,ready:0},coop:{feed:3,care:90,progress:0.55,ready:0}},
-      mill:{active:false,progress:0,batch:0,reserve:4}, priority:"balanced", cursor:0, trips:[], waiting:[],
-      flow:[], contract:{index:0,started:0,delivered:{},accepted:true}, journal:[], transactions:[], compost:2, tradeAuto:false,
-      won:false, saveTime:0, settings:{speed:1,paused:false,sound:false,routes:false}};
+    return {
+      version: 1,
+      elapsed: 0,
+      cash: 1250,
+      sales: 0,
+      costs: 0,
+      harvested: 0,
+      completed: 0,
+      shipped: 0,
+      stock: { ...blankStock(), wheat: 4, eggs: 2, milk: 2 },
+      queued: Object.fromEntries(producers.map((k) => [k, blankStock()])),
+      levels: Object.fromEntries(Object.keys(facilities).map((k) => [k, 1])),
+      wear: { field: 100, mill: 100, dairy: 100, coop: 100 },
+      field: {
+        crop: "wheat",
+        next: "wheat",
+        phase: "ready",
+        growth: 1,
+        watered: false,
+        soil: 80,
+        boosted: false,
+      },
+      animals: {
+        dairy: { feed: 3, care: 90, progress: 0.3, ready: 0 },
+        coop: { feed: 3, care: 90, progress: 0.55, ready: 0 },
+      },
+      mill: { active: false, progress: 0, batch: 0, reserve: 4 },
+      priority: "balanced",
+      cursor: 0,
+      trips: [],
+      waiting: [],
+      flow: [],
+      contract: { index: 0, started: 0, delivered: {}, accepted: true },
+      journal: [],
+      transactions: [],
+      compost: 2,
+      tradeAuto: false,
+      won: false,
+      saveTime: 0,
+      settings: { speed: 1, paused: false, sound: false, routes: false },
+    };
   }
-  function day(s){return 1+Math.floor(s.elapsed/180);}
-  function season(s){return ["Spring","Summer","Autumn","Winter"][Math.floor((day(s)-1)/7)%4];}
-  function conditions(s){return weather[(day(s)-1)%weather.length];}
-  function price(s,k){const n=keys.indexOf(k);return Math.round(items[k].price*(1+0.17*Math.sin((day(s)-1)*1.6+n*0.9)));}
-  function capacity(s){return [64,110,180][s.levels.barn-1];}
-  function fleet(s){return s.levels.barn;}
-  function load(s){return [4,8,14][s.levels.barn-1];}
-  function order(s){return contracts[s.contract.index%contracts.length];}
-  function ledger(s,amount,why){
-    s.cash+=amount;
-    if(amount>0)s.sales+=amount;else s.costs-=amount;
-    s.transactions.unshift({at:s.elapsed,why,amount});
-    s.transactions.length=Math.min(60,s.transactions.length);
+  function day(s) {
+    return 1 + Math.floor(s.elapsed / 180);
   }
-  function note(s,message){s.journal.unshift({at:s.elapsed,message});s.journal.length=Math.min(30,s.journal.length);}
-  function inbound(s){return s.trips.filter(t=>t.to==="barn").reduce((n,t)=>n+t.qty,0);}
-  function committed(s,k){return [...s.waiting,...s.trips].filter(t=>t.purpose==="contract"&&t.item===k).reduce((n,t)=>n+t.qty,0);}
-  function needed(s,k){return Math.max(0,(order(s).goods[k]||0)-(s.contract.delivered[k]||0)-committed(s,k));}
-  function possible(s){return keys.reduce((n,k)=>n+Math.min(s.stock[k],needed(s,k)),0);}
-  function stage(s){
-    if(s.field.phase==="empty")return "Awaiting seed";
-    if(s.field.phase==="ready")return "Ready to harvest";
-    return s.field.growth<0.25?"Germinating":s.field.growth<0.72?"Growing":"Ripening";
+  function season(s) {
+    return ["Spring", "Summer", "Autumn", "Winter"][
+      Math.floor((day(s) - 1) / 7) % 4
+    ];
   }
-  function yieldSize(s){
-    const f=s.field;
-    return Math.max(1,Math.floor(crops[f.crop].yield*[1,1.55,2.15][s.levels.field-1]*(0.72+f.soil/210)*(f.watered?1.1:1)));
+  function conditions(s) {
+    return weather[(day(s) - 1) % weather.length];
   }
-  function plant(s){
-    const f=s.field;
-    if(f.phase!=="empty")return "This field already has a crop.";
-    const cost=crops[f.next].seed;
-    if(s.cash<cost)return "Choose wheat for free seed, or sell produce.";
-    if(cost)ledger(s,-cost,items[f.next].name+" seed");
-    Object.assign(f,{crop:f.next,phase:"growing",growth:0,watered:false,boosted:false});
-    return "Sowed "+items[f.crop].name.toLowerCase()+".";
+  function price(s, k) {
+    const n = keys.indexOf(k);
+    return Math.round(
+      items[k].price * (1 + 0.17 * Math.sin((day(s) - 1) * 1.6 + n * 0.9)),
+    );
   }
-  function harvest(s){
-    const f=s.field;
-    if(f.phase!=="ready")return "The crop is still growing.";
-    const amount=yieldSize(s);
-    if(total(s.queued.field)+amount>64)return "Field crates are full. Clear space at the barn.";
-    s.queued.field[f.crop]+=amount;s.harvested+=amount;
-    f.soil=bounded(f.soil+(f.crop==="clover"?18:-9),15,100);
-    f.phase="empty";f.growth=0;f.watered=false;f.boosted=false;s.wear.field=Math.max(35,s.wear.field-4);
-    const msg="Harvested "+amount+" "+items[f.crop].name.toLowerCase()+".";
-    if(s.levels.field>=2)plant(s);
+  function capacity(s) {
+    return [64, 110, 180][s.levels.barn - 1];
+  }
+  function fleet(s) {
+    return s.levels.barn;
+  }
+  function load(s) {
+    return [4, 8, 14][s.levels.barn - 1];
+  }
+  function order(s) {
+    return contracts[s.contract.index % contracts.length];
+  }
+  function ledger(s, amount, why) {
+    s.cash += amount;
+    if (amount > 0) s.sales += amount;
+    else s.costs -= amount;
+    s.transactions.unshift({ at: s.elapsed, why, amount });
+    s.transactions.length = Math.min(60, s.transactions.length);
+  }
+  function note(s, message) {
+    s.journal.unshift({ at: s.elapsed, message });
+    s.journal.length = Math.min(30, s.journal.length);
+  }
+  function inbound(s) {
+    return s.trips
+      .filter((t) => t.to === "barn")
+      .reduce((n, t) => n + t.qty, 0);
+  }
+  function committed(s, k) {
+    return [...s.waiting, ...s.trips]
+      .filter((t) => t.purpose === "contract" && t.item === k)
+      .reduce((n, t) => n + t.qty, 0);
+  }
+  function needed(s, k) {
+    return Math.max(
+      0,
+      (order(s).goods[k] || 0) -
+        (s.contract.delivered[k] || 0) -
+        committed(s, k),
+    );
+  }
+  function possible(s) {
+    return keys.reduce((n, k) => n + Math.min(s.stock[k], needed(s, k)), 0);
+  }
+  function stage(s) {
+    if (s.field.phase === "empty") return "Awaiting seed";
+    if (s.field.phase === "ready") return "Ready to harvest";
+    return s.field.growth < 0.25
+      ? "Germinating"
+      : s.field.growth < 0.72
+        ? "Growing"
+        : "Ripening";
+  }
+  function yieldSize(s) {
+    const f = s.field;
+    return Math.max(
+      1,
+      Math.floor(
+        crops[f.crop].yield *
+          [1, 1.55, 2.15][s.levels.field - 1] *
+          (0.72 + f.soil / 210) *
+          (f.watered ? 1.1 : 1),
+      ),
+    );
+  }
+  function plant(s) {
+    const f = s.field;
+    if (f.phase !== "empty") return "This field already has a crop.";
+    const cost = crops[f.next].seed;
+    if (s.cash < cost) return "Choose wheat for free seed, or sell produce.";
+    if (cost) ledger(s, -cost, items[f.next].name + " seed");
+    Object.assign(f, {
+      crop: f.next,
+      phase: "growing",
+      growth: 0,
+      watered: false,
+      boosted: false,
+    });
+    return "Sowed " + items[f.crop].name.toLowerCase() + ".";
+  }
+  function harvest(s) {
+    const f = s.field;
+    if (f.phase !== "ready") return "The crop is still growing.";
+    const amount = yieldSize(s);
+    if (total(s.queued.field) + amount > 64)
+      return "Field crates are full. Clear space at the barn.";
+    s.queued.field[f.crop] += amount;
+    s.harvested += amount;
+    f.soil = bounded(f.soil + (f.crop === "clover" ? 18 : -9), 15, 100);
+    f.phase = "empty";
+    f.growth = 0;
+    f.watered = false;
+    f.boosted = false;
+    s.wear.field = Math.max(35, s.wear.field - 4);
+    const msg =
+      "Harvested " + amount + " " + items[f.crop].name.toLowerCase() + ".";
+    if (s.levels.field >= 2) plant(s);
     return msg;
   }
-  function feed(s,k){
-    const a=s.animals[k];
-    if(a.feed>=6)return "The feeder is full.";
-    const food=["clover","corn","wheat"].find(i=>s.stock[i]>=1);
-    if(!food&&s.cash<6)return "Bring grain to the barn or earn $6 for feed.";
-    if(food)s.stock[food]--;else ledger(s,-6,"Animal feed");
-    a.feed=Math.min(6,a.feed+3);return "Filled the feeder with "+(food||"purchased feed")+".";
+  function feed(s, k) {
+    const a = s.animals[k];
+    if (a.feed >= 6) return "The feeder is full.";
+    const food = ["clover", "corn", "wheat"].find((i) => s.stock[i] >= 1);
+    if (!food && s.cash < 6)
+      return "Bring grain to the barn or earn $6 for feed.";
+    if (food) s.stock[food]--;
+    else ledger(s, -6, "Animal feed");
+    a.feed = Math.min(6, a.feed + 3);
+    return "Filled the feeder with " + (food || "purchased feed") + ".";
   }
-  function collect(s,k){
-    const a=s.animals[k], item=k==="coop"?"eggs":"milk";
-    if(!a.ready)return "Production is still underway.";
-    if(total(s.queued[k])+a.ready>48)return "Pickup crates are full.";
-    const n=a.ready;s.queued[k][item]+=n;a.ready=0;s.compost=Math.min(20,s.compost+1);
-    return "Collected "+n+" "+item+" and one compost.";
+  function collect(s, k) {
+    const a = s.animals[k],
+      item = k === "coop" ? "eggs" : "milk";
+    if (!a.ready) return "Production is still underway.";
+    if (total(s.queued[k]) + a.ready > 48) return "Pickup crates are full.";
+    const n = a.ready;
+    s.queued[k][item] += n;
+    a.ready = 0;
+    s.compost = Math.min(20, s.compost + 1);
+    return "Collected " + n + " " + item + " and one compost.";
   }
-  function startMill(s){
-    if(s.mill.active)return "The mill is running.";
-    const batch=Math.min(s.stock.wheat,[4,8,12][s.levels.mill-1]);
-    if(batch<2)return "The mill needs at least 2 wheat.";
-    const used=batch-batch%2;s.stock.wheat-=used;Object.assign(s.mill,{active:true,progress:0,batch:used/2});
-    return "Milling "+used+" wheat into "+used/2+" flour.";
+  function startMill(s) {
+    if (s.mill.active) return "The mill is running.";
+    const batch = Math.min(s.stock.wheat, [4, 8, 12][s.levels.mill - 1]);
+    if (batch < 2) return "The mill needs at least 2 wheat.";
+    const used = batch - (batch % 2);
+    s.stock.wheat -= used;
+    Object.assign(s.mill, { active: true, progress: 0, batch: used / 2 });
+    return "Milling " + used + " wheat into " + used / 2 + " flour.";
   }
-  function upgradeLock(s,k){
-    if(k==="field" && s.levels.field===1 && s.harvested===0)return "Complete a hand harvest to unlock the tractor.";
-    if(s.levels[k]===2 && s.completed<3)return "Complete 3 county contracts to unlock advanced equipment ("+s.completed+"/3).";
+  function upgradeLock(s, k) {
+    if (k === "field" && s.levels.field === 1 && s.harvested === 0)
+      return "Complete a hand harvest to unlock the tractor.";
+    if (s.levels[k] === 2 && s.completed < 3)
+      return (
+        "Complete 3 county contracts to unlock advanced equipment (" +
+        s.completed +
+        "/3)."
+      );
     return "";
   }
-  function upgrade(s,k){
-    const lv=s.levels[k], fac=facilities[k];
-    if(lv>=3)return "This facility is fully upgraded.";
-    const lock=upgradeLock(s,k);if(lock)return lock;
-    const cost=fac.costs[lv-1];
-    if(s.cash<cost)return "You need $"+(cost-s.cash)+" more for this upgrade.";
-    ledger(s,-cost,fac.tiers[lv]+" upgrade");s.levels[k]++;if(k in s.wear)s.wear[k]=100;
-    if(k==="field"&&s.field.phase==="empty")plant(s);
-    const msg=fac.name+" upgraded to "+fac.tiers[lv]+".";note(s,msg);return msg;
+  function upgrade(s, k) {
+    const lv = s.levels[k],
+      fac = facilities[k];
+    if (lv >= 3) return "This facility is fully upgraded.";
+    const lock = upgradeLock(s, k);
+    if (lock) return lock;
+    const cost = fac.costs[lv - 1];
+    if (s.cash < cost)
+      return "You need $" + (cost - s.cash) + " more for this upgrade.";
+    ledger(s, -cost, fac.tiers[lv] + " upgrade");
+    s.levels[k]++;
+    if (k in s.wear) s.wear[k] = 100;
+    if (k === "field" && s.field.phase === "empty") plant(s);
+    const msg = fac.name + " upgraded to " + fac.tiers[lv] + ".";
+    note(s, msg);
+    return msg;
   }
-  function dispatch(s){
-    if(!s.contract.accepted)return "Accept the order first.";
-    let n=0;
-    for(const k of keys){const qty=Math.min(s.stock[k],needed(s,k));if(qty){s.stock[k]-=qty;n+=qty;s.waiting.push({from:"barn",to:"market",item:k,qty,purpose:"contract"});}}
-    return n?"Queued "+n+" units for contract delivery.":"No requested goods available in the barn.";
-  }
-  function sell(s,k,amount){
-    const qty=Math.min(s.stock[k],Math.floor(amount));
-    if(qty<=0)return "No stock available to sell.";
-    s.stock[k]-=qty;s.waiting.push({from:"barn",to:"market",item:k,qty,purpose:"sale",unit:price(s,k)});
-    return qty+" "+k+" queued at $"+price(s,k)+" each.";
-  }
-  function complete(s){
-    if(!Object.entries(order(s).goods).every(([k,v])=>(s.contract.delivered[k]||0)>=v))return;
-    const early=s.elapsed-s.contract.started<=order(s).due;
-    const paid=order(s).reward+(early?Math.round(order(s).reward*0.15):0);
-    ledger(s,paid,order(s).name+(early?" · on-time bonus":""));
-    note(s,order(s).name+" delivered for $"+paid+".");s.completed++;
-    if(s.completed===contracts.length){s.won=true;note(s,"County fair completed. Clover Creek earned its blue ribbon!");}
-    s.contract={index:s.contract.index+1,started:s.elapsed,accepted:false,delivered:{}};
-  }
-  function collectJob(s){
-    const space=capacity(s)-total(s.stock)-inbound(s);
-    if(space<=0)return null;
-    const ordered=producers.map((_,i)=>producers[(i+s.cursor)%producers.length]);
-    if(producers.includes(s.priority))ordered.unshift(s.priority);
-    for(const from of ordered){
-      const item=keys.find(k=>s.queued[from][k]>0);
-      if(!item)continue;
-      const qty=Math.min(load(s),s.queued[from][item],space);
-      s.queued[from][item]-=qty;s.cursor=(producers.indexOf(from)+1)%producers.length;
-      return {from,to:"barn",qty,item,purpose:"pickup"};
-    }return null;
-  }
-  function outgoing(s){
-    const q=s.waiting[0];if(!q)return null;
-    const qty=Math.min(q.qty,load(s)),job={...q,qty};q.qty-=qty;if(!q.qty)s.waiting.shift();return job;
-  }
-  function tick(s,dt){
-    s.elapsed+=dt;
-    while(s.flow.length&&s.flow[0].at<s.elapsed-60)s.flow.shift();
-    const f=s.field, lv=s.levels.field;
-    if(f.phase==="growing"){
-      const rain=conditions(s)==="Rainy"?1.23:1;
-      f.growth+=dt/crops[f.crop].seconds*(f.watered?1.30:1)*rain*(0.55+s.wear.field*0.0045)*[1,1.3,1.55][lv-1];
-      if(f.growth>=1){f.growth=1;f.phase="ready";}
-    }
-    if(lv===3){if(f.phase==="ready")harvest(s);else if(f.phase==="empty")plant(s);}
-    for(const k of ["dairy","coop"]){
-      const a=s.animals[k],l=s.levels[k];
-      if(l===3&&a.feed<=2)feed(s,k);
-      if(a.feed&&a.ready<18){
-        a.progress+=dt/(k==="coop"?25:36)*(0.6+a.care/200)*(0.65+s.wear[k]*0.0035)*(1+(l-1)*0.3);
-        if(a.progress>=1){a.progress=0;a.ready+=k==="coop"?4:3;a.feed--;a.care=Math.max(25,a.care-6);s.wear[k]=Math.max(35,s.wear[k]-2);}
+  function dispatch(s) {
+    if (!s.contract.accepted) return "Accept the order first.";
+    let n = 0;
+    for (const k of keys) {
+      const qty = Math.min(s.stock[k], needed(s, k));
+      if (qty) {
+        s.stock[k] -= qty;
+        n += qty;
+        s.waiting.push({
+          from: "barn",
+          to: "market",
+          item: k,
+          qty,
+          purpose: "contract",
+        });
       }
-      if(l>=2&&a.ready)collect(s,k);
     }
-    if(s.mill.active){
-      s.mill.progress=Math.min(1,s.mill.progress+dt/(15/s.levels.mill)*(0.55+s.wear.mill*0.0045));
-      if(s.mill.progress>=1&&s.queued.mill.flour+s.mill.batch<=48){s.queued.mill.flour+=s.mill.batch;s.mill.active=false;s.mill.progress=0;s.wear.mill=Math.max(35,s.wear.mill-3);}
-    }else if(s.levels.mill>=2 && s.stock.wheat>=s.mill.reserve+2){
-      const reserved=s.mill.reserve;s.stock.wheat-=reserved;startMill(s);s.stock.wheat+=reserved;
+    return n
+      ? "Queued " + n + " units for contract delivery."
+      : "No requested goods available in the barn.";
+  }
+  function sell(s, k, amount) {
+    const qty = Math.min(s.stock[k], Math.floor(amount));
+    if (qty <= 0) return "No stock available to sell.";
+    s.stock[k] -= qty;
+    s.waiting.push({
+      from: "barn",
+      to: "market",
+      item: k,
+      qty,
+      purpose: "sale",
+      unit: price(s, k),
+    });
+    return qty + " " + k + " queued at $" + price(s, k) + " each.";
+  }
+  function complete(s) {
+    if (
+      !Object.entries(order(s).goods).every(
+        ([k, v]) => (s.contract.delivered[k] || 0) >= v,
+      )
+    )
+      return;
+    const early = s.elapsed - s.contract.started <= order(s).due;
+    const paid =
+      order(s).reward + (early ? Math.round(order(s).reward * 0.15) : 0);
+    ledger(s, paid, order(s).name + (early ? " · on-time bonus" : ""));
+    note(s, order(s).name + " delivered for $" + paid + ".");
+    s.completed++;
+    if (s.completed === contracts.length) {
+      s.won = true;
+      note(s, "County fair completed. Clover Creek earned its blue ribbon!");
     }
-    for(let i=s.trips.length-1;i>=0;i--){
-      const trip=s.trips[i];trip.time+=dt;
-      if(trip.time<trip.duration)continue;
-      s.flow.push({at:s.elapsed,from:trip.from,to:trip.to,qty:trip.qty});
-      if(trip.to==="barn")s.stock[trip.item]+=trip.qty;
-      else{
-        s.shipped+=trip.qty;
-        if(trip.purpose==="sale")ledger(s,trip.qty*trip.unit,"Sold "+trip.qty+" "+trip.item);
-        else{s.contract.delivered[trip.item]=(s.contract.delivered[trip.item]||0)+trip.qty;complete(s);}
+    s.contract = {
+      index: s.contract.index + 1,
+      started: s.elapsed,
+      accepted: false,
+      delivered: {},
+    };
+  }
+  function collectJob(s) {
+    const space = capacity(s) - total(s.stock) - inbound(s);
+    if (space <= 0) return null;
+    const ordered = producers.map(
+      (_, i) => producers[(i + s.cursor) % producers.length],
+    );
+    if (producers.includes(s.priority)) ordered.unshift(s.priority);
+    for (const from of ordered) {
+      const item = keys.find((k) => s.queued[from][k] > 0);
+      if (!item) continue;
+      const qty = Math.min(load(s), s.queued[from][item], space);
+      s.queued[from][item] -= qty;
+      s.cursor = (producers.indexOf(from) + 1) % producers.length;
+      return { from, to: "barn", qty, item, purpose: "pickup" };
+    }
+    return null;
+  }
+  function outgoing(s) {
+    const q = s.waiting[0];
+    if (!q) return null;
+    const qty = Math.min(q.qty, load(s)),
+      job = { ...q, qty };
+    q.qty -= qty;
+    if (!q.qty) s.waiting.shift();
+    return job;
+  }
+  function tick(s, dt) {
+    s.elapsed += dt;
+    while (s.flow.length && s.flow[0].at < s.elapsed - 60) s.flow.shift();
+    const f = s.field,
+      lv = s.levels.field;
+    if (f.phase === "growing") {
+      const rain = conditions(s) === "Rainy" ? 1.23 : 1;
+      f.growth +=
+        (dt / crops[f.crop].seconds) *
+        (f.watered ? 1.3 : 1) *
+        rain *
+        (0.55 + s.wear.field * 0.0045) *
+        [1, 1.3, 1.55][lv - 1];
+      if (f.growth >= 1) {
+        f.growth = 1;
+        f.phase = "ready";
       }
-      s.trips.splice(i,1);
     }
-    if(s.levels.market===3&&s.tradeAuto&&!s.waiting.length){
-      const k=keys.find(k=>s.stock[k]>12+(s.contract.accepted?needed(s,k):0));
-      if(k)sell(s,k,s.stock[k]-12-(s.contract.accepted?needed(s,k):0));
+    if (lv === 3) {
+      if (f.phase === "ready") harvest(s);
+      else if (f.phase === "empty") plant(s);
     }
-    while(s.trips.length<fleet(s)){
-      const job=outgoing(s)||collectJob(s);if(!job)break;
-      const duration=(job.to==="market"?8:6)*[1,0.80,0.60][s.levels.barn-1]*(job.to==="market"?[1,0.75,0.55][s.levels.market-1]:1);
-      s.trips.push({...job,time:0,duration});
+    for (const k of ["dairy", "coop"]) {
+      const a = s.animals[k],
+        l = s.levels[k];
+      if (l === 3 && a.feed <= 2) feed(s, k);
+      if (a.feed && a.ready < 18) {
+        a.progress +=
+          (dt / (k === "coop" ? 25 : 36)) *
+          (0.6 + a.care / 200) *
+          (0.65 + s.wear[k] * 0.0035) *
+          (1 + (l - 1) * 0.3);
+        if (a.progress >= 1) {
+          a.progress = 0;
+          a.ready += k === "coop" ? 4 : 3;
+          a.feed--;
+          a.care = Math.max(25, a.care - 6);
+          s.wear[k] = Math.max(35, s.wear[k] - 2);
+        }
+      }
+      if (l >= 2 && a.ready) collect(s, k);
+    }
+    if (s.mill.active) {
+      s.mill.progress = Math.min(
+        1,
+        s.mill.progress +
+          (dt / (15 / s.levels.mill)) * (0.55 + s.wear.mill * 0.0045),
+      );
+      if (s.mill.progress >= 1 && s.queued.mill.flour + s.mill.batch <= 48) {
+        s.queued.mill.flour += s.mill.batch;
+        s.mill.active = false;
+        s.mill.progress = 0;
+        s.wear.mill = Math.max(35, s.wear.mill - 3);
+      }
+    } else if (s.levels.mill >= 2 && s.stock.wheat >= s.mill.reserve + 2) {
+      const reserved = s.mill.reserve;
+      s.stock.wheat -= reserved;
+      startMill(s);
+      s.stock.wheat += reserved;
+    }
+    for (let i = s.trips.length - 1; i >= 0; i--) {
+      const trip = s.trips[i];
+      trip.time += dt;
+      if (trip.time < trip.duration) continue;
+      s.flow.push({
+        at: s.elapsed,
+        from: trip.from,
+        to: trip.to,
+        qty: trip.qty,
+      });
+      if (trip.to === "barn") s.stock[trip.item] += trip.qty;
+      else {
+        s.shipped += trip.qty;
+        if (trip.purpose === "sale")
+          ledger(s, trip.qty * trip.unit, "Sold " + trip.qty + " " + trip.item);
+        else {
+          s.contract.delivered[trip.item] =
+            (s.contract.delivered[trip.item] || 0) + trip.qty;
+          complete(s);
+        }
+      }
+      s.trips.splice(i, 1);
+    }
+    if (s.levels.market === 3 && s.tradeAuto && !s.waiting.length) {
+      const k = keys.find(
+        (k) => s.stock[k] > 12 + (s.contract.accepted ? needed(s, k) : 0),
+      );
+      if (k)
+        sell(s, k, s.stock[k] - 12 - (s.contract.accepted ? needed(s, k) : 0));
+    }
+    while (s.trips.length < fleet(s)) {
+      const job = outgoing(s) || collectJob(s);
+      if (!job) break;
+      const duration =
+        (job.to === "market" ? 8 : 6) *
+        [1, 0.8, 0.6][s.levels.barn - 1] *
+        (job.to === "market" ? [1, 0.75, 0.55][s.levels.market - 1] : 1);
+      s.trips.push({ ...job, time: 0, duration });
     }
   }
-  function action(s,verb,k,value){
-    if(verb==="harvest")return harvest(s);
-    if(verb==="sow")return plant(s);
-    if(verb==="crop"&&crops[value]){s.field.next=value;return items[value].name+" selected for the next sowing.";}
-    if(verb==="water"){
-      if(s.field.phase!=="growing"||s.field.watered)return "Water a growing crop once per cycle.";
-      s.field.watered=true;return "Field watered. Growth and yield increased.";
+  function action(s, verb, k, value) {
+    if (verb === "harvest") return harvest(s);
+    if (verb === "sow") return plant(s);
+    if (verb === "crop" && crops[value]) {
+      s.field.next = value;
+      return items[value].name + " selected for the next sowing.";
     }
-    if(verb==="fertilize"){
-      if(s.field.soil>=100)return "The soil is fully fertile.";
-      if(s.compost>0)s.compost--;else if(s.cash>=12)ledger(s,-12,"Field fertilizer");else return "Fertilizer costs $12, or use livestock compost.";
-      s.field.soil=Math.min(100,s.field.soil+20);return "Fertilized the field. Soil fertility increased.";
+    if (verb === "water") {
+      if (s.field.phase !== "growing" || s.field.watered)
+        return "Water a growing crop once per cycle.";
+      s.field.watered = true;
+      return "Field watered. Growth and yield increased.";
     }
-    if(verb==="feed"&&s.animals[k])return feed(s,k);
-    if(verb==="care"&&s.animals[k]){s.animals[k].care=100;return k==="dairy"?"Cows groomed. Herd comfort restored.":"Fresh bedding laid. Flock comfort restored.";}
-    if(verb==="collect"&&s.animals[k])return collect(s,k);
-    if(verb==="mill")return startMill(s);
-    if(verb==="reserve"){s.mill.reserve=bounded(Number(value)||0,0,24);return "Wheat reserve updated.";}
-    if(verb==="repair"&&k in s.wear){
-      if(s.wear[k]>=99)return "Equipment is in excellent condition.";
-      const cost=Math.ceil((100-s.wear[k])*0.55);
-      if(s.cash<cost)return "Repairs cost $"+cost+".";
-      ledger(s,-cost,"Serviced "+facilities[k].name.toLowerCase());s.wear[k]=100;return "Equipment serviced.";
+    if (verb === "fertilize") {
+      if (s.field.soil >= 100) return "The soil is fully fertile.";
+      if (s.compost > 0) s.compost--;
+      else if (s.cash >= 12) ledger(s, -12, "Field fertilizer");
+      else return "Fertilizer costs $12, or use livestock compost.";
+      s.field.soil = Math.min(100, s.field.soil + 20);
+      return "Fertilized the field. Soil fertility increased.";
     }
-    if(verb==="upgrade"&&facilities[k])return upgrade(s,k);
-    if(verb==="priority"&&["balanced",...producers].includes(value)){s.priority=value;return "Pickup priority updated.";}
-    if(verb==="dispatch")return dispatch(s);
-    if(verb==="accept"){if(!s.contract.accepted){s.contract.accepted=true;s.contract.started=s.elapsed;}return "Contract accepted.";}
-    if(verb==="sell"&&items[k]&&Number.isFinite(Number(value)))return sell(s,k,Number(value));
-    if(verb==="tradeAuto"&&s.levels.market===3){s.tradeAuto=!s.tradeAuto;return s.tradeAuto?"Surplus trading enabled.":"Surplus trading paused.";}
+    if (verb === "feed" && s.animals[k]) return feed(s, k);
+    if (verb === "care" && s.animals[k]) {
+      s.animals[k].care = 100;
+      return k === "dairy"
+        ? "Cows groomed. Herd comfort restored."
+        : "Fresh bedding laid. Flock comfort restored.";
+    }
+    if (verb === "collect" && s.animals[k]) return collect(s, k);
+    if (verb === "mill") return startMill(s);
+    if (verb === "reserve") {
+      s.mill.reserve = bounded(Number(value) || 0, 0, 24);
+      return "Wheat reserve updated.";
+    }
+    if (verb === "repair" && k in s.wear) {
+      if (s.wear[k] >= 99) return "Equipment is in excellent condition.";
+      const cost = Math.ceil((100 - s.wear[k]) * 0.55);
+      if (s.cash < cost) return "Repairs cost $" + cost + ".";
+      ledger(s, -cost, "Serviced " + facilities[k].name.toLowerCase());
+      s.wear[k] = 100;
+      return "Equipment serviced.";
+    }
+    if (verb === "upgrade" && facilities[k]) return upgrade(s, k);
+    if (verb === "priority" && ["balanced", ...producers].includes(value)) {
+      s.priority = value;
+      return "Pickup priority updated.";
+    }
+    if (verb === "dispatch") return dispatch(s);
+    if (verb === "accept") {
+      if (!s.contract.accepted) {
+        s.contract.accepted = true;
+        s.contract.started = s.elapsed;
+      }
+      return "Contract accepted.";
+    }
+    if (verb === "sell" && items[k] && Number.isFinite(Number(value)))
+      return sell(s, k, Number(value));
+    if (verb === "tradeAuto" && s.levels.market === 3) {
+      s.tradeAuto = !s.tradeAuto;
+      return s.tradeAuto
+        ? "Surplus trading enabled."
+        : "Surplus trading paused.";
+    }
     return "Choose a farm action.";
   }
-  const api={items,crops,facilities,contracts,keys,producers,fresh,tick,action,day,season,conditions,price,capacity,fleet,load,order,needed,possible,committed,total,inbound,yieldSize,stage,upgradeLock};
-  root.FarmSim=api;
-  if(typeof module!=="undefined"&&module.exports)module.exports=api;
-})(typeof window!=="undefined"?window:globalThis);
+  const api = {
+    items,
+    crops,
+    facilities,
+    contracts,
+    keys,
+    producers,
+    fresh,
+    tick,
+    action,
+    day,
+    season,
+    conditions,
+    price,
+    capacity,
+    fleet,
+    load,
+    order,
+    needed,
+    possible,
+    committed,
+    total,
+    inbound,
+    yieldSize,
+    stage,
+    upgradeLock,
+  };
+  root.FarmSim = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
