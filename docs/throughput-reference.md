@@ -28,6 +28,12 @@ Our design interpretation is that movement earns its space on screen when it exp
 
 That loop extends beyond grain. A flock consumes feed before eggs become available for collection. A regional mill consumes grain and energy before a finished batch reaches stock. Internal freight carries the existing product cost into another district. The Ledger recognizes realized contribution on a paid sale or settled order. It also shows the value of unsold stock at current market depth, allowing the operator to compare keeping grain for feed or processing with selling it today. [Fieldwork’s game systems](design.md)
 
+### Following a field investment in Fieldwork 8
+
+The farmhouse opens at 06:00 with the clock stopped. Headquarters occupies the inspector so the first land offer and the unworked meadow are visible together. Changing acreage, seed, buyer or financing recalculates the deed before the player signs. Signing places the field and assigns a farmhand. The new owner can leave the original instructions running, inspect the worker up close or open Finance while the first load moves.
+
+A cooperative’s price is a promise per unit. A deed’s dry and watered receipts are estimates for a whole harvest. The Finance panel counts only cargo the buyer has received. In a two-day spring trial with one worker on the smallest parcel, oats reached the buyer after 58.25 simulation seconds and earned $540 from 54 delivered units. Sunflowers first paid at 92.25 seconds and earned $828 from 36 units. The same field and labor produced a different wait for cash and a different sale value. [Reproducible eight-crop trial](../scripts/compare-estates.cjs) · [Prices and balances](design.md)
+
 ### Using the farm workspace in Fieldwork 7
 
 Throughput keeps its plant visible beside the control room and object inspector. Its production strip and fleet list fold independently. Fieldwork 6 kept the farm visible when opening Company, but the full Orders and Ledger screens replaced it. In Fieldwork 7, those tools open beside the farm. The crew and freight strip and operations log sit below it. [Throughput’s playable build](https://html-classic.itch.zone/html/20404159/index.html?v=1794260502) · [Fieldwork workspace](../dist/workspace.js)

@@ -149,7 +149,8 @@
   const profiles = {};
   const slot = () => (profile === "homestead" ? SAVE : SAVE + "-cooperative");
   function verifySave(v) {
-    const { crew, orderBook, dock, costing, shiftPlan, ...base } = S.fresh(),
+    const { crew, orderBook, dock, costing, shiftPlan, estate, ...base } =
+        S.fresh(),
       fkeys = Object.keys(S.facilities),
       goods = S.keys;
     const num = (n, max = Number.MAX_SAFE_INTEGER) =>
@@ -246,6 +247,8 @@
       throw Error("Invalid save");
     if (!S.husbandry.verify(v) || !S.economy.verify(v))
       throw Error("Invalid farm enterprises");
+    if (!Object.hasOwn(v, "estate")) S.estate.migrate(v);
+    if (!S.estate.verify(v)) throw Error("Invalid farm headquarters");
     if (!Object.hasOwn(v, "orderBook")) S.orders.init(v);
     if (!S.orders.verify(v)) throw Error("Invalid order book");
     if (v.dock === null) throw Error("Invalid loading bays");
@@ -264,7 +267,9 @@
       throw Error("Invalid shift readout");
     return v;
   }
-  let state = S.fresh(),
+  const isFounding = () => state.estate.status === "pending";
+  const farmName = () => state.estate.name || "Farm headquarters";
+  let state = S.fresh("homestead"),
     saveAvailable = true,
     loadIssue = false,
     unreadSave = null;
@@ -291,7 +296,7 @@
   let modal = null,
     modalKey = null,
     zoom = 1,
-    camera = "auto",
+    camera = "estate",
     following = null,
     toastTimer,
     feedback = "",
@@ -382,7 +387,7 @@
       return;
     save();
     profiles[profile] = state;
-    camera = "auto";
+    camera = "estate";
     zoom = 1;
     profile = next;
     try {
@@ -393,23 +398,35 @@
       }
     } catch {}
     let restored = profiles[next];
+    let archived = false;
     if (!restored) {
       try {
         const raw = localStorage.getItem(slot());
-        if (raw) restored = verifySave(JSON.parse(raw));
-      } catch {}
+        if (raw) {
+          unreadSave = raw;
+          restored = verifySave(JSON.parse(raw));
+          unreadSave = null;
+        }
+      } catch {
+        // save() preserves the original bytes before starting this slot again.
+        archived = unreadSave !== null;
+      }
     }
-    state = restored || (next === "cooperative" ? I.openShift() : S.fresh());
+    state =
+      restored ||
+      (next === "cooperative" ? I.openShift() : S.fresh("homestead"));
     I.init(state);
     closeModal();
     resetViews();
     clock = state.elapsed;
     save();
-    pageTo(next === "cooperative" ? "industry" : "farm", "reset");
+    pageTo(homeRoute(), "reset");
     toast(
-      next === "cooperative"
-        ? "Established cooperative loaded."
-        : "Homestead loaded.",
+      archived && saveAvailable
+        ? "A recovery copy of this scenario’s unreadable save was kept locally."
+        : next === "cooperative"
+          ? "Established cooperative loaded."
+          : "Homestead loaded.",
     );
   }
   function chime(high = false) {
@@ -441,18 +458,19 @@
   };
   const toolsByRoute = {
     farm: ["Farm inspector", "control-inspector"],
+    estate: ["Farm headquarters", "estate-desk"],
     plan: ["Field plan", "control-inspector"],
     supply: ["Supplies", "control-inspector"],
     company: ["Company", "control-inspector"],
     orders: ["County orders", "order-desk"],
     agriculture: ["Crops & livestock", "agriculture-desk"],
-    roads: ["Land & roads", "farm-extra"],
+    roads: ["Road survey", "farm-extra"],
     flow: ["Flow report", "farm-extra"],
     industry: ["Industrial districts", "industry-page"],
     market: ["Farm market", "market-page"],
     ledger: ["Farm ledger", "ledger-page"],
     staff: ["Staff & quarters", "management-panel"],
-    equipment: ["Equipment & land", "management-panel"],
+    equipment: ["Farm equipment", "management-panel"],
     contract: ["County contract", "management-panel"],
     facility: ["Facility management", "management-panel"],
     inspect: ["Farm inspector", "control-inspector"],
@@ -472,6 +490,10 @@
     dockTrail = [],
     selectedEntity = { kind: "plot", id: 0 };
   const routeKey = () => route.split("/")[0];
+  function homeRoute() {
+    if (profile === "cooperative") return "industry";
+    return state.estate.status === "legacy" ? "farm" : "estate";
+  }
   function industryRoute(district, view, plant = null) {
     if (!plant && district === 0 && view === "map") return "industry";
     return (
@@ -482,6 +504,13 @@
     const [name, ...params] = String(value || "farm")
       .replace(/^#/, "")
       .split("/");
+    if (isFounding() || name === "hq") return "estate";
+    if (name === "estate") {
+      const tab = params[0];
+      return ["land", "capital", "research"].includes(tab)
+        ? "estate/" + tab
+        : "estate";
+    }
     if (name === "control" || name === "map") return "farm";
     if (name === "crewshop") return "staff";
     if (name === "market")
@@ -533,6 +562,7 @@
   function applyRoute() {
     const [key, ...parameters] = route.split("/");
     if (Object.hasOwn(stations, key)) control.showTab(stations[key]);
+    if (key === "estate") estateUI.showTab(parameters[0] || "fields");
     if (key === "inspect") {
       const [kind, target] = parameters;
       selectedEntity = {
@@ -552,7 +582,7 @@
         : toolsByRoute[key][0];
     $("dock-back").disabled = !dockTrail.length;
     $("dock-home").disabled =
-      key === "inspect" || (key === "farm" && !narrow.matches);
+      isFounding() || key === "inspect" || (key === "farm" && !narrow.matches);
     $("workspace-dock").dataset.workspaceView = key;
     update();
     $(bodyFor(key)).scrollTop = dockScroll.get(route) || 0;
@@ -587,7 +617,7 @@
     else if (!route && next !== "farm") previous = ["farm"];
     const old = route;
     route = next;
-    dockTrail = previous.slice(-24);
+    dockTrail = isFounding() ? [] : previous.slice(-24);
     if (
       mode !== "browser" ||
       location.hash !== "#" + next ||
@@ -744,10 +774,12 @@
     return !Object.hasOwn(S.crew.buildCosts, k) || state.crew.built[k];
   }
   function resetViews() {
+    endWorkerWatch();
     following = null;
     selectedEntity = { kind: "plot", id: 0 };
     dockScroll.clear();
     workspace.reset();
+    estateUI.reset();
     window.FarmCostUI.reset();
     desk.reset();
     control.reset();
@@ -757,6 +789,7 @@
   }
   function focusEntity(kind, id, locate = true) {
     closeModal();
+    endWorkerWatch();
     if (kind === "trip" && typeof id === "number")
       id = state.trips.find((t) => t.cartId === id)?.id;
     if (kind === "plot") {
@@ -773,6 +806,39 @@
     };
     if (locate) zoom = 1;
     inspect(kind, id);
+  }
+  function endWorkerWatch() {
+    if (camera === "worker") {
+      camera = "estate";
+      zoom = 1;
+    }
+  }
+  function watchButton(id) {
+    const active =
+      camera === "worker" &&
+      following?.kind === "worker" &&
+      following.id === id;
+    return (
+      '<button class="secondary compact" data-watch-worker="' +
+      id +
+      '" aria-pressed="' +
+      active +
+      '">' +
+      (active ? "Stop watching" : "Watch worker") +
+      "</button>"
+    );
+  }
+  function watchWorker(id) {
+    if (!state.crew.workers.some((worker) => worker.id === id)) return;
+    if (camera === "worker" && following?.id === id) {
+      command("fit");
+      return;
+    }
+    following = { kind: "worker", id, fromOrders: following?.fromOrders };
+    camera = "worker";
+    zoom = 1;
+    update();
+    draw();
   }
   function followPanel() {
     const el = $("map-follow");
@@ -799,7 +865,7 @@
               S.facilities[trip.to].name;
     } else if (kind === "worker") {
       const w = state.crew.workers.find((w) => w.id === id);
-      title = C.people[id];
+      title = (camera === "worker" ? "Watching " : "") + C.people[id];
       detail = w ? crewStatus(w) : "Off shift";
     } else if (kind === "plot") {
       title = C.names[id];
@@ -826,6 +892,7 @@
         (following.fromOrders
           ? button("back-to-order", "Back to order", "secondary compact")
           : "") +
+        (kind === "worker" ? watchButton(id) : "") +
         button("unfollow", "Clear selection", "secondary compact") +
         "</div>",
     );
@@ -839,8 +906,14 @@
   function draw() {
     if (routeKey() === "industry" && !allDockHidden()) works.draw(clock);
     if (!window.FarmWorld) return;
+    const climate = S.estate.climate(state);
     window.FarmWorld.draw($("world"), {
       time: clock,
+      elapsed: state.elapsed,
+      estate: state.estate,
+      weather: climate.weather,
+      climate,
+      landSurvey: route === "estate/land",
       roadOverlay: planner.overlayForMap(routeKey()),
       zoom,
       routes: state.settings.routes,
@@ -856,12 +929,12 @@
       dock: S.dock.view(state),
       waiting: state.waiting,
       focusWorker: following?.kind === "worker" ? following.id : null,
+      trackWorker:
+        camera === "worker" && following?.kind === "worker"
+          ? following.id
+          : null,
       focusTrip: following?.kind === "trip" ? following.id : null,
-      focus:
-        camera === "acre" ||
-        (camera === "auto" &&
-          state.crew.plots.length === 1 &&
-          !Object.values(state.crew.built).some(Boolean)),
+      focus: camera === "acre",
       hauls: state.trips.map((t) => ({
         id: t.id,
         cartId: t.cartId,
@@ -877,26 +950,34 @@
         loaded: t.phase !== "collect" && t.purpose !== "return",
       })),
     });
-    const pins = window.FarmWorld.anchors($("world")),
-      p = pins.field;
-    if (!p) return;
+    const pins = window.FarmWorld.anchors($("world"));
+    const pin = (point, attributes, symbol, label) =>
+      '<button class="pin" ' +
+      attributes +
+      ' style="left:' +
+      point.x.toFixed(1) +
+      "px;top:" +
+      point.y.toFixed(1) +
+      'px">' +
+      icon(symbol) +
+      esc(label) +
+      "</button>";
+    const markers = [];
+    if (pins.hq)
+      markers.push(pin(pins.hq, 'data-tab="estate"', "book", "Farm HQ"));
     const lot = state.crew.plots[state.crew.selected];
-    const label =
-      C.names[state.crew.selected] +
-      (lot.order ? " · " + C.tasks[lot.order.task] : "");
-    const x = p.x,
-      y = p.y;
-    put(
-      $("pins"),
-      '<button class="pin" data-facility="field" style="left:' +
-        x.toFixed(1) +
-        "px;top:" +
-        y.toFixed(1) +
-        'px">' +
-        icon("wheat") +
-        label +
-        "</button>",
-    );
+    if (pins.field && lot) {
+      const job = lot.order ? " · " + C.tasks[lot.order.task] : "";
+      markers.push(
+        pin(
+          pins.field,
+          'data-facility="field"',
+          "wheat",
+          C.names[state.crew.selected] + job,
+        ),
+      );
+    }
+    put($("pins"), markers.join(""));
   }
   const upgradeNotes = {
     field: [
@@ -1242,7 +1323,10 @@
       '</div><div class="dialog-section"><h3>Surveyed land · ' +
       c.plots.length +
       " / 4 acres</h3>";
-    if (c.plots.length < 4)
+    if (state.estate.status === "founded")
+      html +=
+        '<button class="secondary" data-tab="estate/land">Review land packages</button>';
+    else if (c.plots.length < 4)
       html += option(
         "land",
         "",
@@ -1462,8 +1546,12 @@
   function guide() {
     const steps = [
       [
-        "Your first delivery",
-        "Start field routine plants and harvests Home Acre with your first farmer. Enable automatic dispatch to send the wheat to the bakery as it reaches the barn. The receipt pays when all twelve units arrive. Choose Plan for crop, priority, watering and fertilizer settings, or inspect the acre to issue one job at a time.",
+        "Found your farm",
+        "At the farm headquarters, name your business, choose a land package and a first crop, then compare funding and sales terms. The clock waits while you decide. Opening the farm starts repeating fieldwork. Harvests go to the standing buyer, the spot market or your own barn, according to the choice you sign.",
+      ],
+      [
+        "Your first county delivery",
+        "A field routine plants and harvests with the available crew. Enable automatic dispatch to send the wheat to the bakery as it reaches the barn. The receipt pays when all twelve units arrive. Choose Plan for crop, priority, watering and fertilizer settings, or inspect the acre to issue one job at a time.",
       ],
       [
         "Sow, water and fertilize",
@@ -1483,7 +1571,7 @@
       ],
       [
         "Track an order",
-        "Orders shows what has reached the customer, what is moving, and what still needs growing. Choose a dispatch rule or send available goods yourself. Select a load or farmhand to locate it on the map.",
+        "Orders shows what has reached the customer, what is moving, and what still needs growing. Choose a dispatch rule or send available goods yourself. Select a load or farmhand to locate it on the map. Choose Watch worker in a farmhand’s inspector for a close view as they work. Fit farm returns to the estate.",
       ],
       [
         "Read the books",
@@ -1554,7 +1642,7 @@
   function scenarioSettings() {
     const other = profile === "homestead" ? "cooperative" : "homestead";
     return (
-      '<div class="dialog-section"><h3>Farm scenarios</h3><p class="hint">Each scenario has its own save. Homestead begins with hand tools. Established cooperative opens one simulated minute into an automated shift, with a live traffic and production history.</p><button class="secondary" data-profile="' +
+      '<div class="dialog-section"><h3>Farm scenarios</h3><p class="hint">Each scenario has its own save. Homestead opens at the farm office. Choose land, seed, financing and a sales agreement to begin. Established cooperative opens one simulated minute into an automated shift, with a live traffic and production history.</p><button class="secondary" data-profile="' +
       other +
       '">Switch to ' +
       (other === "cooperative" ? "established cooperative" : "homestead") +
@@ -1566,12 +1654,17 @@
       '<h2>Game settings</h2><div class="dialog-section">' +
       summary(
         "Farm clock",
-        state.settings.paused
+        isFounding() || state.settings.paused
           ? "Paused"
           : "Running at " + state.settings.speed + "×",
       ) +
       '<div class="action-group">' +
-      button("pause", state.settings.paused ? "Resume farm" : "Pause farm") +
+      (isFounding()
+        ? ""
+        : button(
+            "pause",
+            state.settings.paused ? "Resume farm" : "Pause farm",
+          )) +
       button("sound", "Sound · " + (state.settings.sound ? "on" : "off")) +
       '</div></div><div class="dialog-section"><h3>Save your farm</h3><p class="hint">Progress saves in this browser. Export your farm to move between devices or between the hosted and offline game.</p><div class="action-group">' +
       button("export", "Export save", "primary") +
@@ -1625,7 +1718,7 @@
       h = tour();
     }
     if (modal === "guide") {
-      type = "Clover Creek Farm";
+      type = farmName();
       h = guide();
     }
     if (modal === "settings") {
@@ -1644,7 +1737,7 @@
       type = "County fair";
       h =
         sprite("field") +
-        '<h2>Blue ribbon farm</h2><p class="hint">Clover Creek fulfilled all six county contracts. Your farm stays open for more orders.</p>' +
+        '<h2>Blue ribbon farm</h2><p class="hint">Your farm fulfilled all six county contracts. Your farm stays open for more orders.</p>' +
         summary("Units shipped", state.shipped) +
         summary("Farm balance", fmt(state.cash)) +
         '<div class="action-group">' +
@@ -1796,11 +1889,13 @@
             .slice(0, 6)
             .map((t) =>
               summary(
-                (t.buyer
-                  ? "Local buyer"
-                  : t.purpose === "sale"
-                    ? "Spot sale"
-                    : "Contract") +
+                (t.estateOutlet === "cooperative"
+                  ? "Standing cooperative sale"
+                  : t.buyer
+                    ? "Local buyer"
+                    : t.purpose === "sale"
+                      ? "Spot sale"
+                      : "Contract") +
                   " · " +
                   S.items[t.item].name,
                 t.qty + " units",
@@ -1846,7 +1941,10 @@
       state,
       '<div class="ledger-grid cash-history"><section class="sheet"><div class="sheet-head"><h2>Cash history</h2><span>Lifetime</span></div>' +
         summary("Starting capital", fmt(state.industry.capital)) +
-        summary("Credit outstanding", fmt(state.industry.debt)) +
+        summary(
+          "Credit outstanding",
+          fmt(state.estate.debt + state.industry.debt),
+        ) +
         summary("Sales & contracts", fmt(state.sales)) +
         summary("Inputs, equipment & service", fmt(state.costs)) +
         summary(
@@ -1876,17 +1974,33 @@
     );
   }
   function update() {
+    const title = farmName();
+    $("page-title").textContent = title;
+    $("farm-sign").textContent = title;
+    document.title = "Fieldwork · " + title;
+    const climate = S.estate.climate(state);
+    const minutes = Math.floor(climate.hour * 60);
+    const hourText =
+      String(Math.floor(minutes / 60)).padStart(2, "0") +
+      ":" +
+      String(minutes % 60).padStart(2, "0");
+    $("farm-time").textContent = hourText;
+    $("farm-time").dateTime = hourText;
+    $("farm-time").title = climate.phase + " · local farm time";
+    $("weather-readout").textContent = climate.weather;
+    $("season").dataset.season = climate.season;
     $("day").textContent = "Day " + String(S.day(state)).padStart(2, "0");
     $("cash").textContent = fmt(state.cash);
+    document.body.dataset.estateStatus = state.estate.status;
     $("season").textContent =
       S.season(state) + " · Year " + (1 + Math.floor((S.day(state) - 1) / 28));
     const weather = document.querySelector(".status-ico");
-    weather.title = S.conditions(state);
-    weather.setAttribute("aria-label", S.conditions(state));
+    weather.title = climate.summary;
+    weather.setAttribute("aria-label", climate.summary);
     put(
       weather,
       icon(
-        S.conditions(state) === "Rainy" || S.conditions(state) === "Overcast"
+        ["Rainy", "Heavy rain", "Overcast", "Frost"].includes(climate.weather)
           ? "cloud"
           : "sun",
       ),
@@ -1905,9 +2019,20 @@
     $("control-content").hidden = !compact;
     workspace.render();
     if (compact) control.render();
-    shift.render();
+    $("control-fleet").hidden = isFounding();
+    $("shift-log").hidden = isFounding();
+    if (isFounding()) {
+      put(
+        $("shift-strip"),
+        '<div class="shift-clock"><small>Farm day 1</small><strong>0:00</strong></div>' +
+          '<div class="shift-kpi"><small>Farm clock</small><strong>Paused at opening</strong></div>',
+      );
+    } else {
+      shift.render();
+    }
     followPanel();
-    if (key === "agriculture") agriculture.render();
+    if (key === "estate") estateUI.render();
+    else if (key === "agriculture") agriculture.render();
     else if (key === "orders") desk.render();
     else if (key === "roads" || key === "flow")
       planner.render(key === "roads" ? "plan" : "flow");
@@ -1924,12 +2049,9 @@
       put($("management-panel"), html);
     }
     $("routes").setAttribute("aria-pressed", String(state.settings.routes));
-    const focused =
-      camera === "acre" ||
-      (camera === "auto" &&
-        state.crew.plots.length === 1 &&
-        !Object.values(state.crew.built).some(Boolean));
-    $("camera").textContent = focused ? "Estate view" : "Acre view";
+    $("camera").disabled = !state.crew.plots.length;
+    $("routes").disabled = isFounding();
+    $("camera").textContent = camera === "estate" ? "Acre view" : "Estate view";
     $("zoom").textContent = Math.round(zoom * 100) + "%";
     renderDialog();
   }
@@ -1938,8 +2060,10 @@
       case "dock-back":
         return dockBack();
       case "dock-home":
+        if (isFounding()) return pageTo("estate");
         return inspect(selectedEntity.kind, selectedEntity.id);
       case "pause":
+        if (isFounding()) return;
         state.settings.paused = !state.settings.paused;
         break;
       case "routes":
@@ -1949,16 +2073,14 @@
         state.settings.sound = !state.settings.sound;
         chime();
         break;
-      case "camera": {
-        const focused =
-          camera === "acre" ||
-          (camera === "auto" &&
-            state.crew.plots.length === 1 &&
-            !Object.values(state.crew.built).some(Boolean));
-        camera = focused ? "estate" : "acre";
+      case "fit":
+        camera = "estate";
         zoom = 1;
         break;
-      }
+      case "camera":
+        camera = camera === "estate" ? "acre" : "estate";
+        zoom = 1;
+        break;
       case "zoomin":
         zoom = Math.min(1.6, +(zoom + 0.15).toFixed(2));
         break;
@@ -1996,12 +2118,14 @@
         showModal(v);
         break;
       case "unfollow":
+        endWorkerWatch();
         following = null;
         break;
       case "orders":
         desk.openCurrent();
       // The order summary always opens the active county order.
       case "back-to-order":
+        endWorkerWatch();
         following = null;
         closeModal();
         pageTo("orders");
@@ -2015,15 +2139,20 @@
         pageTo("market");
         break;
       case "reset":
-        state = profile === "cooperative" ? I.openShift() : S.fresh();
+        state =
+          profile === "cooperative" ? I.openShift() : S.fresh("homestead");
         I.init(state);
         resetViews();
         clock = state.elapsed;
         zoom = 1;
-        camera = "auto";
+        camera = "estate";
         closeModal();
-        pageTo("farm", "reset");
-        toast("A fresh season at Clover Creek Farm.");
+        pageTo(homeRoute(), "reset");
+        toast(
+          isFounding()
+            ? "Your farm office is ready."
+            : "A new cooperative shift is ready.",
+        );
         break;
       case "export": {
         const blob = new Blob([JSON.stringify(state, null, 2)], {
@@ -2047,7 +2176,14 @@
     save();
   }
   function perform(verb, k, val) {
+    const opening = isFounding();
     const msg = S.action(state, verb, k, val);
+    if (opening && !isFounding()) {
+      zoom = 1;
+      camera = "estate";
+      clock = state.elapsed;
+      pageTo("estate", "reset");
+    }
     chime(verb === "upgrade");
     if (modal) feedback = msg;
     else toast(msg);
@@ -2077,7 +2213,7 @@
       pageTo("farm");
       return;
     }
-    if (workspace.click(b)) return;
+    if (workspace.click(b) || estateUI.click(b)) return;
     if (Object.hasOwn(marketTabs, b.dataset.marketView)) {
       pageTo(
         b.dataset.marketView === "buyers"
@@ -2099,6 +2235,10 @@
     if (b.dataset.plan) {
       planner.click(b.dataset.plan, b.dataset.v);
       update();
+      return;
+    }
+    if (b.dataset.watchWorker !== undefined) {
+      watchWorker(Number(b.dataset.watchWorker));
       return;
     }
     if (b.dataset.followWorker !== undefined) {
@@ -2155,16 +2295,17 @@
     } else if (b.dataset.act)
       perform(b.dataset.act, b.dataset.key, b.dataset.val);
     else if (b.dataset.do) command(b.dataset.do);
-    else if (b.dataset.speed) {
+    else if (b.dataset.speed && !isFounding()) {
       state.settings.speed = Number(b.dataset.speed);
       state.settings.paused = false;
       update();
       save();
     }
   });
+  document.addEventListener("input", (e) => estateUI.input(e.target));
   document.addEventListener("change", (e) => {
     const b = e.target;
-    if (workspace.change(b)) return;
+    if (workspace.change(b) || estateUI.change(b)) return;
     if (planner.change(b.dataset.set, b.value)) {
       b.blur();
       update();
@@ -2197,7 +2338,9 @@
       return;
     }
     const k = window.FarmWorld?.hit($("world"), e.clientX, e.clientY);
-    if (k?.startsWith("plot-")) inspect("plot", Number(k.slice(5)));
+    if (k === "hq") pageTo("estate");
+    else if (k?.startsWith("land-")) pageTo("estate/land");
+    else if (k?.startsWith("plot-")) inspect("plot", Number(k.slice(5)));
     else if (k) inspect("facility", k);
   });
   $("dialog").addEventListener("close", () => {
@@ -2239,7 +2382,7 @@
       e.preventDefault();
       command("pause");
     }
-    if (["1", "2", "4"].includes(e.key)) {
+    if (!isFounding() && ["1", "2", "4"].includes(e.key)) {
       state.settings.speed = Number(e.key);
       state.settings.paused = false;
       save();
@@ -2257,8 +2400,7 @@
       feedback = "Save imported. Welcome back to your farm.";
       clock = state.elapsed;
       save();
-      update();
-      draw();
+      pageTo(route, "reset");
     } catch {
       feedback =
         "This file is not a valid Fieldwork save. Your current farm is safe.";
@@ -2268,7 +2410,7 @@
   });
   window.addEventListener("resize", draw);
   function restoreLocation() {
-    const target = location.hash.slice(1) || "farm";
+    const target = location.hash.slice(1) || homeRoute();
     if (canonicalRoute(target) !== route) pageTo(target, "browser");
   }
   window.addEventListener("popstate", restoreLocation);
@@ -2284,7 +2426,7 @@
     const dt = Math.min(0.25, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
     if (!document.hidden) {
-      if (!state.settings.paused) {
+      if (!isFounding() && !state.settings.paused) {
         const step = dt * state.settings.speed;
         const won = state.won,
           completed = state.completed;
@@ -2392,6 +2534,8 @@
     fmt,
   });
   function inspect(kind, id) {
+    if (kind === "hq" || (kind === "facility" && id === "hq"))
+      return pageTo("estate");
     if (kind === "field") {
       kind = "plot";
       id = state.crew.selected;
@@ -2433,6 +2577,7 @@
     facilityPanel,
     crewPanel,
     crewStatus,
+    watchButton,
     open: showModal,
     pageTo,
     focus: focusEntity,
@@ -2444,20 +2589,32 @@
     managePlan: () => pageTo("plan"),
     showTab: (tab) => pageTo(tab === "orders" ? "farm" : tab),
   });
-  const workspace = window.FarmWorkspaceNav.create({
+  const estateUI = window.FarmEstateUI.create({
+    state: () => state,
     put,
     esc,
     icon,
-    route: routeKey,
+    fmt,
+    btn,
+    select,
+    gauge,
+    perform,
+    inspect,
+    go: pageTo,
+  });
+  const workspace = window.FarmWorkspaceNav.create({
+    founding: isFounding,
+    managed: () => state.estate.status === "founded",
+    put,
+    esc,
+    icon,
+    route: () => route,
     go: pageTo,
     onLayout: draw,
   });
   resizeDock();
   clock = state.elapsed;
-  pageTo(
-    location.hash.slice(1) || (profile === "cooperative" ? "industry" : "farm"),
-    "browser",
-  );
+  pageTo(location.hash.slice(1) || homeRoute(), "browser");
   save();
   if (loadIssue)
     toast("Local save unavailable. You can import a saved farm in Settings.");

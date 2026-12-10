@@ -9,39 +9,46 @@
     <meta name="theme-color" content="#223d30" />
     <meta
       name="description"
-      content="Grow Clover Creek Farm from hand tools to autonomous tractors. Build regional food factories, automate supply chains and fill freight contracts in an original pixel-art farming simulator."
+      content="Name your farm, buy land, choose crops and buyers, and grow from a single field to an automated regional food business."
     />
-    <title>Fieldwork · Clover Creek Farm</title>
+    <title>Fieldwork · Farm Headquarters</title>
     <link rel="icon" href="assets/tractor.png" />
-    <link rel="stylesheet" href="style.css?v=7.0.0" />
-    <link rel="stylesheet" href="agriculture.css?v=7.0.0" />
-    <script defer src="agriculture.js?v=7.0.0"></script>
-    <script defer src="economy.js?v=7.0.0"></script>
-    <script defer src="network.js?v=7.0.0"></script>
-    <link rel="stylesheet" href="orders.css?v=7.0.0" />
-    <link rel="stylesheet" href="control-room.css?v=7.0.0" />
-    <link rel="stylesheet" href="workspace.css?v=7.0.0" />
-    <link rel="stylesheet" href="splitters.css?v=7.0.0" />
-    <script defer src="costing.js?v=7.0.0"></script>
-    <script defer src="dock.js?v=7.0.0"></script>
-    <script defer src="orders.js?v=7.0.0"></script>
-    <script defer src="husbandry.js?v=7.0.0"></script>
-    <script defer src="crew.js?v=7.0.0"></script>
-    <script defer src="shift-plan.js?v=7.0.0"></script>
-    <script defer src="sim.js?v=7.0.0"></script>
-    <script defer src="industry.js?v=7.0.0"></script>
-    <script defer src="industry-world.js?v=7.0.0"></script>
-    <script defer src="industry-ui.js?v=7.0.0"></script>
-    <script defer src="world.js?v=7.0.0"></script>
-    <script defer src="farm-plan.js?v=7.0.0"></script>
-    <script defer src="costing-ui.js?v=7.0.0"></script>
-    <script defer src="order-ui.js?v=7.0.0"></script>
-    <script defer src="agriculture-ui.js?v=7.0.0"></script>
-    <script defer src="control-room.js?v=7.0.0"></script>
-    <script defer src="shift-display.js?v=7.0.0"></script>
-    <script defer src="workspace.js?v=7.0.0"></script>
-    <script defer src="dock-resize.js?v=7.0.0"></script>
-    <script defer src="app.js?v=7.0.0"></script>
+    <link rel="stylesheet" href="style.css?v=8.0.0" />
+    <link rel="stylesheet" href="agriculture.css?v=8.0.0" />
+    <script defer src="estate.js?v=8.0.0"></script>
+    <script defer src="agriculture.js?v=8.0.0"></script>
+    <script defer src="economy.js?v=8.0.0"></script>
+    <script defer src="network.js?v=8.0.0"></script>
+    <link rel="stylesheet" href="orders.css?v=8.0.0" />
+    <link rel="stylesheet" href="control-room.css?v=8.0.0" />
+    <link rel="stylesheet" href="workspace.css?v=8.0.0" />
+    <link rel="stylesheet" href="splitters.css?v=8.0.0" />
+    <link rel="stylesheet" href="estate-ui.css?v=8.0.0" />
+    <link rel="stylesheet" href="embed.css?v=8.0.0" />
+    <script defer src="embed.js?v=8.0.0"></script>
+    <script defer src="costing.js?v=8.0.0"></script>
+    <script defer src="dock.js?v=8.0.0"></script>
+    <script defer src="orders.js?v=8.0.0"></script>
+    <script defer src="husbandry.js?v=8.0.0"></script>
+    <script defer src="crew.js?v=8.0.0"></script>
+    <script defer src="shift-plan.js?v=8.0.0"></script>
+    <script defer src="sim.js?v=8.0.0"></script>
+    <script defer src="industry.js?v=8.0.0"></script>
+    <script defer src="industry-world.js?v=8.0.0"></script>
+    <script defer src="industry-ui.js?v=8.0.0"></script>
+    <script defer src="world.js?v=8.0.0"></script>
+    <script defer src="estate-actors.js?v=8.0.0"></script>
+    <script defer src="estate-world.js?v=8.0.0"></script>
+    <script defer src="farm-plan.js?v=8.0.0"></script>
+    <script defer src="costing-ui.js?v=8.0.0"></script>
+    <script defer src="order-ui.js?v=8.0.0"></script>
+    <script defer src="agriculture-ui.js?v=8.0.0"></script>
+    <script defer src="control-room.js?v=8.0.0"></script>
+    <script defer src="shift-display.js?v=8.0.0"></script>
+    <script defer src="estate-ui.js?v=8.0.0"></script>
+    <script defer src="workspace.js?v=8.0.0"></script>
+    <script defer src="dock-resize.js?v=8.0.0"></script>
+    <script defer src="app.js?v=8.0.0"></script>
   </head>
   <body>
     <header class="topbar">
@@ -82,14 +89,16 @@
           <div class="eyebrow title-kicker">
             <span class="little-line"></span> WILLOW COUNTY
           </div>
-          <h1 id="page-title">Clover Creek Farm</h1>
+          <h1 id="page-title">Farm headquarters</h1>
         </div>
         <div class="statusbar">
           <div class="status-item">
             <span class="status-ico weather"><i data-icon="sun"></i></span>
             <div>
-              <small id="season">Spring · Year 1</small
-              ><strong id="day">Day 01</strong>
+              <small id="season">Spring · Year 1</small>
+              <strong id="day">Day 01</strong>
+              <time id="farm-time">06:00</time>
+              <small id="weather-readout">Sunny</small>
             </div>
           </div>
           <div class="status-item balance">
@@ -128,7 +137,7 @@
               <div class="map-scene" id="mapscene">
                 <canvas
                   id="world"
-                  aria-label="Interactive pixel-art map of Clover Creek Farm. Inspect people, fields and buildings on the map or use the adjacent controls."
+                  aria-label="Interactive illustrated farm map. Inspect the headquarters, people, fields and buildings on the map or use the adjacent controls."
                 ></canvas>
                 <div class="map-top">
                   <span class="map-badge"
@@ -165,6 +174,14 @@
                       +
                     </button>
                   </div>
+                  <button
+                    class="map-control"
+                    data-do="fit"
+                    aria-label="Fit farm"
+                    title="Fit farm"
+                  >
+                    Fit farm
+                  </button>
                   <button
                     class="expand"
                     data-do="expand"
@@ -206,6 +223,11 @@
               </header>
               <div id="control-inspector" aria-label="Farm inspector"></div>
               <div id="handheld-station" hidden></div>
+              <section
+                id="estate-desk"
+                aria-label="Farm headquarters"
+                hidden
+              ></section>
               <div id="farm-extra" hidden></div>
               <div id="order-desk" hidden></div>
               <div id="agriculture-desk" hidden></div>
@@ -231,7 +253,9 @@
         </div>
       </div>
       <footer>
-        <span><i data-icon="sprout"></i> Clover Creek Farm</span
+        <span
+          ><i data-icon="sprout"></i>
+          <span id="farm-sign">Farm headquarters</span></span
         ><button data-do="settings" id="save-status">
           <i data-icon="check"></i> Saved locally
         </button>

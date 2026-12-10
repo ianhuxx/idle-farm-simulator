@@ -1,4 +1,16 @@
 """Player-facing navigation shared by the packaged browser checks."""
+from pathlib import Path
+
+
+def load_v7_starter(page):
+    """Exercise the management workflows of an existing farm after an update."""
+    fixture = Path(__file__).parent / "fixtures" / "unworked-v7.json"
+    page.get_by_role("button", name="Game settings", exact=True).click()
+    page.locator("#save-import").set_input_files(fixture)
+    page.get_by_text("Save imported. Welcome back to your farm.", exact=True).wait_for()
+    page.get_by_role("button", name="Close dialog", exact=True).click()
+    navigate(page, "farm")
+
 
 
 def navigate(page, route):

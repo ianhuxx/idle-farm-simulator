@@ -2,7 +2,7 @@
 
 ## Title
 
-Fieldwork — Clover Creek Farm
+Fieldwork
 
 ## Project URL
 
@@ -10,15 +10,15 @@ Use the suggested slug `fieldwork-clover-creek-farm`. If available, the address 
 
 ## Short description or tagline
 
-Sow one acre by hand. Build the roads, hire the crew, and keep a regional food empire supplied.
+Name a farm, choose its first crop, and watch one farmhand grow it into a regional food business.
 
 ## Description
 
-The village bakery needs twelve wheat. Robin has one bare acre, a basket that holds four units, and a long walk back from the far row. Give Robin a repeating wheat assignment and watch the field change one tile at a time. Grain reaches the barn only when someone brings it home.
+You start with a farmhouse, a meadow and $1,250. What will you grow here? Name the farm, compare three land packages and choose your crop and buyer. Keep cash available for seed and equipment, or borrow against the first deed and carry an interest bill into the next day.
 
-In **Fieldwork**, you decide where the next dollar goes. Hire a grower, buy a bigger basket, extend the field, or put gravel on the busiest road. Open the farm survey to choose gates and build shortcuts. Record a baseline in the flow report, then see how the next shift compares. Four adjoining parcels can grow to 120 tiles, with a crew of up to eight and equipment ranging from hand tools to self-driving tractors.
+Robin handles the fieldwork. Watch the farmer walk a row, cast seed, tend the plants, cut a ripe crop, lift the basket and carry it home. Harvests can go to a standing cooperative buyer, the open market or your own stores. The cart has to make the trip before the buyer pays. Set each field's next crop and leave those instructions running.
 
-Watch the farm while you work. Open the equipment shop beside the map to buy Robin a bigger basket, then watch the next trip. Pull up the ledger while a cart is on the road and see the payment arrive. The same workspace holds crop plans, livestock, roads and the regional factory tools. Drag the side panels to suit your screen or press **F** to watch the farm fill the workspace.
+Dawn, daylight, dusk and night pass over the same 2.5D farm. A heatwave, a wet field or a freezing night can change what the crew and crops accomplish. Read the forecast before investing in drip irrigation, drainage, frost protection or yard lighting. Pause to compare your options. Buy a larger field or a neighboring holding with access included.
 
 Follow a bakery order from the furrow to the customer. Click a load to find its cart on the map. Send each basket as it arrives, wait for a full cart, or stage a whole order. If workers and wagons start queuing at the barn, buy a second loading bay and measure the difference.
 
@@ -26,18 +26,18 @@ Choose among eight crops. Follow spring oats with field peas, compare the season
 
 Stock cattle, sheep or dairy goats in the pasture and hens or ducks in the poultry yard. Expand the pens, grow feed and choose a ration. Sell wool to a spinner, turn goat milk into chèvre, or bake duck-egg biscuits at the railhead. Your Ledger shows what each product cost to make and what each buyer actually paid.
 
-The first bakery delivery unlocks a lease at **Clover Railhead**. Here, a biscuit order can keep half the farm busy. The mill needs wheat, the creamery needs milk, and the bakery needs their flour and butter along with eggs. Watch the loads move, find out what’s holding up the ovens, and decide where your next dollar goes.
+Sending twelve units through your field sales agreements unlocks a lease at **Clover Railhead**. Completing the first bakery contract also qualifies. Here, a biscuit order can keep half the farm busy. The mill needs wheat, the creamery needs milk, and the bakery needs their flour and butter along with eggs. Watch the loads move, find out what’s holding up the ovens, and decide where your next dollar goes.
 
 Expand into **Milltown Works** and **Harbor Exchange**, where faster processing and better export prices open up new choices. Staff nine departments to buy ingredients, plan batches, service equipment and dispatch freight. Inspect why Purchasing is waiting for a milk delivery, adjust its cash reserve, then check how much your last biscuit order earned after ingredient and processing costs.
 
 **Choose your start**
 
-- **Homestead** begins with one bare field, one worker, free wheat seed, and the village bakery order.
+- **Homestead** starts at a farmhouse on an unworked meadow. You choose the first deed, crop and financing.
 - **Established Cooperative** begins with a staffed factory and freight already booked. Choose it in Settings to jump straight into automation. Each scenario has its own save.
 
 ## How to play
 
-Choose **Start field routine** on the first bakery order. Robin sows and harvests wheat, then starts again. Choose **Enable automatic dispatch** to release wheat as it reaches the barn. The bakery pays after twelve units arrive. Use **Plan** to change the routine or queue a single job.
+Enter a name at the farmhouse, select a land package, crop, buyer and payment method, then sign the deed. Use **Headquarters → Fields** to change a crop, and **Finance** to check what a buyer paid or what the next interest charge will be. Select your farmer and choose **Watch worker** for a closer look. **Fit farm** frames the business in the available space.
 
 **Space** pauses or resumes. **1**, **2**, and **4** change the simulation speed. **Escape** closes a panel.
 
@@ -53,7 +53,7 @@ Progress saves in your browser. The clock pauses when the tab is hidden or close
 | Pricing | No payments for a free launch with the current seller settings |
 | Suggested donation | Leave blank |
 | Genre | Simulation |
-| Tags | Farming, Automation, Management, Resource Management, Logistics, Pixel Art, Isometric, Singleplayer |
+| Tags | Farming, Automation, Management, Resource Management, Logistics, Economy, Isometric, Singleplayer |
 | AI generation disclosure | Yes |
 | AI disclosure categories, if shown | Code, graphics, and text |
 | Custom noun | Leave blank for the default “game” |
@@ -62,12 +62,18 @@ Progress saves in your browser. The clock pauses when the tab is hidden or close
 | Community | Comments |
 | Visibility & access | Draft for the embed check, then Public when ready to launch |
 
-If an explanation field appears, use “Generative AI was used to create the game code, pixel-art graphics, and written content.”
+If an explanation field appears, use “Generative AI was used to create the game code, graphics, and written content.”
 
 ## Uploads and images
 
-1. Upload `uploads/Fieldwork-itch.zip` and select **This file will be played in the browser**. Suggested embed size is 1100 × 650 with the fullscreen button enabled.
+1. Upload `uploads/Fieldwork-itch.zip` and select **This file will be played in the browser**. Use the embed settings below.
 2. For an optional offline download, upload `uploads/Fieldwork-offline.html` as a separate downloadable file. Name it **Fieldwork — Offline Edition**. For the download instructions, use “Open the HTML file in your desktop browser. The game, graphics, and fonts are included.”
 3. Under **Cover image**, choose `media/00-cover-630x500.png`.
 4. Under **Screenshots**, add the five numbered JPGs in order, showing the farm, seed catalog, livestock yards, industrial district and local buyers.
-5. The kit also includes a short crew animation and a workspace recording showing equipment, road traffic, the flow report and the ledger during one shift.
+5. For a view of the opening, substitute `media/08-farmhouse.jpg` for one of the five screenshots. The kit also includes a short crew animation and a recording of the live management workspace.
+
+## Browser embed
+
+Set the itch.io viewport to **1100 × 650** for the full farm and management dock. The game also fits smaller listings down to **640 × 360**. On portrait screens the dock sits below the map. Players can scroll the active dock to reach its controls and choose **Fit farm** after zooming in. The fullscreen button is optional.
+
+If the browser blocks storage inside the player, **Settings → Export save** downloads the farm. **Settings → Import save** restores it in the browser or offline edition.

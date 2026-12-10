@@ -10,6 +10,7 @@
   const E = (root.FarmEconomy || require("./economy.js")).create(() => api);
   const O = (root.FarmOrders || require("./orders.js")).create(() => api);
   const A = root.FarmAgriculture || require("./agriculture.js");
+  const F = (root.FarmEstate || require("./estate.js")).create(() => api);
   const { items, crops, day, season, conditions } = A;
   const facilities = {
     field: {
@@ -98,7 +99,7 @@
   const blankStock = () => Object.fromEntries(keys.map((k) => [k, 0]));
   const total = (obj) => Object.values(obj).reduce((a, b) => a + b, 0);
   const bounded = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
-  function fresh() {
+  function fresh(mode) {
     const s = {
       dock: D.fresh(),
       marketTrade: E.fresh(),
@@ -141,6 +142,13 @@
       saveTime: 0,
       settings: { speed: 1, paused: false, sound: false, routes: false },
     };
+    s.estate = F.fresh(mode === "homestead" ? "pending" : "legacy");
+    if (mode === "homestead") {
+      s.crew.pending = true;
+      s.crew.plots = [];
+      s.crew.workers = [];
+      s.contract.accepted = false;
+    }
     O.init(s);
     P.init(s);
     return s;
@@ -162,10 +170,12 @@
   }
   function ledger(s, amount, why, kind = amount > 0 ? "sales" : "expense") {
     K.cash(s, amount, kind, why);
-    N.sample(s)[amount > 0 ? "income" : "expense"] += Math.abs(amount);
+    if (kind !== "finance") {
+      N.sample(s)[amount > 0 ? "income" : "expense"] += Math.abs(amount);
+      if (amount > 0) s.sales += amount;
+      else s.costs -= amount;
+    }
     s.cash += amount;
-    if (amount > 0) s.sales += amount;
-    else s.costs -= amount;
     s.transactions.unshift({ at: s.elapsed, why, amount });
     s.transactions.length = Math.min(60, s.transactions.length);
   }
@@ -198,6 +208,7 @@
     return A.stage(s.field);
   }
   function yieldSize(s) {
+    if (!s.crew.plots.length) return 0;
     return s.crew.plots[s.crew.selected].tiles.reduce(
       (n, t, i) => n + (t.phase === "ready" ? C.amount(s, t, i) : 0),
       0,
@@ -216,7 +227,14 @@
   function upgradeLock(s, k) {
     if (k === "field" && s.levels.field === 1 && s.harvested === 0)
       return "Complete a hand harvest to unlock the tractor.";
-    if (s.levels[k] === 2 && s.completed < 3)
+    if (
+      s.levels[k] === 2 &&
+      s.completed < 3 &&
+      F.tradeRank(s) < 3 &&
+      s.estate?.status === "founded"
+    )
+      return "Deliver 36 units to estate buyers or complete 3 county contracts to unlock advanced equipment.";
+    if (s.levels[k] === 2 && s.completed < 3 && F.tradeRank(s) < 3)
       return (
         "Complete 3 county contracts to unlock advanced equipment (" +
         s.completed +
@@ -348,9 +366,12 @@
     return trip;
   }
   function tick(s, dt) {
+    F.migrate(s);
+    if (s.estate.status === "pending") return;
     K.open(s);
     O.init(s);
     s.elapsed += dt;
+    F.tick(s, queueSale);
     D.tick(s, dt, api);
     const sample = N.sample(s);
     sample.span += dt;
@@ -436,14 +457,19 @@
             trip.qty,
             trip.qty * (trip.costUnit || 0),
             trip.qty * trip.unit,
-            trip.buyer ? "buyer" : "spot",
+            trip.buyer || trip.estateOutlet === "cooperative"
+              ? "buyer"
+              : "spot",
           );
-          E.arrival(s, trip);
+          if (trip.estateOutlet !== "cooperative") E.arrival(s, trip);
+          F.delivered(s, trip);
           const counter =
-            trip.buyer &&
-            E.offers(s, Number(trip.buyer.split(".")[0]))[
-              Number(trip.buyer.split(".")[1])
-            ].name;
+            trip.estateOutlet === "cooperative"
+              ? "County Growers Cooperative"
+              : trip.buyer &&
+                E.offers(s, Number(trip.buyer.split(".")[0]))[
+                  Number(trip.buyer.split(".")[1])
+                ].name;
           ledger(
             s,
             trip.qty * trip.unit,
@@ -453,6 +479,7 @@
               items[trip.item].name.toLowerCase(),
           );
           delete trip.buyer;
+          delete trip.estateOutlet;
         } else if (O.delivered(s, trip)) {
           K.deliver(
             s,
@@ -501,7 +528,10 @@
     }
   }
   function action(s, verb, k, value) {
+    F.migrate(s);
     K.open(s);
+    const estate = F.action(s, verb, k, value);
+    if (estate !== null) return estate;
     O.init(s);
     const planned = P.action(s, verb, k, value, api);
     if (planned !== null) return planned;
@@ -561,6 +591,7 @@
     dock: D,
     costing: K,
     orders: O,
+    estate: F,
     agriculture: A,
     economy: E,
     items,

@@ -422,7 +422,53 @@
         entity("facility", "barn", "Inspect dock"),
       ];
     }
+    function fieldOperations(s) {
+      const fieldRows = plots(s)
+        .plots.map((plan) => {
+          const plot = s.crew.plots[plan.index];
+          const job = plot.order;
+          const ripe = plot.tiles.filter((t) => t.phase === "ready").length;
+          const growing = plot.tiles.filter(
+            (t) => t.phase === "growing",
+          ).length;
+          const progress = job
+            ? C.tasks[job.task] + " · " + job.done + "/" + job.total
+            : ripe
+              ? ripe + " ripe tiles"
+              : growing
+                ? growing + " growing tiles"
+                : "Bare ground";
+          return row(
+            plan.name,
+            item(plot.next) + " · " + progress,
+            entity("plot", plan.index, "Inspect"),
+          );
+        })
+        .join("");
+      return (
+        section(
+          "Field operations",
+          rows(fieldRows) +
+            buttons(
+              jump("estate", "Farm headquarters") + jump("plan", "Field plan"),
+            ),
+        ) +
+        section(
+          "Business",
+          rows(
+            row("Cash", fmt(s.cash)) +
+              row("Farm sales", fmt(s.sales)) +
+              row("Units shipped", String(s.shipped)),
+          ) +
+            buttons(
+              jump("estate/capital", "Finance") +
+                jump("estate/land", "Land packages"),
+            ),
+        )
+      );
+    }
     function orders(s) {
+      if (s.estate?.status === "founded") return fieldOperations(s);
       const v = S.orders.view(s),
         plan = plots(s),
         [title, detail, action] = constraint(s, v, plan);
@@ -913,7 +959,10 @@
         "Farm capital",
         assets +
           buttons(
-            jump("roads", "Land & roads") + jump("ledger", "Farm ledger"),
+            jump(
+              s.estate?.status === "founded" ? "estate/land" : "roads",
+              "Land & roads",
+            ) + jump("ledger", "Farm ledger"),
           ),
       );
       const ind = s.industry,

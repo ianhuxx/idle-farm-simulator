@@ -3,6 +3,7 @@
   "use strict";
 
   const groups = [
+    ["Headquarters", [["estate", "Farm headquarters", "book"]]],
     [
       "Operations",
       [
@@ -36,7 +37,29 @@
     groups.flatMap(([, entries]) => entries.map(([id, name]) => [id, name])),
   );
 
-  function create({ put, esc, icon, route, go, onLayout }) {
+  function create({
+    put,
+    esc,
+    icon,
+    route,
+    go,
+    onLayout,
+    founding = () => false,
+    managed = () => false,
+  }) {
+    const availableGroups = () => {
+      if (founding()) return groups.slice(0, 1);
+      return managed()
+        ? groups.map(([title, entries]) => [
+            title,
+            entries.map((entry) =>
+              entry[0] === "roads"
+                ? ["estate/land", "Land packages", "fence"]
+                : entry,
+            ),
+          ])
+        : groups;
+    };
     const panes = { left: true, right: true };
     let focused = false;
     let priorElement = null;
@@ -48,9 +71,10 @@
       );
 
     function activeRoute() {
-      const [key] = String(route() || "farm")
-        .replace(/^#/, "")
-        .split("/");
+      const current = String(route() || "farm").replace(/^#/, "");
+      if (managed() && ["estate/land", "roads"].includes(current))
+        return "estate/land";
+      const [key] = current.replace(/^#/, "").split("/");
       if (tools.has(key)) return key;
       return (
         {
@@ -65,7 +89,7 @@
     function desktop(active) {
       return (
         '<div class="workspace-browser"><h2 class="workspace-browser-title">Explorer</h2><div class="workspace-groups">' +
-        groups
+        availableGroups()
           .map(
             ([label, entries]) =>
               '<section class="workspace-group"><h3>' +
@@ -94,7 +118,7 @@
     function compact(active) {
       return (
         '<label class="workspace-mobile"><span>Workspace</span><select data-workspace-select aria-label="Workspace tool">' +
-        groups
+        availableGroups()
           .map(
             ([label, entries]) =>
               '<optgroup label="' +
@@ -215,7 +239,7 @@
       onLayout?.();
     }
     function navigate(id) {
-      if (!tools.has(id)) return false;
+      if (!tools.has(id) && id !== "estate/land") return false;
       go(id);
       render();
       return true;

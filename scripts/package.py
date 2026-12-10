@@ -27,8 +27,9 @@ def inline_style(match):
     return "<style>" + css + "</style>"
 
 html = re.sub(r'<link rel="stylesheet" href="([\w-]+\.css)(?:\?v=[\d.]+)?"\s*/?>', inline_style, html)
-assets = {p.stem: encoded(p, "image/png") for p in sorted((DIST / "assets").glob("*.png"))}
-html = re.sub(r'((?:src|href)=")assets/([\w-]+)\.png"', lambda m: m[1] + assets[m[2]] + '"', html)
+assets = {p.stem: encoded(p, "image/" + p.suffix[1:])
+          for p in sorted((DIST / "assets").iterdir()) if p.suffix in {".png", ".webp"}}
+html = re.sub(r'((?:src|href)=")assets/([\w-]+)\.(?:png|webp)"', lambda m: m[1] + assets[m[2]] + '"', html)
 scripts = re.compile(r'<script defer src="([\w-]+\.js)(?:\?v=[\d.]+)?"></script>')
 all_scripts = ['window.fieldworkAssets = ' + json.dumps(assets) + ';']
 all_scripts.extend((DIST / name).read_text() for name in scripts.findall(html))
@@ -49,6 +50,7 @@ listing_media = {
     "fieldwork-buyers.jpg": "05-local-buyers.jpg",
     "fieldwork-crew.gif": "06-field-crew.gif",
     "fieldwork-workspace.webp": "07-workspace.webp",
+    "fieldwork-founding.jpg": "08-farmhouse.jpg",
 }
 with ZipFile(OUT / "Fieldwork-itch-listing-kit.zip", "w", compression=ZIP_DEFLATED) as archive:
     add_file(archive, ROOT / "docs" / "itch-listing.md", "itch-listing.md")

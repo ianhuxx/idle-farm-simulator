@@ -1,20 +1,22 @@
-# Fieldwork · Clover Creek Farm
+# Fieldwork
 
-A single-player pixel-art farming and industrial logistics game. Start on one bare 12-tile acre with one worker and free wheat seed. Grow into an automated farm, run regional food factories and ship finished goods through a three-district freight network.
+A single-player farming business simulator in an isometric landscape. Name your farm, buy your first parcel and choose what the farmer grows. Expand into animal husbandry, processing and freight while the people and vehicles carry out your decisions.
 
-[Play Homestead](https://ianhuxx.github.io/idle-farm-simulator/?scenario=homestead#farm) · [Play Established Cooperative](https://ianhuxx.github.io/idle-farm-simulator/?scenario=cooperative#industry) · [Explore crops and livestock](https://ianhuxx.github.io/idle-farm-simulator/?scenario=cooperative#agriculture) · [Download the game](https://ianhuxx.github.io/idle-farm-simulator/downloads/) · [Research and design](docs/design.md)
+[Play Homestead](https://ianhuxx.github.io/idle-farm-simulator/?scenario=homestead#estate) · [Play Established Cooperative](https://ianhuxx.github.io/idle-farm-simulator/?scenario=cooperative#industry) · [Explore crops and livestock](https://ianhuxx.github.io/idle-farm-simulator/?scenario=cooperative#agriculture) · [Download the game](https://ianhuxx.github.io/idle-farm-simulator/downloads/) · [Research and design](docs/design.md)
 
-![A working shift at Clover Creek Farm with its tool browser, live map and inspector](media/fieldwork-gameplay.jpg)
+![A working homestead with the fields and farm management desk in view](media/fieldwork-gameplay.jpg)
 
 ## Start playing
 
-From the farm control room, choose **Start field routine** to give Robin a standing wheat assignment. Choose **Enable automatic dispatch** on the bakery order if you want the cart to send wheat as baskets reach the barn. After twelve wheat arrive, the bakery pays. Robin continues the field routine. Open **Plan** to change the crop, add tending jobs, prioritize an acre or pause its routine. **Sell overflow** can book one cartload of the routine crop when barn occupancy reaches 80%. It keeps enough for the active county order plus four spare units.
+The Homestead opens on a farmhouse and meadow. At Headquarters, enter a farm name and compare three deed sizes and eight crops. You start with $1,250 in equity. Each proposal shows the purchase price, seed bill, expected yield, buyer price and remaining cash. Pay for the land in full or finance half. The clock starts when you sign.
 
-The farm stays in the center as you use the tool browser. Open **Land & roads** to improve a route, select a worker to inspect their assignment, or open the ledger to see what a buyer just paid. You can make purchases, change a field routine and review the accounts with the clock running. The district map opens inside the industry tools. On a phone the selected tool sits below the farm.
+Your farmer sows, tends, harvests and carries the crop home under a repeating field assignment. Choose a fixed cooperative price, accept fluctuating spot prices, or keep a crop for feed and processing. Cash arrives with the cart at the buyer. Use **Headquarters → Fields** to change subsequent plantings, **Land** to buy a neighboring parcel with access, **Finance** to borrow or repay, and **Climate** to check the forecast and fund protection.
+
+The farm stays in view while you shop for tools, inspect a worker or read a report. On phones the selected tool opens below the farm. Select the farmer and choose **Watch worker** for a close view of the job. **Fit farm** frames your headquarters and fields again.
 
 On desktop, drag either divider to resize a sidebar. You can also focus a divider and use the arrow keys. Double-click it or press **Home** to restore its standard width. **F** toggles a map-focused layout and restores your chosen panels when pressed again. **Space** pauses, and **1**, **2**, and **4** change simulation speed.
 
-[Watch a working shift move between equipment, roads, throughput and finance](media/fieldwork-workspace.webp)
+[Watch the farm run while its management tools are open](media/fieldwork-workspace.webp)
 
 ## Farm systems
 
@@ -43,7 +45,7 @@ A hand harvest unlocks the tractor. Three completed contracts unlock advanced eq
 
 ![Clover Railhead with three production lines running and a freight order for butter and bread](media/fieldwork-industry.jpg)
 
-After delivering the first bakery order, open **Industry** and lease Clover Railhead. Start with eight wheat, a roller mill, a powerhouse and a freight depot. Complete the first flour consignment, build a creamery and bakery, then pack finished goods for wholesale customers.
+After delivering 12 units under standing sales agreements or completing the first bakery order, open **Industry** and lease Clover Railhead. Start with eight wheat, a roller mill, a powerhouse and a freight depot. Complete the first flour consignment, build a creamery and bakery, then pack finished goods for wholesale customers.
 
 The **Freight desk** also serves grain and produce buyers, pasture and fibre buyers, and mixed larder buyers. Roll oats, pearl barley, press sunflower oil, spin yarn, make chèvre and oatcakes, or pack vegetables and larder assortments. A buyer change applies to the next booking.
 
@@ -56,7 +58,7 @@ Hire nine departments at headquarters and add office space as they grow. The pro
 ## Release and hosting
 
 - **Offline.** Download `Fieldwork-offline.html` and open it in a modern desktop browser with JavaScript enabled. The file embeds every sprite, font, stylesheet and script. Export a save if your browser restricts storage for local files.
-- **itch.io.** Upload `Fieldwork-itch.zip` as an HTML game and select **This file will be played in the browser**. The ZIP contains `index.html` at its root. A resizable embed at 1100 × 650 with fullscreen enabled works well. The interface adapts to phones and tablets. The listing kit includes ready-to-paste copy, a cover, five gameplay screenshots and both builds.
+- **itch.io.** Upload `Fieldwork-itch.zip` as an HTML game and select **This file will be played in the browser**. The ZIP contains `index.html` at its root. The layout follows the dimensions of the game iframe. Use a 960 × 540 or 1100 × 650 player and enable optional fullscreen. Short landscape players retain a map beside their controls. The listing kit includes ready-to-paste copy, a cover, six gameplay screenshots, two animations and both builds.
 - **Static hosting.** Serve the contents of `dist/` at any path. The GitHub Pages branch contains these same files. The game runs entirely on the player's device.
 - **Local development.** Run `python3 -m http.server 3000 --directory dist` and open `http://localhost:3000`.
 
@@ -70,12 +72,13 @@ The contents of `dist/` are the editable source. There is no compilation step or
 | `dist/agriculture.js`, `dist/husbandry.js`, `dist/agriculture-ui.js` | Crop catalogue, seasonal growth, rotations, livestock groups, rations and the farm management screen |
 | `dist/crew.js`, `dist/network.js` | Tile work, finite baskets, labor specialization, road graph, parcel geometry and telemetry |
 | `dist/farm-plan.js` | Interactive land survey, road investments and historical farm reports |
-| `dist/world.js` | Original procedural pixel landscape, artwork, animations and facility hit testing |
+| `dist/estate.js`, `dist/estate-ui.js` | Founding, owned parcels, field agreements, climate technology and operating credit |
+| `dist/estate-world.js`, `dist/estate-actors.js` | Farm projection, high-resolution environments, moving people, machinery, lighting and selection |
 | `dist/industry.js` | Industrial recipes, offices, power, credit, procurement, cold storage and freight |
 | `dist/industry-world.js`, `dist/industry-ui.js` | Three regional maps, office management, freight desk and production reports |
 | `dist/app.js` | Controls, facility panels, marketplace, ledger and portable save files |
 | `dist/style.css`, `dist/index.html` | Responsive interface and game shell |
-| `dist/assets/` | Original pixel-art facility and interface sprites |
+| `dist/assets/` | Original farmhouse, meadow, facilities, crop specimens and interface art |
 | `tests/simulation.test.cjs` | Production, accounting, persistence and full-campaign regression checks |
 
 Run `node --test tests/*.test.cjs` with Node 18 or newer. Run `python3 scripts/package.py` to create the game downloads and the itch.io listing kit in `release/`.
@@ -85,3 +88,5 @@ Read the [Throughput systems analysis](docs/throughput-reference.md) for the ord
 To verify the offline download in Chromium, install Playwright for Python in your development environment, build the downloads, then run `python3 tests/offline_smoke.py`. This test runs the embedded document with networking disabled, imports genuine saves from versions 1–5, follows an in-transit load, collects the bakery payment, and checks the farm and factory controls on phone, tablet and desktop layouts. Run `python3 tests/enterprise_smoke.py` to check the crop and livestock controls. Run `python3 tests/control_room_smoke.py` to follow an automated first harvest through payment, a second harvest, and save recovery. Run `python3 tests/workspace_smoke.py` to verify the same interactive canvas stays visible through an equipment purchase, road changes, finance and factory operations at desktop and phone sizes. Run `node scripts/compare-dispatch.cjs` and `node scripts/compare-bays.cjs` for matched dispatch and loading-bay benchmarks. Run `node scripts/compare-crops.cjs` to compare actual yields, delivery times and cash earned from all eight spring plantings.
 
 The GitHub Pages build includes the game and a downloads page on the same host. After committing a release, run `python3 scripts/publish_pages.py` to package it and publish the `gh-pages` branch through the configured Git origin. Every release archive contains editable browser source.
+
+Run `node scripts/compare-estates.cjs` to replay the first two days for each of the eight crops. The report records actual seed prices, sales receipts and cash on hand. Check the named farm and funding journey with `python3 tests/estate_business_smoke.py` and actual nested iframe sizes with `python3 tests/embed_smoke.py`. Run `python3 tests/watch_worker_smoke.py` to check the close camera on desktop and phone.

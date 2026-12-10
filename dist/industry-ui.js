@@ -194,7 +194,7 @@
         r = I.regions[district],
         can =
           district === 0
-            ? s.completed >= 1
+            ? I.railheadEligible(s)
             : ind().regions[district - 1].owned &&
               ind().freightOrders >= r.orders;
       return (
@@ -210,7 +210,7 @@
           ? ""
           : line(
               district === 0
-                ? "Deliver the first village bakery farm contract to earn the deed."
+                ? "Deliver 12 units under a field sales agreement or complete the village bakery order to earn the deed."
                 : "Open the preceding district and complete " +
                     r.orders +
                     " freight orders.",
@@ -1277,6 +1277,8 @@
       }));
       root.FactoryWorld.draw(canvas, {
         time,
+        climate: root.FarmSim.estate?.climate(state()),
+        paused: state().settings.paused,
         region: district,
         levels: Object.fromEntries(
           Object.entries(machines).map(([k, p]) => [k, p.level]),

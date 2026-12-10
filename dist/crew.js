@@ -34,6 +34,11 @@
   const crops = Object.keys(A.crops);
   const durations = { sow: 1.05, water: 0.7, fertilize: 0.85, harvest: 1.45 };
   const { tile, barn, rowEdge } = N;
+  function extendPlot(s, p, size) {
+    const lot = s.crew.plots[p];
+    while (lot.tiles.length < size) lot.tiles.push(newTile(lot.next));
+    if (s.crew.selected === p) sync(s);
+  }
   function newTile(crop) {
     return {
       crop,
@@ -44,12 +49,12 @@
       costBasis: 0,
     };
   }
-  function plot(next = "wheat") {
+  function plot(next = "wheat", size = 12) {
     return {
       next,
       gate: "auto",
       order: null,
-      tiles: Array.from({ length: 12 }, () => newTile(next)),
+      tiles: Array.from({ length: size }, () => newTile(next)),
     };
   }
   const parking = [
@@ -185,6 +190,8 @@
       total: targets.length,
       done: 0,
     };
+    const assignment = s.estate?.assignments[p];
+    if (task === "sow" && assignment) lot.order.estateBuyer = assignment.buyer;
     return (
       tasks[task] +
       " ordered on " +
@@ -201,6 +208,12 @@
     if (verb === "crop" && crops.includes(value)) {
       lot.next = value;
       s.field.next = value;
+      const assigned = s.estate?.assignments[c.selected];
+      if (assigned) {
+        assigned.crop = value;
+        const routine = s.shiftPlan?.plots[c.selected]?.routine;
+        if (routine) routine.crop = value;
+      }
       return (
         A.crops[value].name + " seed selected for " + names[c.selected] + "."
       );
@@ -236,8 +249,7 @@
         return "Finish this acre’s current order before extending its boundary.";
       return buy(N.acresPrice(lot), "Field extension", () => {
         const n = lot.tiles.length === 12 ? 20 : 30;
-        while (lot.tiles.length < n) lot.tiles.push(newTile(lot.next));
-        sync(s);
+        extendPlot(s, c.selected, n);
       });
     }
     if (verb === "gate" && ["auto", "north", "south"].includes(value)) {
@@ -447,6 +459,10 @@
         growth: 0,
         watered: false,
       });
+    if (o.task === "sow") {
+      if (o.estateBuyer) t.estateBuyer = o.estateBuyer;
+      else delete t.estateBuyer;
+    }
     if (o.task === "water") t.watered = true;
     if (o.task === "fertilize") t.soil = Math.min(100, t.soil + 20);
     if (o.task === "harvest") {
@@ -459,6 +475,8 @@
       K.produce(s, "farm", t.crop, qty, t.costBasis || 0);
       t.costBasis = 0;
       w.item = t.crop;
+      S.estate.harvested(s, w, t, qty);
+      delete t.estateBuyer;
       w.cargo += qty;
       s.harvested += qty;
       sample.harvest += qty;
@@ -501,6 +519,7 @@
     for (const [p, lot] of s.crew.plots.entries()) {
       for (const t of lot.tiles)
         if (t.phase === "growing") {
+          if (s.estate?.upgrades.irrigation) t.watered = true;
           t.growth = Math.min(
             1,
             t.growth + (dt / A.crops[t.crop].seconds) * A.growthRate(s, t, env),
@@ -539,13 +558,14 @@
         const speed =
           (w.role === "carrier" ? 61 : 47) *
           (w.id === 0 && s.levels.field > 1 ? 1.38 : 1);
-        if (!walk(s, w, dt, speed)) continue;
+        if (!walk(s, w, dt, speed * env.work)) continue;
         if (w.state === "walk") {
           w.state = "work";
           w.progress = 0;
           w.duration =
             durations[w.task] /
-            (skill(w, w.task) *
+            (env.work *
+              skill(w, w.task) *
               [1, 1.45, 2][s.crew.tools - 1] *
               (w.id === 0 ? [1, 1.8, 2.6][s.levels.field - 1] : 1) *
               (0.55 + 0.0045 * s.wear.field));
@@ -570,8 +590,8 @@
       !c ||
       !N.verify(c) ||
       !Array.isArray(c.plots) ||
-      !int(c.plots.length, 1, 4) ||
-      !int(c.selected, 0, c.plots.length - 1) ||
+      !int(c.plots.length, c.pending === true ? 0 : 1, 4) ||
+      !int(c.selected, 0, Math.max(0, c.plots.length - 1)) ||
       !int(c.rooms, 1, 4) ||
       !int(c.tools, 1, 3) ||
       !int(c.baskets, 1, 3) ||
@@ -618,7 +638,10 @@
       a.length === 2 &&
       int(a[0], 0, c.plots.length - 1) &&
       int(a[1], 0, c.plots[a[0]].tiles.length - 1);
-    if (!Array.isArray(c.workers) || !int(c.workers.length, 1, beds(c)))
+    if (
+      !Array.isArray(c.workers) ||
+      !int(c.workers.length, c.pending === true ? 0 : 1, beds(c))
+    )
       return false;
     const claims = new Set();
     return c.workers.every((w, id) => {
@@ -668,6 +691,8 @@
   }
   const api = {
     create,
+    newPlot: plot,
+    extendPlot,
     migrate,
     verify,
     action,

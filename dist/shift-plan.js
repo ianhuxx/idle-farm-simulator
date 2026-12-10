@@ -386,6 +386,11 @@
       };
       row.routine.enabled = true;
       row.routine.crop = value;
+      if (s.estate?.assignments[keyNum]) {
+        s.estate.assignments[keyNum].crop = value;
+        s.crew.plots[keyNum].next = value;
+        if (s.crew.selected === keyNum) s.field.next = value;
+      }
       return (
         "Field routine started with " + S.items[value].name.toLowerCase() + "."
       );

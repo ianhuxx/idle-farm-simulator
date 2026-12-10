@@ -833,13 +833,16 @@
   function quote(d, k) {
     return Math.round(facilities[k].base * (1 + d.plants[k].level * 0.85));
   }
+  function railheadEligible(s) {
+    return s.completed >= 1 || (S.estate?.tradeRank(s) || 0) >= 1;
+  }
   function commission(s, i) {
     const ind = init(s),
       d = ind.regions[i],
       meta = regions[i];
     if (d.owned) return "This district is already operating.";
-    if (i === 0 && s.completed < 1)
-      return "Complete the village bakery farm contract to secure the railhead deed.";
+    if (i === 0 && !railheadEligible(s))
+      return "Deliver 12 units under a field sales agreement or complete the village bakery contract to secure the railhead deed.";
     if (i > 0 && (!ind.regions[i - 1].owned || ind.freightOrders < meta.orders))
       return (
         "Open the previous district and complete " +
@@ -2045,6 +2048,7 @@
     loadSize,
     fleet,
     quote,
+    railheadEligible,
     plan,
     coverage,
     nextMaterial,

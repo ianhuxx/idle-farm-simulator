@@ -11,7 +11,7 @@ import shutil
 import tempfile
 
 from playwright.sync_api import sync_playwright
-from workspace_browser import navigate, remember_map, visible_world
+from workspace_browser import load_v7_starter, navigate, remember_map, visible_world
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,6 +52,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     page = context.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(URL)
+    load_v7_starter(page)
     remember_map(page)
     desk = page.locator("#control-content")
     desk.get_by_role("button", name="Start field routine", exact=True).click()

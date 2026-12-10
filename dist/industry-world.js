@@ -1,8 +1,8 @@
-/* Fieldwork: three industrial landscapes, painted at a fixed virtual pixel size.
-   All infrastructure is original procedural artwork. Only the animated layer
-   is repainted each frame; building upgrades invalidate the cached landscape. */
+/* Isometric industrial districts. Cache the supersampled architecture and terrain,
+   then composite operating machinery, freight and shift lighting in world space. */
 (() => {
   "use strict";
+  const detail = 2;
   const W = 850,
     H = 565,
     OX = 145,
@@ -29,81 +29,48 @@
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   function surface() {
     const c = document.createElement("canvas");
-    c.width = W;
-    c.height = H;
+    c.width = W * detail;
+    c.height = H * detail;
     return c;
   }
   function use(surface) {
     ctx = surface.getContext("2d");
-    ctx.setTransform(1, 0, 0, 1, OX, OY);
-    ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(detail, 0, 0, detail, OX * detail, OY * detail);
+    ctx.imageSmoothingEnabled = true;
   }
   function rect(x, y, w, h, color) {
     if (w <= 0 || h <= 0) return;
     ctx.fillStyle = color;
-    ctx.fillRect(
-      round(x),
-      round(y),
-      Math.max(1, round(w)),
-      Math.max(1, round(h)),
-    );
+    ctx.fillRect(x, y, w, h);
   }
   function line(x, y, tx, ty, color, pen = 1) {
-    x = round(x);
-    y = round(y);
-    tx = round(tx);
-    ty = round(ty);
-    let dx = Math.abs(tx - x),
-      dy = -Math.abs(ty - y),
-      sx = x < tx ? 1 : -1,
-      sy = y < ty ? 1 : -1,
-      e = dx + dy;
-    ctx.fillStyle = color;
-    for (;;) {
-      ctx.fillRect(x, y, pen, pen);
-      if (x === tx && y === ty) break;
-      const e2 = 2 * e;
-      if (e2 >= dy) {
-        e += dy;
-        x += sx;
-      }
-      if (e2 <= dx) {
-        e += dx;
-        y += sy;
-      }
-    }
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(tx, ty);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = pen;
+    ctx.lineCap = "round";
+    ctx.stroke();
   }
-  function poly(p, c) {
-    ctx.fillStyle = c;
-    const bottom = Math.ceil(Math.max(...p.map((k) => k[1])));
-    for (
-      let yy = Math.ceil(Math.min(...p.map((k) => k[1])));
-      yy < bottom;
-      yy++
-    ) {
-      const y = yy + 0.5,
-        hits = [];
-      for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-        const [ax, ay] = p[j],
-          [bx, by] = p[i];
-        if (ay > y !== by > y)
-          hits.push(ax + ((bx - ax) * (y - ay)) / (by - ay));
-      }
-      hits.sort((a, b) => a - b);
-      for (let k = 0; k + 1 < hits.length; k += 2) {
-        const x = round(hits[k]);
-        ctx.fillRect(x, yy, round(hits[k + 1]) - x, 1);
-      }
-    }
+  function poly(points, paint) {
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
+    ctx.closePath();
+    ctx.fillStyle = paint;
+    ctx.fill();
   }
-  function oval(x, y, rx, ry, c) {
-    ctx.fillStyle = c;
-    for (let h = -Math.floor(ry); h <= Math.floor(ry); h++) {
-      const n = Math.floor(
-        rx * Math.sqrt(Math.max(0, 1 - (h * h) / (ry * ry))),
-      );
-      ctx.fillRect(round(x) - n, round(y) + h, 2 * n + 1, 1);
-    }
+  function oval(x, y, rx, ry, paint) {
+    if (rx <= 0 || ry <= 0) return;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = paint;
+    ctx.fill();
+  }
+  function material(x1, y1, x2, y2, stops) {
+    const paint = ctx.createLinearGradient(x1, y1, x2, y2);
+    for (const [offset, color] of stops) paint.addColorStop(offset, color);
+    return paint;
   }
   function lot(x, y, a, b, c) {
     poly(
@@ -361,25 +328,21 @@
       cream: ["#c4b59a", "#daceb5", "#e8dac0", "#ac9f88", "#928c7c"],
       rust: ["#ac7458", "#c48b68", "#d4a47c", "#91664f", "#795c4a"],
     }[c];
-    oval(x + 2, y + 1, r + 1, Math.max(2, r * 0.33), "#959e86");
-    rect(x - r, y - h, 2 * r + 1, h, colors[0]);
-    oval(x, y, r, Math.max(2, r * 0.3), colors[0]);
-    rect(x - r, y - h, 2, h, colors[3]);
-    rect(x - r + 2, y - h, Math.max(1, r * 0.25), h, colors[1]);
-    rect(x - r + 3 + r * 0.2, y - h, Math.max(1, r * 0.22), h, colors[2]);
-    rect(x + r - 2, y - h, 3, h, colors[3]);
+    const metal = material(x - r, y, x + r, y, [
+      [0, colors[3]], [.16, colors[1]], [.33, colors[2]], [.55, colors[0]], [1, colors[4]],
+    ]);
+    oval(x + 2, y + 1, r + 2, Math.max(2, r * .36), "rgba(54,59,46,.27)");
+    oval(x, y, r, Math.max(2, r * .3), metal);
+    rect(x - r, y - h, 2 * r, h, metal);
     for (let i = 3; i < h; i += Math.max(5, round(h / 3))) {
-      for (let k = -r; k <= r; k++)
-        rect(
-          x + k,
-          y - i + Math.sqrt(Math.max(0, 1 - (k * k) / (r * r))) * r * 0.23,
-          1,
-          1,
-          colors[3],
-        );
+      ctx.beginPath();
+      ctx.ellipse(x, y - i, r, r * .25, 0, 0, Math.PI);
+      ctx.strokeStyle = colors[3];
+      ctx.lineWidth = .7;
+      ctx.stroke();
     }
-    oval(x, y - h, r, Math.max(2, r * 0.3), colors[4]);
-    oval(x, y - h - 1, r - 1, Math.max(1, r * 0.25), colors[1]);
+    oval(x, y - h, r, Math.max(2, r * .3), colors[4]);
+    oval(x, y - h - .6, r - .4, Math.max(1, r * .24), colors[1]);
     line(x - r + 2, y - h - 2, x - 2, y - h - 3, colors[2]);
     rect(x - 1, y - h - 4, 3, 3, colors[3]);
     if (r > 6) {
@@ -495,8 +458,12 @@
     function beam(u, z, v, t, color, right, w = 1) {
       line(...at(u, z, right), ...at(v, t, right), color, w);
     }
-    lot(x + 3, y + 3, a + 1, b + 1, "#8e9980");
-    block(x, y, a, b, h, p.roof, p.wall, p.side);
+    const cast = h * .32;
+    poly([[x-a,y-a/2], [x+b,y-b/2], [x+b+cast,y-b/2+cast*.48],
+      [x+cast,y+cast*.48], [x,y+.5]], "rgba(41,49,39,.24)");
+    const lightWall = material(x, y-h, x, y, [[0,p.wall],[.76,p.wall],[1,p.shade]]);
+    const shadeWall = material(x, y-h, x+b, y, [[0,p.side],[1,p.shade]]);
+    block(x, y, a, b, h, p.roof, lightWall, shadeWall);
     for (const side of [false, true]) {
       const span = side ? b : a,
         base = side ? p.shade : p.joint;
@@ -1878,6 +1845,34 @@
       yy = y - 2 - (x0 - (x - 12)) / 2;
     block(x0, yy, 3, 3, 3, "#d0ac7e", "#b58d61", "#977e56");
   }
+  function shiftLight(climate, levels) {
+    if (!climate || !Number.isFinite(climate.hour)) return;
+    const altitude = Math.sin((climate.hour - 6) * Math.PI / 12);
+    const night = Math.min(1, Math.max(0, (.11 - altitude) * 1.32));
+    const horizon = Math.max(0, 1 - Math.abs(altitude) * 2.8);
+    if (horizon) {
+      const sky = material(-OX, -OY, W - OX, H - OY, [
+        [0, "rgba(255,205,126," + (.19 * horizon) + ")"],
+        [1, "rgba(177,137,119,0)"],
+      ]);
+      rect(-OX, -OY, W, H, sky);
+    }
+    if (night > 0) {
+      rect(-OX, -OY, W, H, "rgba(24,39,65," + (.56 * night) + ")");
+      for (const key of names) {
+        if (!levels[key]) continue;
+        const {x, y} = lots[key];
+        const light = ctx.createRadialGradient(x+6,y-3,0,x+6,y-3,13);
+        light.addColorStop(0, "rgba(255,209,123," + (.45 * night) + ")");
+        light.addColorStop(1, "rgba(255,205,114,0)");
+        oval(x+6,y-3,13,7,light);
+        oval(x+5,y-7,1.3,.8,"rgba(255,231,175," + night + ")");
+      }
+    }
+    if (climate.weather === "Rainy" || climate.weather === "Overcast") {
+      rect(-OX, -OY, W, H, "rgba(79,101,122,.12)");
+    }
+  }
   function regionID(v) {
     if (typeof v === "number") return Math.max(0, Math.min(2, Math.floor(v)));
     if (v && typeof v === "object") return regionID(v.index ?? v.id ?? v.name);
@@ -1939,7 +1934,7 @@
     const backing = scene(r, levels);
     if (!frame) frame = surface();
     use(frame);
-    ctx.drawImage(backing, -OX, -OY);
+    ctx.drawImage(backing, -OX, -OY, W, H);
     const shipments = Array.isArray(state.shipments)
       ? state.shipments.filter((trip) => trip && trip.active !== false) : [];
     if (state.routes) traceRoutes(levels, shipments);
@@ -1977,17 +1972,19 @@
       forklift(394 + offset, 203 - offset * 0.5, busy && Math.cos(t * 0.25) < 0 ? -1 : 1);
     }
     drawFreight(levels, shipments);
+    shiftLight(state.climate, levels);
     const dest = canvas.getContext("2d");
     dest.setTransform(1, 0, 0, 1, 0, 0);
-    dest.imageSmoothingEnabled = false;
+    dest.imageSmoothingEnabled = true;
+    dest.imageSmoothingQuality = "high";
     dest.fillStyle = palette[r].ground;
     dest.fillRect(0, 0, canvas.width, canvas.height);
     dest.drawImage(
       frame,
-      OX + left,
-      OY + top,
-      w / scale,
-      h / scale,
+      (OX + left) * detail,
+      (OY + top) * detail,
+      w / scale * detail,
+      h / scale * detail,
       0,
       0,
       canvas.width,

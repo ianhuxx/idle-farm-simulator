@@ -2,7 +2,7 @@
 
 ## From field to freight
 
-The first bakery order teaches the central rule of the economy. A hand cuts one ripe tile at a time, fills a limited basket and follows farm roads to the barn. Grain enters storage when the worker unloads. Dispatching reserves the wheat, and cash arrives when the last load reaches the buyer. Industry extends the same rule across a farm, three regional warehouses, processing lines and freight vehicles.
+Standing field sales and the county bakery order teach the central rule of the economy. A hand cuts one ripe tile at a time, fills a limited basket and follows farm roads to the barn. Grain enters storage when the worker unloads. Dispatching reserves the wheat, and cash arrives when the last load reaches the buyer. Industry extends the same rule across a farm, three regional warehouses, processing lines and freight vehicles.
 
 The farm has a six-contract campaign ending at the county fair. The industrial charter requires twelve freight contracts, with at least two completed in each of three districts. After the charter, wholesale orders continue and increase in size. An independent established-cooperative scenario starts with an operating first district for players who want to manage an existing business.
 
@@ -10,7 +10,7 @@ The farm has a six-contract campaign ending at the county fair. The industrial c
 
 Throughput keeps the plant visible while the player works on an order. Its left control room switches between Orders, Plan, Supply and Company. A clock and shift indicators span the top, a live status strip sits below the floor, and equipment inspections open at the right. Its production view lets the player see when work competes for a line. Fieldwork uses this arrangement for the farm and gives the planner control over the actual acres and workers. [Throughput](https://vayamos.itch.io/throughput) · [Creator’s first-shift walkthrough](https://vayamos.itch.io/throughput/devlog/1766172/update-2-a-first-shift-that-works)
 
-The first shift starts with the bakery’s need for twelve wheat. Starting a routine authorizes Robin to sow and harvest the chosen crop on that acre. Watering, fertilizing and buyer dispatch are separate decisions. A waiting job can show why it is blocked while the farmer, the plot, or the barn is inspected. A worker still has to reach and tend the tiles, bring the basket home and unload it. Shipments still require a cart and a bay. Repeating the instructions gives the player time to watch those steps and decide which one to improve.
+A new farm starts at 06:00 with a farmhouse and no owned fields, worker or running obligations. Signing the first deed commissions an operator, sets a crop and outlet, and starts the clock. A standing assignment covers repeated plantings. Finished produce has to be carried to storage and shipped. An old planting can finish under its original agreement even after the player changes the next crop. The bakery remains an optional county contract.
 
 Open **Plan** to inspect pending work, move a job in the queue, or change which acre should receive labor first. Turning off a routine stops future instructions. Existing manual field controls are available in the inspector. Orders, supply and staff controls use the same saved simulation as the detailed reports.
 
@@ -33,11 +33,32 @@ Road planning uses the same graph for the survey, the illustrated world and trav
 
 The operating report records five-second buckets of actual labor, harvest, storage arrivals, dispatches, freight time and road use. Compare one, three or ten minutes. A saved reference shift lets the player measure an investment against earlier rates. In the opening bakery order, upgrading tools helps when cutting dominates the workday. A shorter road or a larger basket helps when the crew spends most of the shift carrying grain.
 
+## Starting a business
+
+The opening farmhouse comes with $1,250 cash. A market garden costs $650 for 12 growing tiles, a family holding costs $980 for 20, and a commercial parcel costs $1,550 for 30. Every new parcel includes access. An existing field can step up one size for the difference in land price, even while its farmer is working. Players can pay in full or borrow half the deed price. Operating credit has a $1,500 principal limit and costs 2% of the outstanding balance each game day, rounded up. The finance desk quotes that charge before the player signs. Interest that the farm cannot pay accrues to the balance.
+
+A field assignment specifies both crop and destination. A cooperative agreement fixes the receipt per delivered unit. A spot mandate sells into the volume-sensitive local market. Farm stores retain the crop for feed, milling or a later sale. The original assignment follows the current planting through the basket and loading yard when the next planting is reassigned.
+
+**Two-day comparison.** Each run began at 06:00 in spring with a cash-funded $650 market garden, one farmer and one cooperative assignment. No further commands were issued. The clock ran for 360 simulated seconds. The seed charge applies to each planting. Closing cash includes repeat sowings and payments for goods that actually reached the buyer by the cutoff. [Replay the benchmark](../scripts/compare-estates.cjs)
+
+| Crop | Seed per planting | Cooperative price per unit | Seconds to first cash | Units delivered | Cash after two days |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Wheat | $0 | $9 | 68.25 | 48 | $1,032 |
+| Corn | $16 | $14 | 76.75 | 44 | $1,168 |
+| Clover | $5 | $7 | 57.50 | 63 | $1,026 |
+| Oats | $7 | $10 | 58.25 | 54 | $1,119 |
+| Barley | $20 | $16 | 74.50 | 42 | $1,212 |
+| Field peas | $24 | $16 | 61.50 | 51 | $1,344 |
+| Potatoes | $38 | $10 | 76.75 | 51 | $1,034 |
+| Sunflower | $35 | $23 | 92.25 | 36 | $1,323 |
+
+One day lasts 180 simulated seconds. Seasons change every seven days. The same clock drives the field forecast, work pace and lighting. Heat and frost affect crops. Heavy rain also slows field access, and unlit night work takes longer. Drip irrigation, drainage, frost protection and yard lighting each change a specific simulated constraint. These prices and agronomic effects are game-balance choices.
+
 ## Equipment and expansion
 
 | Stage | Investment | New decision |
 | --- | --- | --- |
-| Homestead | One bare plot, one worker, roadside buyer and a loading barn | Sow, tend individual tiles, harvest and unload baskets. Build a coop, dairy or mill on its surveyed lot. |
+| Homestead | A farmhouse, an unworked meadow and $1,250 in equity | Sow, tend individual tiles, harvest and unload baskets. Build a coop, dairy or mill on its surveyed lot. |
 | Mechanized farm | Tractor, wagon team, powered mill | Match increased harvests to storage and processing capacity. |
 | Autonomous farm | Self-driving tractor, automatic feeders, robotic dairy, automated carts | Manage reserves and maintain equipment while crops and livestock produce continuously. |
 | Food hub | District lease, roller mill, powerhouse, depot | Source inputs from the farm or growers, choose batches and meet freight orders. |

@@ -48,7 +48,13 @@
           count += (row.spot[k] || 0) * (age ? 0.5 : 1);
       }
       for (const t of [...s.trips, ...s.waiting])
-        if (t.purpose === "sale" && !t.buyer && t.item === k) count += t.qty;
+        if (
+          t.purpose === "sale" &&
+          !t.buyer &&
+          t.estateOutlet !== "cooperative" &&
+          t.item === k
+        )
+          count += t.qty;
       return count;
     }
     function reference(k, day) {

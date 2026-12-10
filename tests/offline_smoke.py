@@ -9,7 +9,7 @@ from pathlib import Path
 import shutil
 import tempfile
 from playwright.sync_api import sync_playwright
-from workspace_browser import navigate, remember_map, visible_world
+from workspace_browser import load_v7_starter, navigate, remember_map, visible_world
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = (ROOT / "release" / "Fieldwork-offline.html").read_text()
@@ -26,6 +26,7 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     page.on("request", lambda req: external.append(req.url) if req.url.startswith(("https:", "http:")) else None)
     # An isolated document exercises embedded assets and storage-denied fallback.
     page.set_content(GAME, wait_until="load")
+    load_v7_starter(page)
     remember_map(page)
     button = lambda name: page.get_by_role("button", name=name, exact=True)
     dock = page.locator("#workspace-dock")
@@ -35,9 +36,14 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     button("Next").click()
     button("Skip").click()
     assert not page.locator("#dialog").is_visible()
-    button("Estate view").click()
-    assert button("Acre view").is_visible()
-    button("Acre view").click()
+    page.locator('[data-do="zoomin"]').click()
+    button("Fit farm").click()
+    assert page.locator("#zoom").inner_text() == "100%"
+    camera = page.locator("#camera")
+    starting_label = camera.inner_text()
+    camera.click()
+    assert camera.inner_text() != starting_label
+    camera.click()
     navigate(page, "staff")
     page.locator(".purchase").filter(has_text="Hire grower").get_by_role("button").click()
     visible_world(page)

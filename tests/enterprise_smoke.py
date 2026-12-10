@@ -9,7 +9,7 @@ import shutil
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-from workspace_browser import navigate, remember_map, visible_world
+from workspace_browser import load_v7_starter, navigate, remember_map, visible_world
 
 
 RELEASE = Path(__file__).resolve().parents[1] / "release" / "Fieldwork-offline.html"
@@ -79,6 +79,7 @@ def main():
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.on("request", lambda req: external.append(req.url) if req.url.startswith(("http:", "https:")) else None)
         page.set_content(RELEASE.read_text(encoding="utf-8"), wait_until="load")
+        load_v7_starter(page)
         remember_map(page)
         navigate(page, "agriculture")
         check_farmstead(page)

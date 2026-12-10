@@ -1,0 +1,89 @@
+/* The host owns the iframe. Keep the shell inside its content box and let
+   the selected department, roster and journal scroll independently. */
+html.embedded-game,
+html.embedded-game body {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+html.embedded-game #workspace-dock > :not(.workspace-dock-head),
+html.embedded-game #workspace-nav,
+html.embedded-game #control-fleet,
+html.embedded-game #shift-log {
+  overscroll-behavior: contain;
+  scroll-padding-block: 5px;
+}
+html.embedded-game #mapscene canvas { touch-action: manipulation; }
+html.embedded-game dialog {
+  box-sizing: border-box;
+  max-inline-size: calc(100% - 10px);
+  max-block-size: calc(100% - 10px);
+}
+html.embedded-game #dialog .dialog-shell { max-height: calc(100dvh - 14px); }
+
+@media (max-height: 600px) {
+  html.embedded-game body:has(#workspace-dock) .topbar { height: 34px; min-height: 34px; }
+  html.embedded-game body:has(#workspace-dock) .top-inner { padding-inline: 5px; gap: 6px; }
+  html.embedded-game main:has(#workspace-dock) .farm-heading { padding-block: 2px; }
+  html.embedded-game body:has(#workspace-dock) main > footer { display: none; }
+  html.embedded-game #farm-map-view:has(#workspace-dock) #control-fleet {
+    margin-top: 1px;
+    padding-block: 1px;
+    max-height: 36px;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  html.embedded-game #farm-map-view:has(#workspace-dock) #shift-log { margin-top: 1px; }
+  html.embedded-game #workspace-dock .estate-mast { padding-block: 6px; }
+  html.embedded-game #workspace-dock .estate-panel { min-width: 0; }
+}
+
+/* A short landscape player can accommodate the reporting strip on one row.
+   Keep the type and buttons at native size instead of scaling down the page. */
+@media (min-width: 500px) and (max-height: 600px) and (orientation: landscape) {
+  html.embedded-game #farm-map-view:has(#workspace-dock) #shift-strip {
+    display: grid;
+    grid-template-columns: max-content max-content minmax(0, 1fr);
+    align-items: stretch;
+  }
+  html.embedded-game #shift-strip .shift-clock { min-width: 0; padding: 1px 6px; }
+  html.embedded-game #shift-strip .shift-clock strong { font-size: 14px; }
+  html.embedded-game #shift-strip .shift-transport { padding: 1px 4px; }
+  html.embedded-game #shift-strip .shift-transport button { min-height: 25px; min-width: 25px; padding: 3px 5px; }
+  html.embedded-game #farm-map-view #shift-strip .shift-kpis {
+    min-width: 0;
+    grid-template-columns: repeat(4, minmax(0,1fr));
+  }
+  html.embedded-game #shift-strip .shift-kpi { min-width: 0; padding: 1px 4px; }
+  html.embedded-game #shift-strip .shift-kpi small { letter-spacing: 0; font-size: 10px; }
+  html.embedded-game #shift-strip .shift-kpi strong { font-size: 13px; }
+  html.embedded-game #shift-strip .shift-coverage { grid-column: 1 / -1; padding: 1px 5px; }
+}
+
+@media (orientation: landscape) and (max-height: 450px) {
+  html.embedded-game .map-top { top: 4px; }
+  html.embedded-game .map-bottom { bottom: 4px; }
+  html.embedded-game #farm-map-view:has(#workspace-dock) :is(.map-control,.expand,.zoom-controls button) {
+    min-height: 25px;
+    height: 25px;
+  }
+  html.embedded-game #farm-map-view:has(#workspace-dock) #shift-log[data-expanded=true] {
+    max-height: min(70px, 17dvh);
+  }
+  html.embedded-game .workspace-dock-head { min-height: 25px; }
+}
+
+/* A small inline player can be narrower than a landscape phone. In that
+   case, keep the instruments beside the scene instead of two short rows. */
+@media (min-width: 500px) and (max-width: 630px) and (orientation: landscape) and (max-height: 400px) {
+  html.embedded-game #farm-map-view #control-floor.play-layout:has(#workspace-dock):not(.workspace-focus):not(.workspace-right-closed) {
+    grid-template-areas: "map dock";
+    grid-template-columns: minmax(0,1fr) minmax(205px,39%);
+    grid-template-rows: minmax(0,1fr);
+  }
+}

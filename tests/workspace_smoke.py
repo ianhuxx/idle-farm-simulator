@@ -8,7 +8,7 @@ from pathlib import Path
 import shutil
 
 from playwright.sync_api import expect, sync_playwright
-from workspace_browser import navigate, remember_map, visible_world
+from workspace_browser import load_v7_starter, navigate, remember_map, visible_world
 
 
 RELEASE = Path(__file__).resolve().parents[1] / 'release' / 'Fieldwork-offline.html'
@@ -59,6 +59,7 @@ def exercise(browser, width, height):
 
     context.route('http{,s}://**/*', serve_package)
     page.goto(url + '#farm')
+    load_v7_starter(page)
     remember_map(page)
     visible_world(page)
     splitter = page.get_by_role('separator', name='Resize inspector', exact=True)
