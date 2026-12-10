@@ -4,6 +4,8 @@ A playable, single-player pixel-art farm logistics game. Start with hand tools a
 
 [Play in the browser](https://ianhuxx.github.io/idle-farm-simulator/) · [Download the game](https://github.com/ianhuxx/idle-farm-simulator/releases/latest)
 
+![Clover Creek Farm with its wheat field, dairy pasture, hauling barn and delivery contract](media/fieldwork-gameplay.jpg)
+
 ## Start playing
 
 Select **Harvest ready** on the map and hand-harvest the wheat. The cart will bring it to the barn four units at a time. Open **Village bakery** in the contract panel and dispatch wheat as it arrives. The bakery pays when all 12 units reach the market.
