@@ -46,21 +46,58 @@
       .map((v) => [
         product(v.key),
         v.spotQty,
+        v.buyerQty,
         v.contractQty,
         dollars(v.revenue),
         dollars(v.basis),
         dollars(v.contribution),
       ]);
+    const comparison = r.enterprises
+      .slice()
+      .sort((a, b) => b.contribution - a.contribution || b.output - a.output)
+      .map((v) => [
+        product(v.key),
+        v.output,
+        v.productionUnitCost === null ? "—" : dollars(v.productionUnitCost),
+        v.unitsHeld,
+        v.sold,
+        v.marginPerSoldUnit === null ? "—" : dollars(v.marginPerSoldUnit),
+        dollars(v.contribution),
+      ]);
+    const channelNames = {
+      buyer: "Local buyer",
+      spot: "Commodity spot",
+      contract: "Contract",
+    };
+    const outlets = r.outletRows
+      .slice()
+      .sort(
+        (a, b) =>
+          product(a.key).localeCompare(product(b.key)) ||
+          b.revenue / b.qty - a.revenue / a.qty,
+      )
+      .map((o) => [
+        product(o.key),
+        channelNames[o.channel],
+        o.qty,
+        dollars(o.revenue / o.qty),
+        dollars(o.revenue),
+        dollars(o.cogs),
+        dollars(o.contribution),
+      ]);
     const holdings = r.stock.map((v) => {
       const farm = v.site === "farm",
-        quote = farm ? S.price(s, v.key) : I.gross(s, Number(v.site), v.key);
+        value = farm
+          ? S.economy.quote(s, v.key, v.qty).total
+          : v.qty * I.gross(s, Number(v.site), v.key);
       return [
         product(v.key),
         farm ? "Farmstead" : I.regions[v.site].name,
         v.qty,
         dollars(v.basis / v.qty),
-        dollars(quote),
-        dollars(v.qty * quote - v.basis),
+        dollars(value / v.qty),
+        dollars(value),
+        dollars(value - v.basis),
       ];
     });
     const receipts = r.settlements.map((v) => [
@@ -113,15 +150,36 @@
         "Operating costs and interest paid",
         dollars(f.expense + f.interest),
       ) +
-      line("Equipment, buildings and land", dollars(f.capital + f.land)) +
+      line(
+        "Equipment, livestock, buildings and land",
+        dollars(f.capital + f.land),
+      ) +
       line("Borrowing less repayments", dollars(f.finance)) +
       line("Net cash movement", dollars(r.cashChange)) +
       line("Cash on hand", dollars(s.cash)) +
-      '</section></div><section class="sheet"><div class="sheet-head"><h2>Realized contribution by product</h2><span>Farm and districts</span></div>' +
+      '</section></div><section class="sheet"><div class="sheet-head"><h2>Enterprise comparison</h2><span>From day ' +
+      (1 + Math.floor(r.enterprisesSince / 180)) +
+      "</span></div>" +
+      table(
+        [
+          "Product",
+          "Units made",
+          "Cost / unit made",
+          "Units held",
+          "Units sold",
+          "Margin / unit sold",
+          "Total contribution",
+        ],
+        comparison,
+        "Harvest a crop, produce milk, eggs or wool, finish a batch or deliver a sale to compare product lines.",
+      ) +
+      '<p class="hint">Production cost follows actual seed, feed, ingredients and processing energy into finished goods. Margin uses paid sales and each unit’s carried cost. Units held include ready output and storage. Purchasing and internal transfers add stock without increasing units made.</p></section>' +
+      '<section class="sheet"><div class="sheet-head"><h2>Realized contribution by product</h2><span>Farm and districts</span></div>' +
       table(
         [
           "Product",
           "Spot units",
+          "Local-buyer units",
           "Contract units",
           "Revenue",
           "Carried cost",
@@ -131,6 +189,23 @@
         "Deliver a sale or settle a contract to see its product margin.",
       ) +
       '<p class="hint">Contract revenue is allocated by each delivered product’s share of the bundle at spot prices on settlement. Contribution deducts its weighted-average carried cost.</p></section>' +
+      '<section class="sheet"><div class="sheet-head"><h2>Sales by outlet</h2><span>From day ' +
+      (1 + Math.floor(r.enterprisesSince / 180)) +
+      "</span></div>" +
+      table(
+        [
+          "Product",
+          "Outlet",
+          "Sold",
+          "Paid / unit",
+          "Receipts",
+          "Product cost",
+          "Contribution",
+        ],
+        outlets,
+        "Deliver a spot sale, a local buyer booking or a contract to compare selling options.",
+      ) +
+      '<p class="hint">Each outlet records actual payouts at delivery or contract settlement. Contract bonuses are shared between products in proportion to their standalone quotes.</p></section>' +
       '<section class="sheet"><div class="sheet-head"><h2>Settled order margins</h2><span>Last 24 settlements</span></div>' +
       table(
         ["Order", "Paid", "Revenue", "Carried cost", "Contribution"],
@@ -172,16 +247,17 @@
           "Location",
           "Units",
           "Cost / unit",
-          "Spot / unit",
+          "Spot average / unit",
+          "Whole lot value",
           "Unrealized spread",
         ],
         holdings,
         "Finished goods appear here at harvest or batch completion.",
       ) +
-      '<p class="hint">Spot price is what a unit could sell for today. The unrealized spread is the value at that quote less carried cost. Farm inventory includes ready produce, crates and pickups.</p></section>' +
+      '<p class="hint">Whole lot value prices every unit at today’s spot rates, including the farm market’s volume discounts. Unrealized spread subtracts the lot’s carrying cost. Farm inventory includes ready produce, crates and pickups.</p></section>' +
       '<div class="ledger-grid"><section class="sheet"><h2>Capital in production</h2>' +
       line("Harvested and finished stock", dollars(r.stockBasis)) +
-      line("Crops, feed and batches in progress", dollars(r.wip)) +
+      line("Crops, stored rations and batches in progress", dollars(r.wip)) +
       line("Freight in transit", dollars(r.freight)) +
       line("Delivered on unsettled contracts", dollars(r.deliveredBasis)) +
       line(
@@ -190,11 +266,11 @@
       ) +
       '<p class="hint">Transfers carry their existing cost to the receiving district. Customer delivery or contract settlement recognizes the sale.</p></section>' +
       '<section class="sheet"><h2>Equipment and opening basis</h2>' +
-      line("Equipment and building additions", dollars(-f.capital)) +
+      line("Equipment, livestock and building additions", dollars(-f.capital)) +
       line("Land additions", dollars(-f.land)) +
       line("Accumulated depreciation", dollars(r.depreciation)) +
       line("Closing fixed-asset book value", dollars(r.assetBook)) +
-      '<p class="hint">New equipment and buildings depreciate evenly over 28 farm days from purchase, to zero. Land retains its purchase cost. Scenario grants and goods or assets already owned when these accounts first open have a zero carrying value. Historical results begin at that opening balance.</p></section></div></div>'
+      '<p class="hint">Purchased equipment, productive livestock and buildings depreciate evenly over 28 farm days from purchase, to zero. Land retains its purchase cost. Scenario grants and goods or assets already owned when these accounts first open have a zero carrying value. Historical results begin at that opening balance.</p></section></div></div>'
     );
   }
   const api = { render };

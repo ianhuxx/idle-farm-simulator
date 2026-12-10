@@ -2430,3 +2430,48 @@ select {
     padding-inline: 3px;
   }
 }
+
+.buyer-board {
+  margin-bottom: 18px;
+}
+.buyer-board > .hint {
+  margin-bottom: 0;
+}
+.buyer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.buyer-card {
+  background: #f7f7ed;
+  border: 1px solid #d8ddca;
+  border-radius: 7px;
+  padding: 12px;
+}
+.buyer-card header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 9px;
+}
+.buyer-card header img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.buyer-card h3 {
+  font: 22px/1.12 var(--serif);
+  margin: 2px 0;
+}
+.buyer-card small {
+  color: var(--muted);
+}
+.buyer-card .secondary {
+  margin-top: 8px;
+}
+@media (max-width: 660px) {
+  .buyer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

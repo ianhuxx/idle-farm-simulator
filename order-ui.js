@@ -193,13 +193,14 @@
                 site(key, "Inspect"),
               );
           }
-          const pen = { eggs: "coop", milk: "dairy" }[item];
-          if (pen && s.crew.built[pen] && s.animals[pen].ready)
+          for (const animal of S.orders.livestockSources(s)) {
+            if (animal.item !== item || !animal.ready) continue;
             add(
-              S.facilities[pen].name,
-              qtyText(s.animals[pen].ready) + " ready to collect",
-              site(pen, "Inspect"),
+              animal.name + " · " + S.facilities[animal.facility].name,
+              qtyText(animal.ready) + " ready to collect",
+              site(animal.facility, "Inspect"),
             );
+          }
           for (const t of s.trips.filter(
             (t) =>
               t.purpose === "pickup" &&
@@ -587,7 +588,8 @@
           locate("plot", Math.max(0, p), "Find field"),
         ];
       }
-      const key = { eggs: "coop", milk: "dairy", flour: "mill" }[good.item];
+      const livestock = S.orders.livestockSources(s).find((p) => p.item === good.item);
+      const key = livestock?.facility || (good.item === "flour" ? "mill" : null);
       if (key) {
         const built = s.crew.built[key];
         return [

@@ -39,6 +39,22 @@
     biscuits: 86,
     crate: 158,
     hamper: 345,
+    oats: 10,
+    barley: 17,
+    peas: 21,
+    potatoes: 11,
+    sunflower: 30,
+    wool: 32,
+    goatMilk: 27,
+    duckEggs: 19,
+    oatmeal: 29,
+    pearledBarley: 30,
+    sunflowerOil: 57,
+    yarn: 78,
+    chevre: 90,
+    vegBox: 115,
+    oatcakes: 86,
+    larderBox: 218,
   };
   const names = {
     wheat: "Wheat",
@@ -53,17 +69,51 @@
     biscuits: "Biscuits",
     crate: "Pantry crate",
     hamper: "Export hamper",
+    oats: "Oats",
+    barley: "Barley",
+    peas: "Peas",
+    potatoes: "Potatoes",
+    sunflower: "Sunflower seed",
+    wool: "Wool",
+    goatMilk: "Goat milk",
+    duckEggs: "Duck eggs",
+    oatmeal: "Rolled oats",
+    pearledBarley: "Pearled barley",
+    sunflowerOil: "Sunflower oil",
+    yarn: "Wool yarn",
+    chevre: "Chèvre",
+    vegBox: "Vegetable box",
+    oatcakes: "Oatcakes",
+    larderBox: "Farm larder box",
   };
   const goods = Object.keys(names),
-    raw = ["wheat", "corn", "milk", "eggs"],
-    chilled = ["milk", "butter", "cheese"];
+    raw = [
+      "wheat",
+      "corn",
+      "milk",
+      "eggs",
+      "oats",
+      "barley",
+      "peas",
+      "potatoes",
+      "sunflower",
+      "wool",
+      "goatMilk",
+      "duckEggs",
+    ],
+    chilled = ["milk", "butter", "cheese", "goatMilk", "chevre"];
   const facilities = {
-    mill: { name: "Roller mill", role: "Grain processing", base: 230, kw: 2 },
+    mill: {
+      name: "Roller mill",
+      role: "Grain milling & oil pressing",
+      base: 230,
+      kw: 2,
+    },
     creamery: { name: "Creamery", role: "Dairy processing", base: 290, kw: 2 },
     bakery: { name: "Bakery", role: "Baking", base: 315, kw: 3 },
     packing: {
       name: "Packing hall",
-      role: "Value-added packing",
+      role: "Produce packing & fibre finishing",
       base: 360,
       kw: 2,
     },
@@ -139,6 +189,78 @@
       out: "hamper",
       qty: 1,
       time: 19,
+    },
+    oatmeal: {
+      plant: "mill",
+      name: "Steam-rolled oats",
+      input: { oats: 4 },
+      out: "oatmeal",
+      qty: 3,
+      time: 11,
+    },
+    pearledBarley: {
+      plant: "mill",
+      name: "Pearled barley",
+      input: { barley: 4 },
+      out: "pearledBarley",
+      qty: 3,
+      time: 15,
+    },
+    sunflowerOil: {
+      plant: "mill",
+      name: "Cold-pressed sunflower oil",
+      input: { sunflower: 3 },
+      out: "sunflowerOil",
+      qty: 2,
+      time: 17,
+    },
+    yarn: {
+      plant: "packing",
+      name: "Carded & spun wool yarn",
+      input: { wool: 2 },
+      out: "yarn",
+      qty: 1,
+      time: 16,
+    },
+    chevre: {
+      plant: "creamery",
+      name: "Fresh chèvre",
+      input: { goatMilk: 3 },
+      out: "chevre",
+      qty: 1,
+      time: 18,
+    },
+    vegBox: {
+      plant: "packing",
+      name: "Vegetable & dressing box",
+      input: { peas: 2, potatoes: 3, sunflowerOil: 1 },
+      out: "vegBox",
+      qty: 2,
+      time: 14,
+    },
+    oatcakes: {
+      plant: "bakery",
+      name: "Sunflower oatcakes",
+      input: { oatmeal: 2, sunflowerOil: 1, duckEggs: 2 },
+      out: "oatcakes",
+      qty: 3,
+      time: 15,
+    },
+    larderBox: {
+      plant: "packing",
+      name: "Farm larder assortment",
+      input: { vegBox: 1, pearledBarley: 1, chevre: 1 },
+      out: "larderBox",
+      qty: 1,
+      time: 12,
+    },
+    duckBiscuits: {
+      plant: "bakery",
+      name: "Duck-egg butter biscuits",
+      input: { flour: 2, butter: 1, duckEggs: 1 },
+      out: "biscuits",
+      qty: 2,
+      time: 16,
     },
   };
   const lines = ["mill", "creamery", "bakery", "packing"];
@@ -244,6 +366,67 @@
       goods: { crate: 4, hamper: 3, cheese: 4 },
     },
   ];
+  const outlets = {
+    standard: { name: "County freight", offers: orders },
+    arable: {
+      name: "Grain & produce exchange",
+      offers: [
+        {
+          buyer: "North Valley grain merchants",
+          name: "Breakfast grain pallets",
+          goods: { oatmeal: 6, pearledBarley: 3 },
+        },
+        {
+          buyer: "County produce boxes",
+          name: "Market garden consignment",
+          goods: { vegBox: 4, sunflowerOil: 2 },
+        },
+        {
+          buyer: "Station café group",
+          name: "Oatcake counter service",
+          goods: { oatcakes: 6, oatmeal: 3 },
+        },
+      ],
+    },
+    pasture: {
+      name: "Pasture & fibre exchange",
+      offers: [
+        {
+          buyer: "Pasture producers’ guild",
+          name: "Shepherd’s market",
+          goods: { yarn: 3, chevre: 2 },
+        },
+        {
+          buyer: "Spinners’ cooperative",
+          name: "Fleece and yarn consignment",
+          goods: { wool: 4, yarn: 4 },
+        },
+        {
+          buyer: "Country house kitchens",
+          name: "Goat dairy & duck eggs",
+          goods: { chevre: 3, duckEggs: 6 },
+        },
+      ],
+    },
+    larder: {
+      name: "Farm larder wholesalers",
+      offers: [
+        {
+          buyer: "Willow provisions",
+          name: "Seasonal larder collection",
+          goods: { larderBox: 2, oatcakes: 3 },
+        },
+        {
+          buyer: "Harbor farm shop",
+          name: "Farm shop selection",
+          goods: { vegBox: 4, chevre: 2, yarn: 2 },
+        },
+      ],
+    },
+  };
+  const specialtyOutlets = Object.keys(outlets).filter((k) => k !== "standard");
+  const outletLedger = () =>
+    Object.fromEntries(specialtyOutlets.map((k) => [k, 0]));
   const blank = () => Object.fromEntries(goods.map((k) => [k, 0]));
   function newRegion() {
     const plants = Object.fromEntries(
@@ -280,6 +463,9 @@
       priority: "balanced",
       orders: 0,
       booked: false,
+      outlet: "standard",
+      bookedOutlet: "standard",
+      outletFills: outletLedger(),
       delivered: {},
       started: 0,
       shipped: 0,
@@ -320,9 +506,17 @@
       log: [],
     };
   }
+  const hydrated = new WeakSet();
   function init(s) {
     const ind = (s.industry ??= fresh());
     for (const d of ind.regions) {
+      if (!hydrated.has(d)) {
+        for (const k of goods) if (!Object.hasOwn(d.stock, k)) d.stock[k] = 0;
+        hydrated.add(d);
+      }
+      d.outlet ??= "standard";
+      d.bookedOutlet ??= "standard";
+      d.outletFills ??= outletLedger();
       d.cashFloor ??= 0;
       d.decisions ??= [];
     }
@@ -384,12 +578,28 @@
     };
     return "Grower rates locked through day " + (day + 2) + ".";
   }
-  function info(s, i) {
-    const d = s.industry.regions[i],
-      n = d.orders;
-    const sequence = n < 6 ? (n + i) % 6 : 3 + ((n + i) % 3);
-    const base = orders[sequence],
-      factor = 1 + Math.min(9, Math.floor(n / 6));
+  function info(s, i, outlet) {
+    const d = s.industry.regions[i];
+    outlet ??= d.booked ? d.bookedOutlet : d.outlet;
+    const n =
+      outlet === "standard"
+        ? d.orders - sum(d.outletFills)
+        : d.outletFills[outlet];
+    const sequence =
+      outlet === "standard"
+        ? n < 6
+          ? (n + i) % 6
+          : 3 + ((n + i) % 3)
+        : n % outlets[outlet].offers.length;
+    const base = outlets[outlet].offers[sequence],
+      factor =
+        1 +
+        Math.min(
+          9,
+          Math.floor(
+            n / (outlet === "standard" ? 6 : outlets[outlet].offers.length),
+          ),
+        );
     const requested = Object.fromEntries(
       Object.entries(base.goods).map(([k, v]) => [k, v * factor]),
     );
@@ -398,7 +608,13 @@
         (i === 2 ? 1.7 : 1.5) +
         90,
     );
-    return { ...base, goods: requested, reward: value, due: 240 + factor * 90 };
+    return {
+      ...base,
+      outlet,
+      goods: requested,
+      reward: value,
+      due: 240 + factor * 90,
+    };
   }
   function need(s, i, k) {
     const d = s.industry.regions[i],
@@ -528,6 +744,7 @@
   function book(s, i) {
     const d = s.industry.regions[i];
     if (!d.owned || d.booked) return;
+    d.bookedOutlet = d.outlet;
     d.booked = true;
     d.delivered = {};
     d.started = s.elapsed;
@@ -555,6 +772,7 @@
       Object.fromEntries(Object.keys(b.goods).map((k) => [k, gross(s, i, k)])),
     );
     account(s, reward, b.name + " · " + regions[i].name, "sales");
+    if (d.bookedOutlet !== "standard") d.outletFills[d.bookedOutlet]++;
     d.orders++;
     d.booked = false;
     d.delivered = {};
@@ -642,7 +860,7 @@
       meta.name + " is open. Start the mill with your first wheat delivery."
     );
   }
-  function start(s, i, k) {
+  function start(s, i, k, requestedRuns = Infinity) {
     const d = s.industry.regions[i],
       p = d.plants[k];
     if (!p || !lines.includes(k) || !p.level)
@@ -652,6 +870,7 @@
     const r = recipes[p.recipe];
     let runs = Math.min(
       p.level,
+      requestedRuns,
       ...Object.entries(r.input).map(([key, n]) =>
         Math.floor(d.stock[key] / n),
       ),
@@ -733,19 +952,25 @@
     ind.headquarters++;
     return "Added four desks for department staff.";
   }
-  function replacement(s, i, key) {
-    const r = Object.values(recipes).find((r) => r.out === key);
-    if (!r) return supplier(s, i, key);
-    const level = s.industry.regions[i].plants[r.plant].level || 1;
-    return (
-      (Object.entries(r.input).reduce(
-        (n, [k, v]) => n + replacement(s, i, k) * v,
-        0,
-      ) +
-        Math.max(1, 1 + level - (s.industry.offices.research ? 1 : 0)) /
-          level) /
-      r.qty
+  function recipeCost(s, i, key) {
+    const r = recipes[key],
+      level = s.industry.regions[i].plants[r.plant].level || 1;
+    const energy = Math.max(
+      1,
+      1 + level - (s.industry.offices.research ? 1 : 0),
     );
+    return (
+      Object.entries(r.input).reduce(
+        (total, [good, n]) => total + n * replacement(s, i, good),
+        energy,
+      ) / r.qty
+    );
+  }
+  function replacement(s, i, good) {
+    const choices = byOutput[good];
+    return choices
+      ? Math.min(...choices.map((key) => recipeCost(s, i, key)))
+      : supplier(s, i, good);
   }
   function capital(s, repay) {
     const ind = s.industry,
@@ -899,35 +1124,79 @@
   // Account for each stage once, in bill-of-materials order. Outbound cargo
   // already left stock. Queued imports and unfinished batches own warehouse space.
   const planningOrder = [
+    "larderBox",
     "hamper",
     "crate",
+    "vegBox",
+    "oatcakes",
     "biscuits",
     "bread",
     "butter",
     "cheese",
     "flour",
+    "oatmeal",
+    "pearledBarley",
+    "sunflowerOil",
+    "yarn",
+    "chevre",
     "eggs",
     "milk",
     "corn",
     "wheat",
     "clover",
+    ...raw.filter((k) => !["eggs", "milk", "corn", "wheat"].includes(k)),
   ];
-  function recipeFor(s, i, item) {
-    const d = s.industry.regions[i];
-    const choices = Object.keys(recipes).filter((k) => recipes[k].out === item);
-    return (
-      choices.find((k) =>
-        Object.entries(recipes[k].input).every(
-          ([good, n]) => d.stock[good] >= n,
-        ),
-      ) ||
-      choices.find((k) =>
-        Object.entries(recipes[k].input).every(
-          ([good, n]) => d.stock[good] + stockInMotion(s, i, good) >= n,
-        ),
-      ) ||
-      choices[0]
-    );
+  const byOutput = {};
+  for (const [key, r] of Object.entries(recipes))
+    (byOutput[r.out] ??= []).push(key);
+  // Allocate interchangeable recipes against distinct ingredients first. Shared
+  // butter may still be in production while duck eggs are already in the depot.
+  function batchPlan(s, i, item, qty, required) {
+    const choices = byOutput[item] || [];
+    const batches = {};
+    if (!qty || !choices.length) return batches;
+    const take = (key, runs) => {
+      if (!runs) return;
+      batches[key] = (batches[key] || 0) + runs;
+      qty -= runs * recipes[key].qty;
+    };
+    if (choices.length > 1) {
+      const d = s.industry.regions[i],
+        reserved = {};
+      for (const onHand of [true, false]) {
+        for (const key of choices) {
+          if (qty <= 0) break;
+          const r = recipes[key];
+          const unique = Object.entries(r.input).filter(
+            ([part]) =>
+              !choices.some(
+                (other) =>
+                  other !== key && Object.hasOwn(recipes[other].input, part),
+              ),
+          );
+          const factors =
+            onHand || !unique.length ? Object.entries(r.input) : unique;
+          const possible = Math.min(
+            ...factors.map(([part, n]) => {
+              const available =
+                d.stock[part] + (onHand ? 0 : stockInMotion(s, i, part));
+              return Math.floor(
+                Math.max(
+                  0,
+                  available - (required[part] || 0) - (reserved[part] || 0),
+                ) / n,
+              );
+            }),
+          );
+          const runs = Math.min(Math.ceil(qty / r.qty), possible);
+          take(key, runs);
+          for (const [part, n] of Object.entries(r.input))
+            reserved[part] = (reserved[part] || 0) + n * runs;
+        }
+      }
+    }
+    if (qty > 0) take(choices[0], Math.ceil(qty / recipes[choices[0]].qty));
+    return batches;
   }
   function coverage(s, i) {
     const d = s.industry.regions[i],
@@ -961,7 +1230,8 @@
       remaining -= wip;
       const inbound = Math.min(remaining, stockInMotion(s, i, item));
       remaining -= inbound;
-      const recipe = recipeFor(s, i, item);
+      const batches = batchPlan(s, i, item, remaining, required);
+      const recipe = Object.keys(batches)[0] || byOutput[item]?.[0];
       const row = (rows[item] = {
         item,
         total,
@@ -973,17 +1243,17 @@
         inbound,
         shortage: remaining,
         recipe: recipe || null,
+        batches,
         parents: parents[item] || {},
         inputs: {},
       });
-      if (row.shortage && recipe) {
-        const batch = recipes[recipe],
-          runs = Math.ceil(row.shortage / batch.qty);
-        for (const [part, qty] of Object.entries(batch.input)) {
+      for (const [key, runs] of Object.entries(batches)) {
+        for (const [part, qty] of Object.entries(recipes[key].input)) {
           const amount = qty * runs;
           required[part] = (required[part] || 0) + amount;
-          (parents[part] ??= {})[item] = amount;
-          row.inputs[part] = amount;
+          const usedBy = (parents[part] ??= {});
+          usedBy[item] = (usedBy[item] || 0) + amount;
+          row.inputs[part] = (row.inputs[part] || 0) + amount;
         }
       }
     }
@@ -1190,6 +1460,7 @@
           );
         continue;
       }
+      let plannedRuns = Infinity;
       if (office.planning === 2 && required.length) {
         const row =
           required.find((row) =>
@@ -1198,6 +1469,7 @@
             ),
           ) || required[0];
         p.recipe = row.recipe;
+        plannedRuns = row.batches[p.recipe];
       } else if (
         !(
           (office.planning === 1 || !d.booked) &&
@@ -1205,7 +1477,7 @@
         )
       )
         continue;
-      const result = start(s, i, k);
+      const result = start(s, i, k, plannedRuns);
       const missing = Object.entries(recipes[p.recipe].input).find(
         ([key, n]) => d.stock[key] < n,
       );
@@ -1408,7 +1680,7 @@
         p.job.progress += dt * batchRate(s, i, k);
         if (p.job.progress >= 1) {
           const n = batchQty(p);
-          K.put(s, i, r.out, n, p.job.costBasis || 0);
+          K.produce(s, i, r.out, n, p.job.costBasis || 0);
           d.stock[r.out] += n;
           p.produced += n;
           d.output += n;
@@ -1459,6 +1731,10 @@
     if (!d.owned) return "Commission the district to start operations.";
     if (verb === "build") return build(s, i, k);
     if (verb === "grower") return lockRates(s, i);
+    if (verb === "outlet" && Object.hasOwn(outlets, value)) {
+      d.outlet = value;
+      return "Next buyer market: " + outlets[value].name + ".";
+    }
     if (verb === "cold") return refrigerate(s, i);
     if (verb === "start") return start(s, i, k);
     if (verb === "service") return service(s, i, k);
@@ -1629,7 +1905,18 @@
         d &&
         typeof d.owned === "boolean" &&
         typeof d.booked === "boolean" &&
-        record(d.stock, goods, (n) => integer(n)) &&
+        d.stock &&
+        typeof d.stock === "object" &&
+        !Array.isArray(d.stock) &&
+        Object.entries(d.stock).every(
+          ([k, v]) => goods.includes(k) && integer(v),
+        ) &&
+        (d.outlet === undefined || Object.hasOwn(outlets, d.outlet)) &&
+        (d.bookedOutlet === undefined ||
+          Object.hasOwn(outlets, d.bookedOutlet)) &&
+        (d.outletFills === undefined ||
+          (record(d.outletFills, specialtyOutlets, (n) => integer(n)) &&
+            sum(d.outletFills) <= d.orders)) &&
         record(
           d.plants,
           Object.keys(facilities),
@@ -1740,6 +2027,8 @@
     facilities,
     lines,
     offices,
+    outlets,
+    recipeCost,
     fresh,
     init,
     established,

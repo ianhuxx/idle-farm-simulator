@@ -5,6 +5,7 @@
   const N = root.FarmNetwork || require("./network.js");
   const D = root.FarmDock || require("./dock.js");
   const K = root.FarmCosting || require("./costing.js");
+  const A = root.FarmAgriculture || require("./agriculture.js");
   const names = ["Home Acre", "West Acre", "North Acre", "Upper Acre"];
   const people = [
     "Robin",
@@ -30,8 +31,7 @@
     harvest: "Harvesting",
   };
   const buildCosts = { coop: 110, dairy: 165, mill: 145 };
-  const crops = ["wheat", "corn", "clover"];
-  const seeds = { wheat: 0, corn: 16, clover: 5 };
+  const crops = Object.keys(A.crops);
   const durations = { sow: 1.05, water: 0.7, fertilize: 0.85, harvest: 1.45 };
   const { tile, barn, rowEdge } = N;
   function newTile(crop) {
@@ -158,13 +158,14 @@
           : -1,
       )
       .filter((i) => i >= 0);
-    if (task === "sow" && s.cash < seeds[lot.next])
+    const seedBill = task === "sow" ? A.seedCost(lot.next, targets.length) : 0;
+    if (task === "sow" && s.cash < seedBill)
       return "Wheat seed is free. Choose wheat or sell produce.";
     if (task === "fertilize" && !s.compost && s.cash < 12)
       return "Fertilizer costs $12 or one compost.";
     const inputCost =
       task === "sow"
-        ? seeds[lot.next]
+        ? seedBill
         : task === "fertilize" && !s.compost
           ? 12
           : 0;
@@ -204,7 +205,7 @@
     if (verb === "crop" && crops.includes(value)) {
       lot.next = value;
       s.field.next = value;
-      return value + " seed selected for " + names[c.selected] + ".";
+      return A.crops[value].name + " seed selected for " + names[c.selected] + ".";
     }
     if (verb === "plot" && c.plots[Number(value)]) {
       c.selected = Number(value);
@@ -384,16 +385,7 @@
       ? 1.65
       : 1;
   }
-  function amount(s, t, i) {
-    return (
-      1 +
-      (i % 3 === 0 ? 1 : 0) +
-      (t.soil >= 95 ? 1 : 0) +
-      (t.watered && i % 2 === 0 ? 1 : 0) +
-      (t.crop === "clover" && i % 2 === 1 ? 1 : 0) +
-      (s.levels.field > 1 ? 1 : 0)
-    );
-  }
+  const amount = A.amount;
   function assign(s, w) {
     const opts = [];
     for (const [p, lot] of s.crew.plots.entries()) {
@@ -462,7 +454,7 @@
         plot: p,
         tile: i,
       });
-      K.put(s, "farm", t.crop, qty, t.costBasis || 0);
+      K.produce(s, "farm", t.crop, qty, t.costBasis || 0);
       t.costBasis = 0;
       w.item = t.crop;
       w.cargo += qty;
@@ -470,8 +462,9 @@
       sample.harvest += qty;
       t.soil = Math.min(
         100,
-        Math.max(15, t.soil + (t.crop === "clover" ? 18 : -9)),
+        Math.max(15, t.soil + A.crops[t.crop].soil),
       );
+      t.lastCrop = t.crop;
       t.phase = "empty";
       t.growth = 0;
       t.watered = false;
@@ -505,16 +498,14 @@
     });
   }
   function tick(s, dt, S) {
+    const env = A.growingConditions(s);
     for (const [p, lot] of s.crew.plots.entries()) {
       for (const t of lot.tiles)
         if (t.phase === "growing") {
           t.growth = Math.min(
             1,
             t.growth +
-              (dt / S.crops[t.crop].seconds) *
-                (t.watered ? 1.3 : 1) *
-                (S.conditions(s) === "Rainy" ? 1.23 : 1) *
-                (0.7 + 0.003 * s.wear.field),
+              (dt / A.crops[t.crop].seconds) * A.growthRate(s, t, env),
           );
           if (t.growth === 1) t.phase = "ready";
         }
@@ -603,6 +594,7 @@
             (t) =>
               t &&
               crops.includes(t.crop) &&
+              (t.lastCrop === undefined || crops.includes(t.lastCrop)) &&
               ["empty", "growing", "ready"].includes(t.phase) &&
               num(t.growth, 1) &&
               num(t.soil, 100) &&
