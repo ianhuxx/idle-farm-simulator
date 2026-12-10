@@ -3,6 +3,8 @@
 (function (root) {
   "use strict";
   const N = root.FarmNetwork || require("./network.js");
+  const D = root.FarmDock || require("./dock.js");
+  const K = root.FarmCosting || require("./costing.js");
   const names = ["Home Acre", "West Acre", "North Acre", "Upper Acre"];
   const people = [
     "Robin",
@@ -33,7 +35,14 @@
   const durations = { sow: 1.05, water: 0.7, fertilize: 0.85, harvest: 1.45 };
   const { tile, barn, rowEdge } = N;
   function newTile(crop) {
-    return { crop, phase: "empty", growth: 0, watered: false, soil: 80 };
+    return {
+      crop,
+      phase: "empty",
+      growth: 0,
+      watered: false,
+      soil: 80,
+      costBasis: 0,
+    };
   }
   function plot(next = "wheat") {
     return {
@@ -153,11 +162,24 @@
       return "Wheat seed is free. Choose wheat or sell produce.";
     if (task === "fertilize" && !s.compost && s.cash < 12)
       return "Fertilizer costs $12 or one compost.";
-    if (task === "sow" && seeds[lot.next])
-      S.ledger(s, -seeds[lot.next], lot.next + " seed");
-    if (task === "fertilize") {
-      if (s.compost) s.compost--;
-      else S.ledger(s, -12, "Field fertilizer");
+    const inputCost =
+      task === "sow"
+        ? seeds[lot.next]
+        : task === "fertilize" && !s.compost
+          ? 12
+          : 0;
+    if (task === "fertilize" && s.compost) s.compost--;
+    if (inputCost) {
+      S.ledger(
+        s,
+        -inputCost,
+        task === "sow" ? lot.next + " seed" : "Field fertilizer",
+        "materials",
+      );
+      for (const i of targets) {
+        lot.tiles[i].costBasis =
+          (lot.tiles[i].costBasis || 0) + inputCost / targets.length;
+      }
     }
     lot.order = {
       task,
@@ -189,9 +211,9 @@
       sync(s);
       return names[c.selected] + " selected.";
     }
-    const buy = (cost, label, apply) => {
+    const buy = (cost, label, apply, category = "capital") => {
       if (s.cash < cost) return "Need $" + (cost - s.cash) + " more.";
-      S.ledger(s, -cost, label);
+      S.ledger(s, -cost, label, category);
       apply();
       return label + " ready.";
     };
@@ -260,11 +282,16 @@
         () => c.roads.surface++,
       );
     if (verb === "land" && c.plots.length < 4)
-      return buy(landPrice(c), names[c.plots.length], () => {
-        c.plots.push(plot());
-        c.selected = c.plots.length - 1;
-        sync(s);
-      });
+      return buy(
+        landPrice(c),
+        names[c.plots.length],
+        () => {
+          c.plots.push(plot());
+          c.selected = c.plots.length - 1;
+          sync(s);
+        },
+        "land",
+      );
     if (verb === "tools" && c.tools < 3)
       return buy(toolPrice(c), toolNames[c.tools], () => c.tools++);
     if (verb === "basket" && c.baskets < 3)
@@ -278,6 +305,7 @@
         roles[value][1],
         roles[value][0] + " " + people[c.workers.length],
         () => c.workers.push(person(c.workers.length, value)),
+        "expense",
       );
     }
     if (verb === "build" && Object.hasOwn(buildCosts, k) && !c.built[k])
@@ -410,7 +438,7 @@
       travel(w, "return", [parking[w.id]]);
     }
   }
-  function finish(s, w) {
+  function finish(s, w, S) {
     const [p, i] = w.claim,
       lot = s.crew.plots[p],
       o = lot.order,
@@ -429,6 +457,13 @@
     if (o.task === "fertilize") t.soil = Math.min(100, t.soil + 20);
     if (o.task === "harvest") {
       const qty = amount(s, t, i);
+      S.orders.source(s, "harvest", t.crop, qty, {
+        workerId: w.id,
+        plot: p,
+        tile: i,
+      });
+      K.put(s, "farm", t.crop, qty, t.costBasis || 0);
+      t.costBasis = 0;
       w.item = t.crop;
       w.cargo += qty;
       s.harvested += qty;
@@ -502,6 +537,11 @@
       }
     }
     for (const w of s.crew.workers) {
+      if (D.handled(s, w)) continue;
+      if (["unload", "blocked", "dockWait"].includes(w.state)) {
+        D.requestWorker(s, w);
+        continue;
+      }
       if (w.state === "idle") assign(s, w);
       const timeKey =
         w.state === "return" ? "walk" : w.state === "work" ? "work" : w.state;
@@ -521,34 +561,13 @@
               (w.id === 0 ? [1, 1.8, 2.6][s.levels.field - 1] : 1) *
               (0.55 + 0.0045 * s.wear.field));
         } else {
-          w.state = w.cargo ? "unload" : "idle";
+          w.state = "idle";
           w.progress = 0;
-          w.duration = 0.8;
+          if (w.cargo) D.requestWorker(s, w);
         }
       } else if (w.state === "work") {
         w.progress = Math.min(1, w.progress + dt / w.duration);
-        if (w.progress === 1) finish(s, w);
-      } else if (w.state === "unload" || w.state === "blocked") {
-        w.progress = Math.min(1, w.progress + dt / 0.8);
-        if (w.progress === 1) {
-          const n = Math.min(
-            w.cargo,
-            Math.max(0, S.capacity(s) - S.total(s.stock) - S.inbound(s)),
-          );
-          if (n) {
-            N.sample(s).received += n;
-            s.stock[w.item] += n;
-            w.cargo -= n;
-            s.flow.push({ at: s.elapsed, from: "field", to: "barn", qty: n });
-          }
-          if (w.cargo) w.state = "blocked";
-          else {
-            w.state = "idle";
-            w.task = "";
-            w.item = "";
-            w.progress = 0;
-          }
-        }
+        if (w.progress === 1) finish(s, w, S);
       }
     }
     sync(s);
@@ -587,7 +606,9 @@
               ["empty", "growing", "ready"].includes(t.phase) &&
               num(t.growth, 1) &&
               num(t.soil, 100) &&
-              typeof t.watered === "boolean",
+              typeof t.watered === "boolean" &&
+              (t.costBasis === undefined ||
+                num(t.costBasis, Number.MAX_SAFE_INTEGER)),
           ) &&
           (l.order === null ||
             (l.order &&
@@ -624,6 +645,7 @@
           "haul",
           "return",
           "unload",
+          "dockWait",
           "blocked",
         ].includes(w.state) ||
         !num(w.progress, 1.00001) ||

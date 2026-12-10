@@ -2326,3 +2326,107 @@ select {
     font-size: 12px;
   }
 }
+
+#map-follow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  gap: 8px;
+  color: #244532;
+  background: #e6eedc;
+  border-top: 1px solid #b2c4aa;
+}
+#map-follow[hidden] {
+  display: none;
+}
+#map-follow small {
+  display: block;
+  color: #445c46;
+}
+#map-follow .action-group {
+  margin: 0;
+}
+.worker-link {
+  border: 0;
+  background: transparent;
+  padding: 1px 0;
+  text-align: left;
+  font: inherit;
+  font-weight: 700;
+  color: #294832;
+}
+.worker-link:hover,
+.worker-link:focus-visible {
+  text-decoration: underline;
+}
+.cost-reports {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.cost-reports .sheet {
+  min-width: 0;
+}
+.cash-history {
+  margin-top: 14px;
+}
+.cost-scroll {
+  overflow-x: auto;
+}
+.cost-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  text-align: left;
+}
+.cost-table td,
+.cost-table th {
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid #dfe2d3;
+  font-variant-numeric: tabular-nums;
+}
+.cost-table th:not(:first-child),
+.cost-table td:not(:first-child) {
+  text-align: right;
+}
+.cost-table td:first-child {
+  font-weight: 600;
+}
+
+.estate-nav .order-clock {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 2px;
+  border: 1px solid #cbd3bc;
+  border-radius: 5px;
+}
+.estate-nav .order-clock[hidden] {
+  display: none;
+}
+.estate-nav .order-clock button {
+  display: inline-grid;
+  place-items: center;
+  padding: 3px 8px;
+  min-height: 28px;
+}
+.estate-nav .order-clock [aria-pressed="true"] {
+  background: #e2e9d6;
+  border-bottom: 1px solid transparent;
+}
+@media (max-width: 430px) {
+  .estate-nav > button {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 360px) {
+  .top-inner {
+    padding-inline: 8px;
+  }
+  .primary-nav .nav-item {
+    gap: 3px;
+    padding-inline: 3px;
+  }
+}
