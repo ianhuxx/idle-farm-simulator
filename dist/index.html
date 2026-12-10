@@ -15,6 +15,10 @@
     <link rel="icon" href="assets/tractor.png" />
     <link rel="stylesheet" href="style.css" />
     <script defer src="network.js"></script>
+    <link rel="stylesheet" href="orders.css" />
+    <script defer src="costing.js"></script>
+    <script defer src="dock.js"></script>
+    <script defer src="orders.js"></script>
     <script defer src="crew.js"></script>
     <script defer src="sim.js"></script>
     <script defer src="industry.js"></script>
@@ -22,6 +26,8 @@
     <script defer src="industry-ui.js"></script>
     <script defer src="world.js"></script>
     <script defer src="farm-plan.js"></script>
+    <script defer src="costing-ui.js"></script>
+    <script defer src="order-ui.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -97,8 +103,16 @@
       <div id="farm-page">
         <nav class="estate-nav" aria-label="Farm management views">
           <button data-estate="map">Farm map</button
+          ><button data-estate="orders">Orders</button
           ><button data-estate="plan">Land &amp; roads</button
           ><button data-estate="flow">Flow report</button>
+          <span
+            id="order-clock"
+            class="order-clock"
+            role="group"
+            aria-label="Simulation controls"
+            hidden
+          ></span>
         </nav>
         <div id="farm-map-view">
           <div class="play-layout">
@@ -153,6 +167,7 @@
                   </button>
                 </div>
               </div>
+              <div id="map-follow" hidden></div>
               <div class="transport">
                 <div class="live">
                   <span class="status-light"></span
@@ -197,6 +212,7 @@
           </div>
         </div>
         <div id="farm-extra" hidden></div>
+        <div id="order-desk" hidden></div>
       </div>
       <section id="industry-page" class="other-page" hidden></section>
       <section id="market-page" class="other-page" hidden></section>

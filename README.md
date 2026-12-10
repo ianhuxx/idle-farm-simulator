@@ -8,7 +8,7 @@ A single-player pixel-art farming and industrial logistics game. Start on one ba
 
 ## Start playing
 
-Select **Sow wheat** beside the map. Robin walks to the first tile and plants it. Water growing wheat or spread compost, then order **Harvest** as the first tiles ripen. Workers carry finite loads back to the barn. Open the village bakery contract and dispatch twelve stored wheat. The bakery pays when the last cart arrives.
+Select **Sow wheat** beside the map. Robin walks to the first tile and plants it. Water growing wheat or spread compost, then order **Harvest** as the first tiles ripen. Workers carry finite loads back to the barn. Open **Orders** and choose **Any available units** to send wheat as it arrives, or dispatch it yourself. The village bakery needs twelve wheat. The bakery pays when the last cart arrives.
 
 Skip or replay the three field notes at any time. **Hire & equip** adds faster tools, carrying gear, quarters and specialists. Facilities on surveyed lots can be built from their cards. **Land & roads** manages parcels and roads. **Flow report** measures the production chain. Space pauses, and 1, 2, and 4 change simulation speed.
 
@@ -22,10 +22,14 @@ Skip or replay the three field notes at any time. **Hire & equip** adds faster t
 | Manage a crew | Hire up to eight people across four roles. Each worker claims one tile. Loaded baskets wait at the barn if storage fills. |
 | Raise cows and hens | Feed and comfort govern production. Collecting milk or eggs also gives compost. |
 | Invest in equipment | Grow from hand tools to a tractor that resows, then to autonomous harvesting. Barns, mills, pastures, coops and the market each have three equipment tiers. |
+| Set dispatch rules | Choose manual dispatch, any available quantity, a minimum lot, a full cart or a complete order. Follow a shipment from its reservation to the customer and inspect the receipt. |
+| Add loading bays | Workers unloading baskets and carts handling freight compete for up to three bays. Compare queue time with loaded and empty driving time before buying capacity. |
 | Route carts | Pickups compete for finite carts and barn space. Choose the pickup priority, increase loads or expand storage. Outgoing deliveries load first. |
 | Process and sell | Turn two wheat into one flour. Lock in daily prices or fill multi-product contracts. On-time contracts earn an extra 15%. |
 | Maintain the farm | Equipment wear slows production. Feed animals, service machines, reserve grain and manage working capital. |
 | Measure production | Compare 1, 3 and 10 simulation minutes of harvests, arrivals, dispatches, traffic, crew time, fleet usage and cash flow. Record a baseline and compare results after an investment. |
+
+The **Ledger** carries actual input and processing costs through recipes and transfers. Inspect individual order contribution, cash movement, accrued profit, and the last fourteen accounting days. The industrial **Freight desk** and **Flow report** trace each ingredient through the warehouse, running batches and incoming freight. Office decisions explain purchases, skipped loads and upcoming arrivals.
 
 A hand harvest unlocks the tractor. Three completed contracts unlock advanced equipment. A farm day lasts 180 simulation seconds. Each seven-day season contributes to a four-season year. The clock pauses while the tab is hidden or closed. Saves are local to the browser and game address. Use **Settings → Export save** and **Import save** to transfer a farm.
 
@@ -69,6 +73,6 @@ Run `node --test tests/*.test.cjs` with Node 18 or newer. Run `python3 scripts/p
 
 The production design takes inspiration from order fulfillment and transport constraints in [Throughput by Vayamos](https://vayamos.itch.io/throughput). Fieldwork uses its own code, graphics, crops, contracts and progression. DM Sans and DM Serif Text are bundled under the SIL Open Font License. Their license texts are included in `dist/fonts/` and the downloads.
 
-To verify the offline download in Chromium, install Playwright for Python in your development environment, build the downloads, then run `python3 tests/offline_smoke.py`. This optional test runs the embedded document with networking disabled, hires a specialist, transfers an in-progress order, buys a road, extends a plot and checks the farming and industrial views across phone, tablet and desktop sizes.
+To verify the offline download in Chromium, install Playwright for Python in your development environment, build the downloads, then run `python3 tests/offline_smoke.py`. This test runs the embedded document with networking disabled, imports genuine saves from versions 1–3, follows an in-transit load, collects the bakery payment, and checks the farm and factory controls on phone, tablet and desktop layouts. Run `node scripts/compare-dispatch.cjs` and `node scripts/compare-bays.cjs` for matched production benchmarks.
 
 The GitHub Pages build includes the game and a downloads page on the same host. After committing a release, run `python3 scripts/publish_pages.py` to package it and publish the `gh-pages` branch through the configured Git origin. Every release archive contains editable browser source.

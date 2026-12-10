@@ -8,6 +8,8 @@
     let district = 0,
       view = "map",
       freightGood = "wheat",
+      traceGood = "",
+      showDecisionHistory = false,
       destination = 0,
       zoom = 1,
       routes = true;
@@ -684,6 +686,192 @@
           : "")
       );
     }
+    function inspectGood(k, text) {
+      return (
+        '<button class="secondary compact" data-inspect-good="' +
+        k +
+        '">' +
+        text +
+        "</button>"
+      );
+    }
+    function trace() {
+      const s = state(),
+        d = local();
+      if (!d.booked)
+        return (
+          '<section class="sheet"><h2>Order coverage</h2>' +
+          line("Book a freight order to see the material plan.") +
+          "</section>"
+        );
+      const rows = I.coverage(s, district),
+        goods = Object.keys(rows);
+      const selected = rows[traceGood] || rows[goods[0]],
+        t = I.info(s, district);
+      const outstanding = Object.values(rows).filter((r) => r.shortage);
+      const next = I.nextMaterial(s, district, selected.item);
+      const reasons = [
+        ...(selected.ordered
+          ? [selected.ordered + " ordered by " + t.buyer]
+          : []),
+        ...Object.entries(selected.parents).map(
+          ([k, n]) => n + " for " + I.names[k],
+        ),
+      ].join(" · ");
+      const parts = Object.entries(selected.inputs)
+        .map(
+          ([k, n]) =>
+            '<button class="secondary compact" data-trace-material="' +
+            k +
+            '">' +
+            n +
+            " " +
+            I.names[k] +
+            "</button>",
+        )
+        .join("");
+      const bins = [
+        ["Warehouse stock", selected.stock],
+        ["Running batches", selected.wip],
+        ["Inbound loads", selected.inbound],
+        ["Reserved outbound", selected.outbound],
+        ["Delivered", selected.delivered],
+      ];
+      return (
+        '<section class="sheet"><div class="sheet-head"><h2>Order coverage</h2><span>' +
+        esc(t.name) +
+        "</span></div>" +
+        sel(
+          "traceGood",
+          "",
+          "Trace material",
+          goods.map((k) => [
+            k,
+            I.names[k] +
+              (rows[k].shortage
+                ? " · " + rows[k].shortage + " short"
+                : " · covered"),
+          ]),
+          selected.item,
+        ) +
+        summary(
+          selected.ordered
+            ? "Buyer demand and recipe inputs"
+            : "Required by recipes",
+          selected.total + " units",
+        ) +
+        line(esc(reasons)) +
+        bins.map(([label, n]) => summary(label, n + " units")).join("") +
+        summary(
+          "Still required",
+          selected.shortage + " " + I.names[selected.item],
+        ) +
+        (next
+          ? summary(
+              next.label,
+              "About " + Math.ceil(next.seconds) + "s at current rates",
+            )
+          : "") +
+        gauge(
+          1 - selected.shortage / selected.total,
+          I.names[selected.item] + " coverage",
+        ) +
+        (selected.shortage
+          ? selected.recipe
+            ? plantButton(
+                I.recipes[selected.recipe].plant,
+                "Inspect " +
+                  I.facilities[I.recipes[selected.recipe].plant].name,
+                "secondary compact",
+              )
+            : inspectGood(
+                selected.item,
+                "Inspect " + I.names[selected.item] + " freight",
+              )
+          : "") +
+        (parts ? '<div class="action-group">' + parts + "</div>" : "") +
+        (outstanding.length
+          ? line(
+              "Full order shortages · " +
+                outstanding
+                  .map((r) => r.shortage + " " + I.names[r.item])
+                  .join(", "),
+            )
+          : line("All required goods are allocated to this order.")) +
+        line(
+          "Each unit appears once. Planned recipes expand into inputs after existing stock, batches and inbound loads are allocated.",
+        ) +
+        "</section>"
+      );
+    }
+    function policyDesk() {
+      const d = local(),
+        latest = new Map();
+      for (const entry of d.decisions)
+        if (!latest.has(entry.policy)) latest.set(entry.policy, entry);
+      const recent = showDecisionHistory
+        ? d.decisions.slice(0, 12)
+        : [...latest.values()];
+      const cards = recent
+        .map((e) => {
+          const jump =
+            e.target === "freight"
+              ? e.good
+                ? inspectGood(e.good, "Inspect " + I.names[e.good])
+                : tab("freight", "Inspect freight", "secondary compact")
+              : e.target === "office"
+                ? tab("office", "Manage office", "secondary compact")
+                : plantButton(
+                    e.target,
+                    "Inspect " + I.facilities[e.target].name,
+                    "secondary compact",
+                  );
+          return (
+            '<div class="dialog-section"><div class="between"><strong>' +
+            I.offices[e.policy].name +
+            "</strong><small>" +
+            { acted: "Acted", wait: "Waiting", off: "Off", idle: "Standby" }[
+              e.kind
+            ] +
+            "</small></div>" +
+            line(esc(e.msg)) +
+            (e.eta
+              ? line(
+                  esc(e.eta.label) +
+                    " estimated " +
+                    (e.eta.at > state().elapsed
+                      ? "in " + Math.ceil(e.eta.at - state().elapsed) + "s"
+                      : "at " + time(e.eta.at)),
+                )
+              : "") +
+            '<div class="between"><small>Day ' +
+            (1 + Math.floor(e.at / 180)) +
+            " · " +
+            time(e.at % 180) +
+            (e.count > 1 ? " · " + e.count + " times" : "") +
+            "</small>" +
+            jump +
+            "</div></div>"
+          );
+        })
+        .join("");
+      return (
+        '<section class="sheet"><div class="sheet-head"><h2>Office decisions</h2>' +
+        action(
+          "decisionHistory",
+          showDecisionHistory ? "Latest per office" : "Recent changes",
+          "",
+          "",
+          "secondary compact",
+        ) +
+        "</div>" +
+        (cards ||
+          line(
+            "The next operations review is due within two simulation seconds.",
+          )) +
+        "</section>"
+      );
+    }
     function freight() {
       const s = state(),
         d = local();
@@ -800,6 +988,17 @@
           [0, 4, 8, 12, 20].map((n) => [n, n + " per item"]),
           d.reserve,
         ) +
+        sel(
+          "cashFloor",
+          "",
+          "Automatic purchasing cash floor",
+          [0, 50, 100, 250, 500, 1000].map((n) => [n, fmt(n)]),
+          d.cashFloor,
+        ) +
+        summary(
+          "Available to purchasing",
+          fmt(Math.max(0, s.cash - d.cashFloor)),
+        ) +
         '</section><section class="sheet"><h2>Inventory</h2><div class="inventory-grid">' +
         I.goods
           .map(
@@ -814,6 +1013,7 @@
           .join("") +
         '</div></section></div><div class="stack">' +
         tender(true) +
+        trace() +
         '<section class="sheet"><div class="sheet-head"><h2>Freight board</h2><span>' +
         d.freight.length +
         " loads</span></div>" +
@@ -845,18 +1045,17 @@
             '%"></b></div>',
         )
         .join("");
-      const demands = I.plan(s, district),
-        log = d.board
-          .slice(0, 8)
-          .map(
-            (e) =>
-              '<div class="log-entry"><time>Day ' +
-              (1 + Math.floor(e.at / 180)) +
-              "</time><span>" +
-              esc(e.msg) +
-              "</span></div>",
-          )
-          .join("");
+      const log = d.board
+        .slice(0, 8)
+        .map(
+          (e) =>
+            '<div class="log-entry"><time>Day ' +
+            (1 + Math.floor(e.at / 180)) +
+            "</time><span>" +
+            esc(e.msg) +
+            "</span></div>",
+        )
+        .join("");
       return (
         '<div class="market-grid"><div class="stack"><section class="sheet"><div class="sheet-head"><h2>Production throughput</h2><span>Last 60 simulation seconds</span></div><div class="industry-kpis">' +
         counter(
@@ -913,12 +1112,10 @@
               .join("") +
             "</section>"
           : "") +
-        '</div><div class="stack"><section class="sheet"><h2>Order requirements</h2>' +
-        line(
-          "Remaining materials after warehouse stock, freight and work in progress.",
-        ) +
-        line(inventory(demands), "notice") +
-        '</section><section class="sheet"><h2>Shift activity</h2>' +
+        '</div><div class="stack">' +
+        trace() +
+        policyDesk() +
+        '<section class="sheet"><h2>Shift activity</h2>' +
         (log || line("Batch completions and deliveries appear here.")) +
         '</section><section class="sheet"><h2>Company charter</h2>' +
         summary(
@@ -989,6 +1186,17 @@
         ctx.after("");
         return true;
       }
+      if (b.dataset.traceMaterial) {
+        traceGood = b.dataset.traceMaterial;
+        ctx.after("");
+        return true;
+      }
+      if (b.dataset.inspectGood) {
+        freightGood = b.dataset.inspectGood;
+        view = "freight";
+        ctx.after("");
+        return true;
+      }
       if (b.dataset.workView) {
         view = b.dataset.workView;
         ctx.after("");
@@ -1000,7 +1208,10 @@
       }
       if (b.dataset.work) {
         const verb = b.dataset.work;
-        if (verb === "routes") {
+        if (verb === "decisionHistory") {
+          showDecisionHistory = !showDecisionHistory;
+          ctx.after("");
+        } else if (verb === "routes") {
           routes = !routes;
           ctx.after("");
         } else if (verb === "zoomin" || verb === "zoomout") {
@@ -1021,7 +1232,8 @@
       if (!b.dataset.workSelect) return false;
       const verb = b.dataset.workSelect;
       b.blur();
-      if (verb === "good") freightGood = b.value;
+      if (verb === "traceGood") traceGood = b.value;
+      else if (verb === "good") freightGood = b.value;
       else if (verb === "destination") destination = Number(b.value);
       else {
         ctx.after(I.action(state(), district, verb, b.dataset.k, b.value));
@@ -1043,6 +1255,8 @@
       plant,
       reset() {
         district = 0;
+        traceGood = "";
+        showDecisionHistory = false;
         view = "map";
         zoom = 1;
       },

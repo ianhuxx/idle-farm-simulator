@@ -62,6 +62,22 @@ Each department has two staff levels. Each staff member needs a desk. A headquar
 
 The district map animates industrial facilities, route traffic, conveyors and freight trains. Recipe progress, load reservations and payments come from the same simulation that drives the control panels. The flow report shows five-second production and shipment totals over a rolling minute. Line diagnostics identify power shortages, service interruptions, stock targets, missing materials and pending order demand. The activity feed records completed batches and deliveries.
 
+## Order tracking and dispatch
+
+The county order inspector shows each requested unit once, at the furthest stage it can cover. Harvest and basket events identify the tile or worker supplying the farm. A specific load belongs to the buyer when the barn reserves it. Its ID survives dispatch, save export, arrival and settlement. Incoming industrial materials and running batches also count once against the remaining ordered output. Select an ingredient in Freight or Flow to trace the limiting input and inspect the relevant line.
+
+Each accepted county order starts under manual control. The player can release any available units, set a minimum per item, fill a cart or stage the complete order. A final small remainder can ship. Staged units free barn storage so even an order larger than the barn can be assembled. Follow a worker, a parked load or a cart from the inspector to the farm map. The loading apron admits workers and wagons to the first available bay. Workers waiting for storage keep their place while outbound loads can leave.
+
+**Opening benchmark.** The same mature 12-tile wheat field, one worker, four-unit baskets and one cart were replayed at 30 simulation steps per second. Releasing as wheat arrived paid the bakery’s $213 after 52.03 seconds from harvest. Staging the complete order paid $213 after 79.30 seconds. Each sent three carts of four units. A full-cart rule tied immediate dispatch in this scenario because each basket already filled a cart. Run `node scripts/compare-dispatch.cjs` to reproduce the table.
+
+**Loading benchmark.** Eight workers and three carts operated four 20-tile plots for 540 simulation seconds. With one bay they handled 287 loads and accumulated 610.9 worker/cart seconds in the loading queue. The same workload with two bays handled 298 loads and accumulated 170.9 seconds of queue time. Combined waiting time can exceed elapsed time when multiple actors wait together. Barn storage stayed full longer in the two-bay run, making extra space a candidate for the next investment. Road overlays show travel on a section. Dock and storage waits are measured independently. Run `node scripts/compare-bays.cjs` to repeat both shifts and replay a snapshot taken during queuing.
+
+## Production accounts
+
+Newly purchased stock carries its acquisition cost. Paid seed, fertilizer and feed flow into farm output. Industrial recipes carry the weighted-average cost of their inputs plus processing energy into finished goods. Freight transfers carry the same basis between sites. A contract recognizes revenue once at settlement, including the earned bonus. Mixed-product bundles allocate revenue by relative spot value at settlement. Product contribution deducts the transferred cost of sold units. Period expenses, spoilage, interest and depreciation then determine accrued profit.
+
+One 180-second farm day is an accounting shift. The Ledger keeps fourteen daily cash and income statements and the latest 24 settlement receipts. Equipment and buildings depreciate evenly over 28 farm days from purchase. Purchased land retains its cost. Goods and assets granted at a scenario start or carried in from an older release open at zero recorded cost. Existing cash, quantities, commitments and lifetime transaction totals carry forward.
+
 ## Release checks
 
 The regression suite exercises both campaign endpoints, reservations, interregional transfers, cash reconciliation, loan accounting, cold storage, procurement terms and power allocation. The browser checks run the standalone release with networking disabled and exercise both saved scenarios, an imported pre-expansion farm, multiple layouts and the main management controls.

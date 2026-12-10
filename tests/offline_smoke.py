@@ -132,16 +132,66 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     page.get_by_text("Save imported. Welcome back to your farm.", exact=True).wait_for()
     button("Switch to homestead").click()
     assert page.locator("#cash").inner_text() == farm_cash
-    legacy=saved.copy()
-    legacy.pop("industry",None)
-    legacy.pop("crew",None)
-    legacy_path=Path(tmp,"legacy.json")
-    legacy_path.write_text(json.dumps(legacy))
     button("Game settings").click()
-    page.locator("#save-import").set_input_files(legacy_path)
+    # Saves exported by the tagged releases, including a cart and a partly filled basket.
+    for filename in ["hand-tools-v1.json", "cooperative-v2.json", "bakery-in-transit-v3.json"]:
+        fixture = ROOT / "tests" / "fixtures" / filename
+        original = json.loads(fixture.read_text())
+        page.locator("#save-import").set_input_files(fixture)
+        page.get_by_text("Save imported. Welcome back to your farm.", exact=True).wait_for()
+        assert page.locator("#cash").inner_text() == "$" + f"{original['cash']:,}"
+        button("Close dialog").click()
+        button("Game settings").click()
+    button("Close dialog").click()
+    button("Orders").click()
+    page.get_by_role("heading", name="Order journey").wait_for()
+    page.get_by_label("Dispatch policy").select_option("minimum")
+    page.get_by_label("Minimum load").select_option("3")
+    page.get_by_label("Dispatch policy").select_option("available")
+    page.locator('#order-desk [data-desk="stage"][data-ref="transit"]').click()
+    follow = page.locator('#order-desk [data-desk="focus-trip"]')
+    follow.first.click()
+    assert page.locator("#map-follow").is_visible()
+    assert "L-" in page.locator("#map-follow").inner_text()
+    button("Back to order").click()
+    assert page.get_by_label("Dispatch policy").input_value() == "available"
+    button("Game settings").click()
+    with page.expect_download() as download:
+        button("Export save").click()
+    in_transit = Path(tmp, "in-transit.json")
+    download.value.save_as(in_transit)
+    checkpoint = json.loads(in_transit.read_text())
+    assert checkpoint["orderBook"]["active"]["policy"] == "available"
+    assert checkpoint["contract"]["delivered"]["wheat"] == 4
+    page.locator("#save-import").set_input_files(in_transit)
     page.get_by_text("Save imported. Welcome back to your farm.", exact=True).wait_for()
     button("Close dialog").click()
+    for width,height in [(320,740),(390,844),(852,393),(1440,900)]:
+        page.set_viewport_size({"width":width,"height":height})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,"Orders")
+    button("Farm map").click()
+    button("4×").click()
+    button("Orders").click()
+    page.get_by_label("Order book").wait_for(timeout=35000)
+    page.get_by_label("Order book").select_option("F-0001")
+    page.get_by_role("heading",name="Delivery receipt").wait_for()
+    assert page.get_by_text("$213 paid", exact=True).is_visible()
+    button("Ledger").click()
+    page.get_by_role("heading",name="Income statement").wait_for()
+    assert page.get_by_role("heading",name="Realized contribution by product").is_visible()
+    button("Game settings").click()
+    with page.expect_download() as download:
+        button("Export save").click()
+    settled = Path(tmp, "settled.json")
+    download.value.save_as(settled)
+    paid = json.loads(settled.read_text())
+    assert paid["completed"] == 1 and paid["sales"] == 213 and paid["cash"] == 1463
+    assert paid["shipped"] == 12
+    page.locator("#save-import").set_input_files(settled)
+    page.get_by_text("Save imported. Welcome back to your farm.", exact=True).wait_for()
+    button("Close dialog").click()
+    assert page.locator("#cash").inner_text() == "$1,463"
     assert not errors, errors
     assert not external, external
-    print("Offline farm and factory actions, isolated scenarios, legacy imports and responsive layouts passed with networking disabled.")
+    print("Offline farm and factory actions, isolated scenarios, three real legacy release imports, order tracking, one-time settlement and responsive layouts passed with networking disabled.")
     browser.close()

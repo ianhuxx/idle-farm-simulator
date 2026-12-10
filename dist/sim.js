@@ -3,6 +3,9 @@
   "use strict";
   const C = root.FarmCrew || require("./crew.js");
   const N = C.geo;
+  const D = root.FarmDock || require("./dock.js");
+  const K = root.FarmCosting || require("./costing.js");
+  const O = (root.FarmOrders || require("./orders.js")).create(() => api);
   const items = {
     wheat: { name: "Wheat", price: 9 },
     corn: { name: "Corn", price: 15 },
@@ -113,7 +116,8 @@
   const total = (obj) => Object.values(obj).reduce((a, b) => a + b, 0);
   const bounded = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
   function fresh() {
-    return {
+    const s = {
+      dock: D.fresh(),
       version: 1,
       crew: C.create(),
       elapsed: 0,
@@ -155,6 +159,8 @@
       saveTime: 0,
       settings: { speed: 1, paused: false, sound: false, routes: false },
     };
+    O.init(s);
+    return s;
   }
   function day(s) {
     return 1 + Math.floor(s.elapsed / 180);
@@ -185,7 +191,8 @@
   function order(s) {
     return contracts[s.contract.index % contracts.length];
   }
-  function ledger(s, amount, why) {
+  function ledger(s, amount, why, kind = amount > 0 ? "sales" : "expense") {
+    K.cash(s, amount, kind, why);
     N.sample(s)[amount > 0 ? "income" : "expense"] += Math.abs(amount);
     s.cash += amount;
     if (amount > 0) s.sales += amount;
@@ -239,8 +246,10 @@
     const food = ["clover", "corn", "wheat"].find((i) => s.stock[i] >= 1);
     if (!food && s.cash < 6)
       return "Bring grain to the barn or earn $6 for feed.";
+    const basis = food ? K.take(s, "farm", food, 1) : 6;
+    a.feedBasis = (a.feedBasis || 0) + basis;
     if (food) s.stock[food]--;
-    else ledger(s, -6, "Animal feed");
+    else ledger(s, -6, "Animal feed", "materials");
     a.feed = Math.min(6, a.feed + 3);
     return "Filled the feeder with " + (food || "purchased feed") + ".";
   }
@@ -251,15 +260,17 @@
     if (total(s.queued[k]) + a.ready > 48) return "Pickup crates are full.";
     const n = a.ready;
     s.queued[k][item] += n;
+    O.source(s, "collected", item, n, { facility: k });
     a.ready = 0;
     s.compost = Math.min(20, s.compost + 1);
     return "Collected " + n + " " + item + " and one compost.";
   }
-  function startMill(s) {
+  function startMill(s, available = s.stock.wheat) {
     if (s.mill.active) return "The mill is running.";
-    const batch = Math.min(s.stock.wheat, [4, 8, 12][s.levels.mill - 1]);
+    const batch = Math.min(available, [4, 8, 12][s.levels.mill - 1]);
     if (batch < 2) return "The mill needs at least 2 wheat.";
     const used = batch - (batch % 2);
+    s.mill.costBasis = K.take(s, "farm", "wheat", used);
     s.stock.wheat -= used;
     Object.assign(s.mill, { active: true, progress: 0, batch: used / 2 });
     return "Milling " + used + " wheat into " + used / 2 + " flour.";
@@ -284,7 +295,7 @@
     const cost = fac.costs[lv - 1];
     if (s.cash < cost)
       return "You need $" + (cost - s.cash) + " more for this upgrade.";
-    ledger(s, -cost, fac.tiers[lv] + " upgrade");
+    ledger(s, -cost, fac.tiers[lv] + " upgrade", "capital");
     s.levels[k]++;
     if (k in s.wear) s.wear[k] = 100;
 
@@ -292,32 +303,18 @@
     note(s, msg);
     return msg;
   }
+  const takeFarmCost = (s, item, qty) => K.take(s, "farm", item, qty);
   function dispatch(s) {
-    if (!s.contract.accepted) return "Accept the order first.";
-    let n = 0;
-    for (const k of keys) {
-      const qty = Math.min(s.stock[k], needed(s, k));
-      if (qty) {
-        s.stock[k] -= qty;
-        n += qty;
-        s.waiting.push({
-          from: "barn",
-          to: "market",
-          item: k,
-          qty,
-          purpose: "contract",
-        });
-      }
-    }
-    return n
-      ? "Queued " + n + " units for contract delivery."
-      : "No requested goods available in the barn.";
+    return O.reserve(s, true, takeFarmCost);
   }
   function sell(s, k, amount) {
     const qty = Math.min(s.stock[k], Math.floor(amount));
     if (qty <= 0) return "No stock available to sell.";
+    const costUnit = takeFarmCost(s, k, qty) / qty;
     s.stock[k] -= qty;
     s.waiting.push({
+      id: O.nextLoad(s),
+      costUnit,
       from: "barn",
       to: "market",
       item: k,
@@ -337,6 +334,13 @@
     const early = s.elapsed - s.contract.started <= order(s).due;
     const paid =
       order(s).reward + (early ? Math.round(order(s).reward * 0.15) : 0);
+    O.paid(s, paid);
+    K.settle(
+      s,
+      "farm",
+      paid,
+      Object.fromEntries(keys.map((k) => [k, price(s, k)])),
+    );
     ledger(s, paid, order(s).name + (early ? " · on-time bonus" : ""));
     note(s, order(s).name + " delivered for $" + paid + ".");
     s.completed++;
@@ -350,6 +354,7 @@
       accepted: false,
       delivered: {},
     };
+    O.init(s);
   }
   function collectJob(s) {
     const space = capacity(s) - total(s.stock) - inbound(s);
@@ -369,12 +374,14 @@
     return null;
   }
   function outgoing(s) {
-    const q = s.waiting[0];
+    const index = s.waiting.findIndex((q) => !q.held);
+    const q = s.waiting[index];
     if (!q) return null;
     const qty = Math.min(q.qty, load(s)),
       job = { ...q, qty };
     q.qty -= qty;
-    if (!q.qty) s.waiting.shift();
+    if (!q.qty) s.waiting.splice(index, 1);
+    else q.id = O.nextLoad(s);
     return job;
   }
   function routeTrip(s, trip, empty = false) {
@@ -391,7 +398,10 @@
     return trip;
   }
   function tick(s, dt) {
+    K.open(s);
+    O.init(s);
     s.elapsed += dt;
+    D.tick(s, dt, api);
     const sample = N.sample(s);
     sample.span += dt;
     sample.fleetSlots += fleet(s) * dt;
@@ -411,7 +421,11 @@
           (1 + (l - 1) * 0.3);
         if (a.progress >= 1) {
           a.progress = 0;
-          a.ready += k === "coop" ? 4 : 3;
+          const yieldQty = k === "coop" ? 4 : 3,
+            used = (a.feedBasis || 0) / a.feed;
+          a.feedBasis = Math.max(0, (a.feedBasis || 0) - used);
+          K.put(s, "farm", k === "coop" ? "eggs" : "milk", yieldQty, used);
+          a.ready += yieldQty;
           a.feed--;
           a.care = Math.max(25, a.care - 6);
           s.wear[k] = Math.max(35, s.wear[k] - 2);
@@ -426,25 +440,30 @@
           (dt / (15 / s.levels.mill)) * (0.55 + s.wear.mill * 0.0045),
       );
       if (s.mill.progress >= 1 && s.queued.mill.flour + s.mill.batch <= 48) {
+        K.put(s, "farm", "flour", s.mill.batch, s.mill.costBasis || 0);
+        s.mill.costBasis = 0;
         s.queued.mill.flour += s.mill.batch;
+        O.source(s, "production", "flour", s.mill.batch, { facility: "mill" });
         s.mill.active = false;
         s.mill.progress = 0;
         s.wear.mill = Math.max(35, s.wear.mill - 3);
       }
     } else if (s.levels.mill >= 2 && s.stock.wheat >= s.mill.reserve + 2) {
-      const reserved = s.mill.reserve;
-      s.stock.wheat -= reserved;
-      startMill(s);
-      s.stock.wheat += reserved;
+      startMill(s, s.stock.wheat - s.mill.reserve);
     }
     for (let i = s.trips.length - 1; i >= 0; i--) {
       const trip = s.trips[i];
-      if (trip.weights)
-        N.measureRoad(
-          s,
-          N.legAt(trip)?.id,
-          Math.min(dt, Math.max(0, trip.duration - trip.time)),
-        );
+      if (
+        trip.from === "barn" &&
+        (trip.purpose === "sale" || trip.purpose === "contract")
+      ) {
+        if (D.holdCart(s, trip, "load")) continue;
+        O.departed(s, trip);
+      }
+      const travelTime = Math.min(dt, Math.max(0, trip.duration - trip.time));
+      if (trip.phase === "loaded" && trip.qty > 0) sample.cartLoaded += travelTime;
+      else sample.cartEmpty += travelTime;
+      if (trip.weights) N.measureRoad(s, N.legAt(trip)?.id, travelTime);
       trip.time += dt;
       if (trip.time < trip.duration) continue;
       if (trip.phase === "collect") {
@@ -458,6 +477,14 @@
         s.trips.splice(i, 1);
         continue;
       }
+      if (
+        trip.to === "barn" &&
+        trip.purpose === "pickup" &&
+        D.holdCart(s, trip, "receive")
+      ) {
+        trip.time = trip.duration;
+        continue;
+      }
       s.flow.push({
         at: s.elapsed,
         from: trip.from,
@@ -469,12 +496,28 @@
       if (trip.to === "barn") {
         s.stock[trip.item] += trip.qty;
         sample.received += trip.qty;
+        O.source(s, "received", trip.item, trip.qty, { facility: trip.from });
       } else {
         s.shipped += trip.qty;
         sample.shipped += trip.qty;
-        if (trip.purpose === "sale")
+        if (trip.purpose === "sale") {
+          K.sale(
+            s,
+            "farm",
+            trip.item,
+            trip.qty,
+            trip.qty * (trip.costUnit || 0),
+            trip.qty * trip.unit,
+          );
           ledger(s, trip.qty * trip.unit, "Sold " + trip.qty + " " + trip.item);
-        else {
+        } else if (O.delivered(s, trip)) {
+          K.deliver(
+            s,
+            "farm",
+            trip.item,
+            trip.qty,
+            trip.qty * (trip.costUnit || 0),
+          );
           s.contract.delivered[trip.item] =
             (s.contract.delivered[trip.item] || 0) + trip.qty;
           complete(s);
@@ -491,6 +534,8 @@
         routeTrip(s, trip, true);
       } else s.trips.splice(i, 1);
     }
+    if (s.contract.accepted && s.orderBook.active.policy !== "manual")
+      O.reserve(s, false, takeFarmCost);
     if (s.levels.market === 3 && s.tradeAuto && !s.waiting.length) {
       const k = keys.find(
         (k) => s.stock[k] > 12 + (s.contract.accepted ? needed(s, k) : 0),
@@ -505,11 +550,20 @@
       if (empty)
         Object.assign(job, { to: job.from, from: "barn", phase: "collect" });
       else job.phase = "loaded";
+      job.id ??= O.nextLoad(s);
+      job.cartId = O.availableCart(s);
       job.departed = s.elapsed;
       s.trips.push(routeTrip(s, job, empty));
+      if (!empty && !D.holdCart(s, job, "load")) O.departed(s, job);
     }
   }
   function action(s, verb, k, value) {
+    K.open(s);
+    O.init(s);
+    const policy = O.action(s, verb, value);
+    if (policy !== null) return policy;
+    const dock = D.action(s, verb, api);
+    if (dock !== null) return dock;
     const work = C.action(s, verb, k, value, api);
     if (work !== null) return work;
     const facility = verb === "mill" ? "mill" : k;
@@ -546,6 +600,7 @@
       if (!s.contract.accepted) {
         s.contract.accepted = true;
         s.contract.started = s.elapsed;
+        O.event(s, "accepted");
       }
       return "Contract accepted.";
     }
@@ -561,6 +616,9 @@
   }
   const api = {
     crew: C,
+    dock: D,
+    costing: K,
+    orders: O,
     items,
     crops,
     facilities,

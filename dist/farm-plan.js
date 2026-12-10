@@ -139,6 +139,29 @@
         ["coop", 377, 182, "Poultry"],
         ["market", 301, 231, "Market"],
       ];
+      const waitMarker =
+        overlay === "wait"
+          ? (() => {
+              const wait = stats.dockWait,
+                at = N.barn;
+              const color =
+                wait > 5 ? "#a64d31" : wait > 0 ? "#bc813b" : "#799681";
+              return (
+                "<g><title>Loading court · " +
+                wait.toFixed(1) +
+                " worker / cart seconds waiting for a bay in the past minute</title>" +
+                '<circle cx="' +
+                at[0] +
+                '" cy="' +
+                at[1] +
+                '" r="' +
+                (wait > 0 ? 5 : 3) +
+                '" fill="' +
+                color +
+                '" stroke="#fff6d8" stroke-width="1.3"/></g>'
+              );
+            })()
+          : "";
       const yards = sites
         .map(([k, x, y, label]) => {
           const owned = c.built[k] !== false;
@@ -168,6 +191,7 @@
         acreage +
         lines +
         yards +
+        waitMarker +
         hits +
         "</svg>"
       );
@@ -266,12 +290,17 @@
         '<div class="survey-layout"><section class="sheet survey-sheet"><div class="sheet-head"><h2>Estate survey</h2><div class="plan-switch">' +
         toggle("overlay", "routes", "Roads", overlay === "routes") +
         toggle("overlay", "traffic", "Traffic", overlay === "traffic") +
+        toggle("overlay", "wait", "Dock delay", overlay === "wait") +
         "</div></div>" +
         planMap(s) +
         '<p class="hint">' +
         (overlay === "traffic"
           ? "Warmer roads carried more worker and vehicle traffic in the last simulated minute."
-          : "Select a road on the survey or use the road selector. Dashed lines show proposed links and closed routes.") +
+          : overlay === "wait"
+            ? "The receiving court accumulated " +
+              N.report(s, 60).dockWait.toFixed(1) +
+              " seconds of waiting for an occupied bay in the last simulated minute."
+            : "Select a road on the survey or use the road selector. Dashed lines show proposed links and closed routes.") +
         "</p></section>" +
         '<section class="sheet"><h2>Road works</h2>' +
         sectionPick +
@@ -409,7 +438,14 @@
         c = s.crew,
         observed = Math.max(0.01, r.span);
       const rate = (n) => ((60 * n) / observed).toFixed(1);
-      const hours = r.work + r.walk + r.haul + r.unload + r.blocked + r.idle;
+      const hours =
+        r.work +
+        r.walk +
+        r.haul +
+        r.unload +
+        r.crewDockWait +
+        r.blocked +
+        r.idle;
       const usage = hours
         ? Math.round((100 * (r.work + r.walk + r.haul + r.unload)) / hours)
         : 0;
@@ -420,13 +456,15 @@
       const bottleneck =
         r.blocked > 1
           ? "Barn space held up field deliveries. Sell surplus or expand the hauling barn."
-          : r.haul + r.walk > r.work && waiting
-            ? "Travel took more crew time than tile work. Compare field gates, road surfaces and basket sizes."
-            : s.waiting.length
-              ? "Market cargo is waiting for a vehicle. Compare fleet utilization with your dispatch queue."
-              : !hours || r.idle > hours * 0.6
-                ? "Most field time is available. Assign an order or expand a field."
-                : "Field orders are moving. Compare harvest, barn arrivals and dispatches for a growing backlog.";
+          : r.dockWait > 2 && r.dockBusy > 0.5 * r.dockSlots
+            ? "Workers or wagons waited for a loading bay. Compare dock delay before and after adding a bay."
+            : r.haul + r.walk > r.work && waiting
+              ? "Travel took more crew time than tile work. Compare field gates, road surfaces and basket sizes."
+              : s.waiting.length
+                ? "Market cargo is waiting for a vehicle. Compare fleet utilization with your dispatch queue."
+                : !hours || r.idle > hours * 0.6
+                  ? "Most field time is available. Assign an order or expand a field."
+                  : "Field orders are moving. Compare harvest, barn arrivals and dispatches for a growing backlog.";
       const base = c.baseline,
         match = base.window === windowSeconds;
       const compare = (metric, title, current, unit) => {
@@ -487,6 +525,7 @@
         ["Field work", r.work],
         ["Travel to jobs", r.walk],
         ["Carrying & unloading", r.haul + r.unload],
+        ["Waiting for a bay", r.crewDockWait],
         ["Blocked by storage", r.blocked],
         ["Available", r.idle],
       ]
@@ -528,6 +567,16 @@
           "Active fleet time",
           Math.round((100 * r.fleet) / Math.max(1, r.fleetSlots)) + "%",
         ) +
+        summary("Loaded cart travel", r.cartLoaded.toFixed(1) + " cart s") +
+        summary("Empty cart travel", r.cartEmpty.toFixed(1) + " cart s") +
+        summary(
+          "Bay occupation",
+          r.dockSlots
+            ? Math.round((100 * r.dockBusy) / r.dockSlots) + "%"
+            : "—",
+        ) +
+        summary("Waiting for a bay", r.dockWait.toFixed(1) + " crew / cart s") +
+        summary("Loads handled", Math.round(r.dockLoads)) +
         summary(
           "Mean dispatch to delivery",
           r.deliveries

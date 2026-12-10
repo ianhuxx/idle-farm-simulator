@@ -1360,16 +1360,69 @@
     fence(426, 219, 451, 231);
     waterPump(228, 130);
     barrel(234, 130, 0.7);
-    // The loading surface lets carriers approach the barn doors from either road.
-    iso(271, 151, 11, 20, "#b9ae88");
-    for (let i = 0; i < 11; i++)
+  }
+  const defaultBayPoints = [
+    [278, 147],
+    [261, 139],
+    [244, 131],
+  ];
+  function apronCapacity(dock, levels) {
+    return Math.max(
+      1,
+      Math.min(3, dock?.bays || dock?.slots?.length || levels?.barn || 1),
+    );
+  }
+  function apronPoints(dock, capacity) {
+    return defaultBayPoints
+      .slice(0, capacity)
+      .map((pt, i) => dock?.bayPoints?.[i] || dock?.slots?.[i]?.point || pt);
+  }
+  function loadingApron(dock, capacity, queueCapacity) {
+    const pads = apronPoints(dock, capacity),
+      back = 14 + pads[0][0] - pads.at(-1)[0];
+    // Planked loading edge, stone service pads and the gravel waiting lane.
+    // The threshold is below the barn wall and follows its isometric footprint.
+    iso(279, 154, back + 1, 13, "#9d9f87");
+    iso(279, 153, back, 12, "#c3baa1");
+    for (let i = 2; i < back; i += 4) {
       line(
-        260 + i * 1.8,
-        145 - i * 0.9,
-        270 + i * 1.8,
-        150 - i * 0.9,
-        i % 3 ? "#c7b997" : "#a7a58a",
+        279 - i,
+        153 - i / 2,
+        291 - i,
+        147 - i / 2,
+        i % 3 ? "#b0ad96" : "#d2c7aa",
       );
+    }
+    block(279, 146, back, 5, 2, "#c3a47b", "#a48762", "#8f7958");
+    for (let i = 2; i < back; i += 3)
+      line(279 - i, 144 - i / 2, 284 - i, 141.5 - i / 2, "#ad9168");
+    for (const [x, y] of pads) {
+      iso(x, y + 3, 5, 6, "#aaab94");
+      line(x - 4, y + 1, x, y + 3, "#e9d9a7");
+      line(x, y + 3, x + 5, y + 0.5, "#eadbb0");
+      rect(x + 5, y - 3, 1, 4, "#796f54");
+      rect(x + 5, y - 4, 2, 2, "#e1bd77");
+    }
+    for (let start = 0; start < queueCapacity; start += 4) {
+      const row = start / 4,
+        count = Math.min(4, queueCapacity - start),
+        length = 13 * (count - 1) + 10;
+      const x = 290 + 13 * (count - 1) - row * 8,
+        y = 161 + 6.5 * (count - 1) + row * 6;
+      iso(x, y + 1, length, 9, "#b6aa88");
+      iso(x, y, length, 8, "#cdbd98");
+      for (let i = 0; i < count; i++) {
+        const px = 290 + 13 * i - row * 8,
+          py = 156 + 6.5 * i + row * 6;
+        line(px - 4, py, px, py + 2, "#e6d4a6");
+        line(px, py + 2, px + 3, py + 0.5, "#d8c59b");
+      }
+    }
+    // Reserved orders use these pallets only when real goods are set aside.
+    iso(318, 151, 14, 11, "#aea386");
+    iso(318, 150, 13, 10, "#ccbd9a");
+    for (let i = 0; i < 12; i += 4)
+      line(318 - i, 150 - i / 2, 327 - i, 145.5 - i / 2, "#b7a37f");
   }
   function housing(rooms) {
     const cabins = [
@@ -1391,13 +1444,23 @@
       line(x - 6, y + 2, x - 1, y + 4, "#d2c49c", 2);
     }
   }
-  function facilities(built, rooms, crew, plots) {
+  function facilities(built, rooms, crew, plots, dock, levels) {
     background();
+    const bayCount = apronCapacity(dock, levels);
+    const queueCapacity = Math.max(
+      1,
+      Math.min(
+        10,
+        (crew?.workers?.length || 1) + (levels?.barn || 1) - bayCount,
+      ),
+    );
     const key = JSON.stringify([
       !!built.mill,
       !!built.dairy,
       !!built.coop,
       rooms,
+      bayCount,
+      queueCapacity,
       crew?.roads,
       plots.map((p) => [p?.tiles?.length, p?.gate]),
       !!window.FarmCrew?.geo?.roads,
@@ -1412,6 +1475,7 @@
     bridge(network);
     brush.drawImage(decorationCanvas, -OX, -OY);
     random = seeded(29319);
+    loadingApron(dock, bayCount, queueCapacity);
     housing(rooms);
     if (built.mill) mill();
     else reserveMeadow(350, 106, 22, 21);
@@ -1419,8 +1483,8 @@
     silo(309, 117, 10, 32);
     silo(326, 117, 7, 24);
     building(278, 143, 36, 34, 26, 19, barnPalette, "barn");
-    crate(246, 132, 6, 5);
-    crate(240, 133, 5, 5);
+    crate(243, 121, 6, 5);
+    crate(237, 121, 5, 5);
     barrel(291, 141);
     barrel(297, 138, 0.85);
     hay(316, 134, 0.92);
@@ -1711,10 +1775,35 @@
     }
     return [...path[path.length - 1], 1];
   }
-  function handcart(x, y, dir, t, loaded) {
+  function parcel(x, y, item, large = false) {
+    if (item === "milk") {
+      milkCan(x, y);
+      if (large) milkCan(x + 4, y - 2);
+      return;
+    }
+    if (item === "flour") {
+      ellipse(x, y - 2, 3, 3, "#c9b894");
+      rect(x - 2, y - 5, 4, 2, "#e6d4ad");
+      rect(x - 1, y - 7, 3, 2, "#c8ad80");
+      rect(x - 2, y - 6, 4, 1, "#9f8966");
+      return;
+    }
+    const goods = {
+      eggs: ["#ede3c1", "#d8d2ad", "#e3d7b9"],
+      clover: ["#a9b86f", "#8ca865", "#c999a1"],
+      corn: ["#d6ae59", "#e4bb61", "#bea259"],
+      wheat: ["#d7b565", "#e1c17a", "#cfad65"],
+    };
+    if (item === "wheat") {
+      hay(x, y, large ? 0.69 : 0.5);
+      return;
+    }
+    crate(x, y, large ? 5 : 4, large ? 5 : 4, goods[item] || goods.wheat);
+  }
+  function handcart(x, y, dir, t, loaded, item) {
     ellipse(x + 2, y + 1, 6, 2, "#a69a6e");
     block(x, y - 1, 5, 5, 3, "#c8a56b", "#ac8558", "#876b4d");
-    if (loaded) hay(x, y - 4, 0.45);
+    if (loaded) parcel(x, y - 4, item);
     ellipse(x - 3, y, 2, 2, "#675f4b");
     ellipse(x + 4, y - 1, 2, 2, "#675f4b");
     rect(x - 3, y, 1, 1, "#c5a573");
@@ -1722,9 +1811,9 @@
     line(x + dir * 3, y - 2, x + dir * 7, y - 2, "#9c7d53");
     farmer(x + dir * 8, y, dir, t, false);
   }
-  function freightVehicle(x, y, dir, t, loaded, tier) {
+  function freightVehicle(x, y, dir, t, loaded, tier, item) {
     if (tier < 2) {
-      handcart(x, y, dir, t, loaded);
+      handcart(x, y, dir, t, loaded, item);
       return;
     }
     const r = (dx, dy, w, h, c) =>
@@ -1749,11 +1838,7 @@
       r(7, -4, 4, 2, "#dfcf9b");
       r(4, -13, 2, 2, Math.sin(t * 4) > 0.3 ? "#ecc474" : "#b9985a");
     }
-    if (loaded) {
-      const xx = x - dir * 4;
-      block(xx, y - 7, 4, 4, 3, "#d6b67c", "#bc995f", "#977b52");
-      rect(xx - 1, y - 12, 3, 3, "#ddc18b");
-    }
+    if (loaded) parcel(x - dir * 4, y - 7, item, true);
     for (const dx of [-7, 7]) {
       ellipse(x + dir * dx, y - 1, 2.5, 2.5, "#4f6053");
       rect(x + dir * dx - 1, y - 2, 2, 2, tier === 2 ? "#b79a66" : "#9bad97");
@@ -1842,6 +1927,292 @@
       );
     }
   }
+  function sameId(a, b) {
+    return (
+      a !== undefined &&
+      a !== null &&
+      b !== undefined &&
+      b !== null &&
+      String(a) === String(b)
+    );
+  }
+  function dockProgress(job) {
+    if (job.state !== "service" || !(job.duration > 0)) return 0;
+    return Math.max(0, Math.min(1, 1 - job.remaining / job.duration));
+  }
+  function dockCaption(job) {
+    if (job.state === "blocked") return "Barn full";
+    if (job.state === "queued") return "In queue";
+    return job.mode === "receive" ? "Unloading" : "Loading";
+  }
+  function operationMarker(x, y, r, selected, worker) {
+    if (!selected) return;
+    const shape = [
+      [x - r, y],
+      [x, y - r * 0.43],
+      [x + r, y],
+      [x, y + r * 0.43],
+    ];
+    const colour = worker ? "#c2f2d2" : "#ffda91";
+    for (let j = 0; j < 4; j++)
+      line(...shape[j], ...shape[(j + 1) % 4], "#3c594e", 3);
+    for (let j = 0; j < 4; j++)
+      line(...shape[j], ...shape[(j + 1) % 4], colour);
+  }
+  function padSignals(dock) {
+    if (!dock) return;
+    const slots = dock.slots || [],
+      coords = apronPoints(dock, apronCapacity(dock));
+    for (const [i, [x, y]] of coords.entries()) {
+      const job = slots[i];
+      const colour = !job
+        ? "#b4c295"
+        : job.state === "blocked"
+          ? "#d98161"
+          : job.mode === "load"
+            ? "#e3bd76"
+            : "#8dc6ac";
+      rect(x + 6, y - 6, 3, 4, "#657568");
+      rect(x + 7, y - 5, 1, 2, colour);
+    }
+  }
+  function dockTransfer(job, item, hasCargo) {
+    if (job.state !== "service" || !hasCargo) return;
+    const progress = dockProgress(job);
+    if (progress <= 0.02 || progress >= 0.99) return;
+    const [x, y] = job.point,
+      p = job.mode === "load" ? 1 - progress : progress;
+    // A single handling movement per service cycle; pausing holds it in place.
+    parcel(x - 3 + p * 3, y - 2 - p * 5 - Math.sin(p * Math.PI) * 2, item);
+  }
+  function drawOperations(view, opt, t) {
+    const dock = opt.dock,
+      crew = opt.crew,
+      actors = [];
+    const entries = [...(dock?.slots || []), ...(dock?.queue || [])].filter(
+      (j) => j && Array.isArray(j.point),
+    );
+    const jobs = new Map(entries.map((e) => [e.actor + ":" + e.id, e]));
+    const isTripSelected = (load) =>
+      sameId(opt.focusTrip, load.id) || sameId(opt.focusTrip, load.orderId);
+    padSignals(dock);
+    for (const worker of crew?.workers || []) {
+      const job = jobs.get("worker:" + worker.id);
+      const [x, y] = job?.point || [worker.x, worker.y],
+        level = opt.levels?.field || 1;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      const capacity =
+        ([4, 7, 12][Math.max(0, (crew.baskets || 1) - 1)] || 4) +
+        (worker.role === "carrier" ? 4 : 0) +
+        (level - 1) * 2;
+      const status = job
+        ? dockCaption(job)
+        : {
+            idle: "Idle",
+            walk: "To field",
+            return: "Returning",
+            work:
+              {
+                sow: "Sowing",
+                harvest: "Harvesting",
+                water: "Watering",
+                fertilize: "Fertilizing",
+              }[worker.task] || "Working",
+            haul: "Hauling",
+            unload: "Unloading",
+            blocked: "Barn full",
+            dockWait: "In queue",
+          }[worker.state] || "";
+      const state = job
+        ? {
+            ...worker,
+            x,
+            y,
+            progress: dockProgress(job),
+            state:
+              job.state === "queued"
+                ? "dockWait"
+                : job.state === "blocked"
+                  ? "blocked"
+                  : "unload",
+          }
+        : worker;
+      actors.push({
+        type: "worker",
+        id: worker.id,
+        x,
+        y,
+        r: worker.id === 0 && level >= 2 ? 11 : 5,
+        h: worker.id === 0 && level >= 2 ? 22 : 17,
+        selected: sameId(opt.focusWorker, worker.id),
+        label:
+          (window.FarmCrew?.people?.[worker.id] ||
+            "Worker " + (worker.id + 1)) +
+          " · " +
+          status,
+        paint: () => {
+          crewMember(state, level, t, capacity);
+          if (job) dockTransfer(job, worker.item, worker.cargo > 0);
+        },
+      });
+    }
+    const hauls = opt.hauls || [];
+    for (const haul of hauls) {
+      const job = jobs.get("cart:" + haul.cartId);
+      const path = Array.isArray(haul.path) ? haul.path : [];
+      if (!job && path.length < 2) continue;
+      const [x, y, dir] = job
+        ? [...job.point, -1]
+        : pathPoint(path, Number(haul.progress) || 0);
+      const tier =
+        haul.tier ||
+        (haul.from === "market" || haul.to === "market"
+          ? opt.levels?.market
+          : opt.levels?.barn) ||
+        1;
+      const selected = isTripSelected(haul);
+      const caption = job
+        ? dockCaption(job)
+        : haul.purpose === "return"
+          ? "Returning"
+          : haul.loaded === false
+            ? "Collecting"
+            : "In transit";
+      const loaded = job
+        ? job.mode === "receive" ||
+          (job.mode === "load" &&
+            job.state === "service" &&
+            dockProgress(job) > 0.78)
+        : haul.loaded !== false;
+      actors.push({
+        type: "trip",
+        id: haul.id,
+        orderId: haul.orderId,
+        x,
+        y,
+        r: tier === 1 ? 10 : 12,
+        h: tier === 3 ? 17 : 16,
+        selected,
+        label: (haul.id || "Cart") + " · " + caption,
+        paint: () => {
+          freightVehicle(x, y, dir, job ? 0 : t, loaded, tier, haul.item);
+          if (job) {
+            if (job.state === "service") {
+              rect(x - 5, y - 17, 11, 3, "#576b5b");
+              rect(
+                x - 4,
+                y - 16,
+                Math.max(1, 9 * dockProgress(job)),
+                1,
+                "#d9c081",
+              );
+              dockTransfer(job, haul.item, haul.qty > 0);
+            } else {
+              rect(x - 2, y - 17, 5, 3, "#776e56");
+              rect(
+                x - 1,
+                y - 16,
+                3,
+                1,
+                job.state === "blocked" ? "#de8b67" : "#e5c17f",
+              );
+            }
+          }
+        },
+      });
+    }
+    // A reservation is stock on a staging pallet. Only allocated trips get vehicles.
+    const reserved = (opt.waiting || []).filter((l) => l.qty > 0);
+    const displayed = reserved.slice(0, 6);
+    const chosen = reserved.find(isTripSelected);
+    if (chosen && !displayed.includes(chosen))
+      displayed[displayed.length - 1] = chosen;
+    for (const [i, load] of displayed.entries()) {
+      const col = i % 3,
+        row = Math.floor(i / 3),
+        x = 313 + col * 4 - row * 5,
+        y = 142 + col * 2 + row * 2.5;
+      actors.push({
+        type: "trip",
+        id: load.id,
+        orderId: load.orderId,
+        x,
+        y,
+        r: 5,
+        h: 9,
+        selected: isTripSelected(load),
+        label: (load.id || "Load") + " · Staged",
+        paint: () => {
+          block(x, y, 4, 4, 1, "#a58a62", "#897755", "#756a4e");
+          parcel(x, y - 1, load.item, load.qty >= 6);
+        },
+      });
+    }
+    actors.sort((a, b) => a.y - b.y || a.x - b.x);
+    for (const a of actors) {
+      operationMarker(a.x, a.y + 1, a.r, a.selected, a.type === "worker");
+      a.paint();
+    }
+    for (const a of actors)
+      if (a.selected) {
+        const tip = a.y - a.h - 3;
+        poly(
+          [
+            [a.x - 3, tip - 3],
+            [a.x + 4, tip - 3],
+            [a.x, tip + 2],
+          ],
+          "#476253",
+        );
+        poly(
+          [
+            [a.x - 2, tip - 3],
+            [a.x + 3, tip - 3],
+            [a.x, tip],
+          ],
+          a.type === "worker" ? "#bff0d0" : "#ffdb95",
+        );
+      }
+    view.entities = actors.map(({ paint, ...entry }) => entry);
+  }
+  function drawFocusLabels(canvas, v) {
+    const ctx = canvas.getContext("2d");
+    if (typeof ctx.measureText !== "function") return;
+    const selected = v.entities.filter((a) => a.selected);
+    const labels = [];
+    ctx.setTransform(canvas.width / v.w, 0, 0, canvas.height / v.h, 0, 0);
+    ctx.font = '600 12px "DM Sans", sans-serif';
+    ctx.textBaseline = "middle";
+    for (const a of selected) {
+      const px = (a.x - v.left) * v.scale,
+        py = (a.y - v.top - a.h - 5) * v.scale;
+      if (px < 0 || px > v.w || py < 0 || py > v.h) continue;
+      const width = Math.ceil(ctx.measureText(a.label).width) + 14,
+        height = 21;
+      const x = Math.max(2, Math.min(v.w - width - 2, px - width / 2));
+      let y = Math.max(2, py - height);
+      for (const old of labels) {
+        if (
+          x < old.x + old.w + 3 &&
+          x + width + 3 > old.x &&
+          y < old.y + old.h + 2 &&
+          y + height + 2 > old.y
+        )
+          y = old.y - height - 3;
+      }
+      if (y < 1) continue;
+      ctx.fillStyle = "#345347";
+      ctx.fillRect(x, y, width, height);
+      ctx.fillStyle = a.type === "worker" ? "#c1edce" : "#ffda94";
+      ctx.fillRect(x, y, 3, height);
+      ctx.fillStyle = "#fffbed";
+      ctx.fillText(a.label, x + 8, y + height / 2);
+      const box = { x, y, w: width, h: height };
+      a.tag = box;
+      labels.push(box);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
   function routeOverlay() {
     for (const edge of network) {
       if (edge.enabled === false) continue;
@@ -1869,6 +2240,8 @@
       Math.max(0, Math.min(4, Number(crew?.rooms) || 0)),
       crew,
       plots,
+      options.dock,
+      options.levels,
     );
     const rect = canvas.getBoundingClientRect();
     const w = rect.width,
@@ -1941,36 +2314,7 @@
       ])
         hen(x + Math.sin(t * 0.19 + i) * 2, y, dir, t * 0.9 + i, i === 3);
     // All working positions come from simulation claims, paths and cargo state.
-    const actors = [];
-    for (const worker of crew?.workers || []) {
-      const level = options.levels?.field || 1;
-      const capacity =
-        ([4, 7, 12][Math.max(0, (crew.baskets || 1) - 1)] || 4) +
-        (worker.role === "carrier" ? 4 : 0) +
-        (level - 1) * 2;
-      actors.push({
-        y: worker.y,
-        draw: () => crewMember(worker, level, t, capacity),
-      });
-    }
-    for (const haul of options.hauls || []) {
-      const path = Array.isArray(haul.path) ? haul.path : [];
-      if (path.length > 1) {
-        const [x, y, d] = pathPoint(path, Number(haul.progress) || 0);
-        const tier =
-          haul.tier ||
-          (haul.from === "market" || haul.to === "market"
-            ? options.levels?.market
-            : options.levels?.barn) ||
-          1;
-        actors.push({
-          y,
-          draw: () => freightVehicle(x, y, d, t, haul.loaded !== false, tier),
-        });
-      }
-    }
-    actors.sort((a, b) => a.y - b.y);
-    for (const actor of actors) actor.draw();
+    drawOperations(contexts.get(canvas), options, t);
     // Tiny highlights drifting downstream.
     for (let i = 0; i < 22; i++) {
       const y = ((i * 19 + t * (1 + (i % 3))) % 419) - 46,
@@ -1993,6 +2337,7 @@
       canvas.width,
       canvas.height,
     );
+    drawFocusLabels(canvas, contexts.get(canvas));
   }
   function anchors(canvas) {
     const v = contexts.get(canvas);
@@ -2034,5 +2379,37 @@
     }
     return nearest;
   }
-  window.FarmWorld = { draw, hit, anchors };
+  function entityHit(canvas, clientX, clientY) {
+    const v = contexts.get(canvas);
+    if (!v?.entities) return null;
+    const rect = canvas.getBoundingClientRect(),
+      px = clientX - rect.left,
+      py = clientY - rect.top;
+    const x = px / v.scale + v.left,
+      y = py / v.scale + v.top;
+    let chosen = null,
+      best = 1;
+    for (let i = v.entities.length - 1; i >= 0; i--) {
+      const a = v.entities[i];
+      if (a.id === null || a.id === undefined) continue;
+      if (
+        a.tag &&
+        px >= a.tag.x &&
+        px <= a.tag.x + a.tag.w &&
+        py >= a.tag.y &&
+        py <= a.tag.y + a.tag.h
+      ) {
+        chosen = a;
+        break;
+      }
+      const ry = a.h * 0.54,
+        score = ((x - a.x) / (a.r + 1)) ** 2 + ((y - a.y + ry * 0.8) / ry) ** 2;
+      if (score < best) {
+        best = score;
+        chosen = a;
+      }
+    }
+    return chosen ? { type: chosen.type, id: chosen.id } : null;
+  }
+  window.FarmWorld = { draw, hit, anchors, entityHit };
 })();

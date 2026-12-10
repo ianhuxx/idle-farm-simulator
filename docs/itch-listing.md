@@ -18,11 +18,13 @@ The village bakery needs twelve wheat. Robin has one bare acre, a basket that ho
 
 In **Fieldwork**, you decide where the next dollar goes. Hire a grower, buy a bigger basket, extend the field, or put gravel on the busiest road. Open the farm survey to choose gates and build shortcuts. Record a baseline in the flow report, then see how the next shift compares. Four adjoining parcels can grow to 120 tiles, with a crew of up to eight and equipment ranging from hand tools to self-driving tractors.
 
+Follow a bakery order from the furrow to the customer. Click a load to find its cart on the map. Send each basket as it arrives, wait for a full cart, or stage a whole order. If workers and wagons start queuing at the barn, buy a second loading bay and measure the difference.
+
 Build a coop for eggs, a dairy for milk and a mill for flour. Clover restores soil, and livestock provide compost for the next crop.
 
 The first bakery delivery unlocks a lease at **Clover Railhead**. Here, a biscuit order can keep half the farm busy. The mill needs wheat, the creamery needs milk, and the bakery needs their flour and butter along with eggs. Watch the loads move, find out what’s holding up the ovens, and decide where your next dollar goes.
 
-Expand into **Milltown Works** and **Harbor Exchange**, where faster processing and better export prices open up new choices. Staff nine departments to buy missing ingredients, plan batches, service equipment, and dispatch freight while you run the business.
+Expand into **Milltown Works** and **Harbor Exchange**, where faster processing and better export prices open up new choices. Staff nine departments to buy ingredients, plan batches, service equipment and dispatch freight. Inspect why Purchasing is waiting for a milk delivery, adjust its cash reserve, then check how much your last biscuit order earned after ingredient and processing costs.
 
 **Choose your start**
 
@@ -31,7 +33,7 @@ Expand into **Milltown Works** and **Harbor Exchange**, where faster processing 
 
 ## How to play
 
-Choose **Sow wheat** in Field orders. Water growing tiles or spread compost, then order **Harvest** when wheat ripens. Workers bring each load to the barn. Open the village bakery contract to dispatch twelve wheat. The short field notes can be skipped or replayed.
+Choose **Sow wheat** in Field orders. Water growing tiles or spread compost, then order **Harvest** when wheat ripens. Workers bring each load to the barn. Open **Orders** and choose a dispatch rule for the bakery’s twelve wheat. The short field notes can be skipped or replayed.
 
 **Space** pauses or resumes. **1**, **2**, and **4** change the simulation speed. **Escape** closes a panel.
 
@@ -63,4 +65,4 @@ If an explanation field appears, use “Generative AI was used to create the gam
 1. Upload `uploads/Fieldwork-itch.zip` and select **This file will be played in the browser**. Suggested embed size is 1100 × 650 with the fullscreen button enabled.
 2. For an optional offline download, upload `uploads/Fieldwork-offline.html` as a separate downloadable file. Name it **Fieldwork — Offline Edition**. For the download instructions, use “Open the HTML file in your desktop browser. The game, graphics, and fonts are included.”
 3. Under **Cover image**, choose `media/00-cover-630x500.png`.
-4. Under **Screenshots**, add the five numbered JPGs in order, showing the farm, road survey, flow report, industrial district and freight desk.
+4. Under **Screenshots**, add the five numbered JPGs in order, showing the farm, road survey, bakery order, industrial district and freight desk.
