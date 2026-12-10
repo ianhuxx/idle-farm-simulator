@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#223d30">
+  <meta name="description" content="Grow Clover Creek Farm from hand tools to autonomous tractors. Raise animals, manage cart routes and fill delivery contracts in an original pixel-art farming simulator.">
+  <title>Fieldwork · Clover Creek Farm</title>
+  <link rel="icon" href="assets/tractor.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="sim.js"></script><script defer src="world.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="top-inner">
+    <a class="brand" href="#farm" aria-label="Fieldwork farm home"><img class="pixel" src="assets/tractor.png" alt=""><span>Fieldwork</span></a>
+    <nav class="primary-nav" aria-label="Game views">
+      <button data-tab="farm" class="nav-item active"><i data-icon="sprout"></i>Farmstead</button>
+      <button data-tab="market" class="nav-item"><i data-icon="store"></i>Market</button>
+      <button data-tab="ledger" class="nav-item"><i data-icon="ledger"></i>Ledger</button>
+    </nav>
+    <div class="nav-tools"><button class="guide-button" data-do="guide"><i data-icon="book"></i><span>Field guide</span></button>
+      <button id="sound" class="nav-icon" data-do="sound" aria-label="Enable sound" title="Enable sound"><i data-icon="mute"></i></button>
+      <button class="nav-icon" data-do="settings" aria-label="Game settings" title="Game settings"><i data-icon="settings"></i></button>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="farm-heading" aria-label="Farm status">
+    <div><div class="eyebrow title-kicker"><span class="little-line"></span> FARM MANAGEMENT</div>
+      <h1 id="page-title">Clover Creek Farm</h1>
+    </div>
+    <div class="statusbar">
+      <div class="status-item"><span class="status-ico weather"><i data-icon="sun"></i></span><div><small id="season">Spring · Year 1</small><strong id="day">Day 01</strong></div></div>
+      <div class="status-item balance"><img class="pixel" src="assets/coin.png" alt=""><div><small>Farm balance</small><strong id="cash">$1,250</strong></div></div>
+    </div>
+  </section>
+  <div id="farm-page">
+    <div class="play-layout">
+      <section class="map-card" id="mapcard" aria-label="Farm map">
+        <div class="map-scene" id="mapscene">
+          <canvas id="world" aria-label="Interactive pixel-art map of Clover Creek Farm. Select facilities from the list below the map."></canvas>
+          <div class="map-top">
+            <span class="map-badge"><i data-icon="map"></i> Farm map</span>
+            <button id="routes" class="map-control" data-do="routes" aria-pressed="false"><i data-icon="route"></i> Routes</button>
+          </div>
+          <div id="pins"></div>
+          <div class="map-bottom">
+            <div class="zoom-controls"><button data-do="zoomout" aria-label="Zoom out" title="Zoom out">−</button><span id="zoom">100%</span><button data-do="zoomin" aria-label="Zoom in" title="Zoom in">+</button></div>
+            <button class="expand" data-do="expand" aria-label="Expand map" title="Expand map"><i data-icon="expand"></i></button>
+          </div>
+        </div>
+        <div class="transport"><div class="live"><span class="status-light"></span><b id="runstate">Simulation live</b></div>
+          <div class="time-controls"><button id="pause" data-do="pause" aria-label="Pause simulation" title="Pause simulation (Space)"><i data-icon="pause"></i></button>
+            <div class="speeds" aria-label="Simulation speed"><button data-speed="1" class="chosen">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button></div>
+          </div>
+        </div>
+      </section>
+      <aside class="sidebar" aria-label="Farm operations and delivery">
+        <section class="panel operations"><div class="section-title"><span class="symbol"><i data-icon="activity"></i></span><h2>Operations</h2></div>
+          <div id="operation-list"></div>
+        </section>
+        <section class="contract panel" id="contract"></section>
+      </aside>
+    </div>
+    <section class="facilities-section">
+      <div class="facility-heading"><h2><i data-icon="fence"></i>Farm facilities</h2><span>6 facilities</span></div>
+      <div id="facilities"></div>
+    </section>
+  </div>
+  <section id="market-page" class="other-page" hidden></section>
+  <section id="ledger-page" class="other-page" hidden></section>
+  <footer><span><i data-icon="sprout"></i> Clover Creek Farm</span><button data-do="settings" id="save-status"><i data-icon="check"></i> Saved locally</button></footer>
+</main>
+<dialog id="dialog"><div class="dialog-shell"><div class="dialog-head"><span class="eyebrow" id="dialog-type"></span><button class="close" data-do="close" aria-label="Close dialog"><i data-icon="x"></i></button></div><div id="dialog-content"></div></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input id="save-import" type="file" accept=".json,application/json" hidden>
+<noscript>Enable JavaScript to play Fieldwork.</noscript>
+</body></html>
