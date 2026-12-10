@@ -284,6 +284,10 @@
   object-fit: contain;
   image-rendering: pixelated;
 }
+.ag-art img[src*="estate-crop-"],
+.ag-art[data-palette] img[src^="data:image/webp"] {
+  image-rendering: auto;
+}
 .ag-art i {
   width: 23px;
   height: 23px;

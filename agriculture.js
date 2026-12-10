@@ -2,6 +2,7 @@
    game seconds, dollars per twelve sown tiles, and units per twelve dry tiles. */
 (function (root) {
   "use strict";
+  const Estate = root.FarmEstate || require("./estate.js");
   const seasons = ["Spring", "Summer", "Autumn", "Winter"];
   const weather = [
     "Sunny",
@@ -165,7 +166,10 @@
   const day = (s) => Math.floor(s.elapsed / 180) + 1;
   const seasonIndex = (s) => Math.floor((day(s) - 1) / 7) % seasons.length;
   const season = (s) => seasons[seasonIndex(s)];
-  const conditions = (s) => weather[(day(s) - 1) % weather.length];
+  const conditions = (s) =>
+    s.estate?.status === "founded"
+      ? Estate.climate(s).weather
+      : weather[(day(s) - 1) % weather.length];
   const seedCost = (key, tiles) => Math.ceil((crops[key].seed * tiles) / 12);
   function rotationRate(last, key) {
     if (!last) return 1;
@@ -174,10 +178,11 @@
     return crops[last].family === "Legume" ? 1.12 : 1.06;
   }
   function growingConditions(s) {
+    const environment = Estate.climate(s);
     return {
       seasonIndex: seasonIndex(s),
-      rate:
-        (conditions(s) === "Rainy" ? 1.23 : 1) * (0.7 + 0.003 * s.wear.field),
+      rate: environment.growth * (0.7 + 0.003 * s.wear.field),
+      work: environment.work,
     };
   }
   function growthRate(s, t, env = growingConditions(s)) {

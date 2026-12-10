@@ -119,6 +119,7 @@
       if (qty) {
         S.orders.source(s, "unload", w.item, qty, { workerId: w.id });
         s.stock[w.item] += qty;
+        S.estate.received(s, w, qty);
         w.cargo -= qty;
         sample.received += qty;
         s.flow.push({ at: s.elapsed, from: "field", to: "barn", qty });

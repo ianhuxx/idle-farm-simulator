@@ -1,0 +1,472 @@
+#estate-desk {
+  --deed-paper: #faf6e9;
+  --deed-panel: #f0eddd;
+  --deed-edge: #d4d4bd;
+  --deed-ink: #273c2d;
+  --deed-muted: #52614d;
+  --deed-green: #365c40;
+  container-type: inline-size;
+  background: var(--deed-paper);
+  color: var(--deed-ink);
+}
+#estate-desk .estate-panel {
+  min-width: 0;
+  padding: 0 11px 12px;
+  background: var(--deed-paper);
+  color: var(--deed-ink);
+  font: 400 13px/1.36 var(--sans, system-ui, sans-serif);
+}
+#estate-desk :is(h2, h3, h4, p, dl, dd) {
+  margin: 0;
+}
+#estate-desk .estate-mast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 -11px 10px;
+  padding: 12px 12px 11px;
+  border-top: 2px solid #c7ae70;
+  border-bottom: 1px solid #596f53;
+  background: #2d4936;
+  color: #faf6e7;
+}
+#estate-desk .estate-mast p {
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: 0.045em;
+  color: #d3ddc2;
+}
+#estate-desk .estate-mast h2 {
+  font: normal clamp(19px, 5.6cqw, 30px) / 1.12 var(--serif, Georgia, serif);
+  color: #fffbea;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+#estate-desk .estate-mast-value {
+  flex: none;
+  text-align: right;
+  display: grid;
+  gap: 1px;
+}
+#estate-desk .estate-mast-value :is(small, span) {
+  font-size: 10px;
+  color: #d9dfca;
+}
+#estate-desk .estate-mast-value strong {
+  font: 700 16px/1.2 var(--ws-mono, monospace);
+  color: #f1d58b;
+}
+#estate-desk h3 {
+  font: 600 18px/1.2 var(--serif, Georgia, serif);
+  color: #2d4932;
+}
+#estate-desk h4 {
+  font: 650 13px/1.35 var(--sans, system-ui, sans-serif);
+  color: #334b35;
+}
+#estate-desk .estate-intro {
+  margin: 0 0 9px;
+  color: #475a45;
+  font-size: 12px;
+  line-height: 1.4;
+}
+#estate-desk .estate-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 8px;
+}
+#estate-desk .estate-name {
+  grid-column: 1/-1;
+}
+#estate-desk .estate-label {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  font-size: 11px;
+  color: #485b45;
+  font-weight: 650;
+}
+#estate-desk .estate-label select,
+#estate-desk .estate-label input {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  height: 30px;
+  border-radius: 5px;
+  padding: 2px 5px;
+  border: 1px solid #a9b79b;
+  background: #fffef7;
+  color: #2d4631;
+  color-scheme: light;
+  font: 500 12px/1.25 var(--sans, system-ui, sans-serif);
+}
+#estate-desk .estate-label input {
+  padding-left: 8px;
+}
+#estate-desk .estate-label select {
+  text-overflow: ellipsis;
+}
+#estate-desk .estate-package,
+#estate-desk .estate-ledger,
+#estate-desk .estate-acre-card {
+  margin-top: 9px;
+  border: 1px solid var(--deed-edge);
+  border-radius: 7px;
+  background: #f5f2e5;
+  padding: 8px;
+}
+#estate-desk .estate-package-head,
+#estate-desk .estate-acre-card header,
+#estate-desk .estate-heading,
+#estate-desk .estate-cashline,
+#estate-desk .estate-field-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+#estate-desk .estate-package-head,
+#estate-desk .estate-acre-card header {
+  justify-content: flex-start;
+}
+#estate-desk .estate-package-head p,
+#estate-desk .estate-acre-card header small,
+#estate-desk .estate-heading small {
+  font-size: 11px;
+  color: var(--deed-muted);
+}
+#estate-desk .estate-art {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 2px;
+  border: 1px solid #c8ccac;
+  border-radius: 5px;
+  background: #e7ead2;
+}
+#estate-desk .estate-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: auto;
+}
+#estate-desk .estate-package-head .estate-art {
+  width: 46px;
+  height: 46px;
+}
+#estate-desk .estate-extension {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--deed-edge);
+}
+#estate-desk .estate-extension h4 {
+  margin: 0 0 5px;
+  color: #355638;
+  font-size: 12px;
+}
+#estate-desk .estate-budget {
+  margin: 6px 0 0;
+}
+#estate-desk .estate-budget > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  justify-content: space-between;
+  border-top: 1px solid #dadcc7;
+  padding: 3px 0;
+}
+#estate-desk .estate-budget dt {
+  color: #50614c;
+  font-size: 12px;
+}
+#estate-desk .estate-budget dd {
+  min-width: min-content;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-align: right;
+  color: #314933;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#estate-desk .estate-note {
+  font-size: 11px;
+  line-height: 1.42;
+  color: var(--deed-muted);
+  margin: 5px 0 0;
+}
+#estate-desk .estate-sign {
+  padding: 9px 0 0;
+}
+#estate-desk .estate-cashline > span {
+  font-size: 13px;
+  font-weight: 650;
+  color: #324c35;
+}
+#estate-desk .estate-cashline strong {
+  font: 700 15px/1.3 var(--ws-mono, monospace);
+  color: #34583a;
+}
+#estate-desk .estate-reason {
+  color: #7c4c29;
+  font-size: 12px;
+  margin: 5px 0;
+}
+#estate-desk .estate-deed-submit {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 5px 0;
+  background: var(--deed-paper);
+}
+#workspace-dock #estate-desk .estate-confirm {
+  display: block;
+  width: 100%;
+  margin: 0;
+  min-height: 33px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: 1px solid #36563b;
+  background: #3b6242;
+  color: #fffef2;
+  font-weight: 700;
+  font-size: 13px;
+}
+#workspace-dock #estate-desk .estate-confirm:hover:enabled {
+  background: #304f37;
+  color: #fffef2;
+}
+#estate-desk .estate-confirm:disabled {
+  opacity: 0.6;
+}
+#estate-desk .estate-departments {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #cad1b9;
+  border-radius: 6px;
+  background: #e5e8d7;
+  margin: 0 0 9px;
+}
+#workspace-dock #estate-desk .estate-departments button {
+  min-width: 0;
+  padding: 4px 2px;
+  min-height: 26px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: #344735;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#workspace-dock #estate-desk .estate-departments button[aria-current="page"] {
+  background: #36583d;
+  border-color: #304e37;
+  color: #fffef2;
+  box-shadow: 0 1px 2px #30432a14;
+}
+#estate-desk .estate-heading {
+  margin: 9px 0 6px;
+  flex-wrap: wrap;
+}
+#estate-desk .estate-ledger > .estate-heading:first-child {
+  margin-top: 0;
+}
+#estate-desk .estate-ledger h4 {
+  margin: 9px 0 4px;
+}
+#estate-desk .estate-acre-card > header > div {
+  min-width: 0;
+}
+#estate-desk .estate-map-link {
+  flex: none;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #b5c1ab;
+  background: #e9eedf;
+  color: #466b4b;
+  border-radius: 4px;
+}
+#estate-desk .estate-map-link i {
+  width: 15px;
+  height: 15px;
+}
+#estate-desk .estate-field-state {
+  font-size: 12px;
+  color: #4b6249;
+  margin: 8px 0 4px;
+}
+#estate-desk .estate-mandate {
+  border-top: 1px solid var(--deed-edge);
+  margin-top: 8px;
+  padding-top: 6px;
+}
+#estate-desk .estate-mandate > strong {
+  display: block;
+  color: #355638;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+#estate-desk .estate-mandate .secondary {
+  margin-top: 6px;
+}
+#estate-desk .estate-wide {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+#estate-desk .secondary {
+  min-height: 26px;
+  padding: 4px 7px;
+  border: 1px solid #afbea1;
+  background: #eaf0df;
+  border-radius: 4px;
+  font-size: 12px;
+  color: #35563e;
+}
+#estate-desk .secondary:disabled {
+  opacity: 0.48;
+}
+#estate-desk .secondary:hover:enabled {
+  background: #dce7d0;
+}
+#estate-desk .estate-actions {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#estate-desk .estate-upgrades {
+  display: grid;
+  gap: 5px;
+}
+#estate-desk .estate-upgrades article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid var(--deed-edge);
+  border-radius: 5px;
+  background: var(--deed-panel);
+}
+#estate-desk .estate-upgrades article > div {
+  min-width: 0;
+}
+#estate-desk .estate-upgrades article .estate-action {
+  flex: none;
+}
+#estate-desk .estate-upgrades p {
+  margin: 2px 0 0;
+  color: var(--deed-muted);
+  font-size: 11px;
+}
+#estate-desk .estate-owned {
+  font-size: 11px;
+  color: #406849;
+  font-weight: 700;
+}
+@container (min-width: 470px) {
+  #estate-desk .estate-panel {
+    padding: 0 15px 14px;
+  }
+  #estate-desk .estate-mast {
+    margin-inline: -15px;
+    padding-inline: 15px;
+  }
+  #estate-desk .estate-budget {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 13px;
+  }
+}
+@container (max-width: 250px) {
+  #estate-desk .estate-panel {
+    padding-inline: 7px;
+  }
+  #estate-desk .estate-mast {
+    margin-inline: -7px;
+    padding-inline: 7px;
+  }
+  #estate-desk .estate-upgrades article {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  #estate-desk .estate-fields {
+    gap: 5px;
+  }
+}
+#estate-desk .estate-outlook {
+  margin-top: 6px;
+  color: var(--deed-green);
+  font-size: 12px;
+}
+#estate-desk .estate-outlook summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+/* The unsigned deed is the only department on a new farm. Give its
+   explorer column to the live map and the county land office. */
+@media (min-width: 901px) {
+  #farm-map-view
+    #control-floor:has(
+      #estate-desk:not([hidden]) [data-estate-status="pending"]
+    ):not(.workspace-focus, .workspace-right-closed) {
+    grid-template-areas: "map dock";
+    grid-template-columns: minmax(0, 1fr) clamp(380px, 40%, 570px);
+  }
+  #farm-map-view
+    #control-floor:has(
+      #estate-desk:not([hidden]) [data-estate-status="pending"]
+    ):not(.workspace-focus, .workspace-right-closed)
+    > .control-wing {
+    display: none;
+  }
+  body:has(
+      #control-floor:not(.workspace-focus, .workspace-right-closed)
+        #estate-desk
+        [data-estate-status="pending"]
+    )
+    [data-ws-layout="left"] {
+    display: none;
+  }
+}
+@container (min-width: 380px) {
+  #estate-desk [data-estate-status="pending"] .estate-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #estate-desk [data-estate-status="pending"] .estate-name {
+    grid-column: span 2;
+  }
+  #estate-desk [data-estate-status="pending"] .estate-budget {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 450px) {
+  #estate-desk [data-estate-status="pending"] .estate-mast {
+    padding-block: 5px;
+    margin-bottom: 5px;
+  }
+  #estate-desk [data-estate-status="pending"] .estate-intro {
+    font-size: 11px;
+    margin-bottom: 5px;
+  }
+  #estate-desk [data-estate-status="pending"] .estate-name {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+  }
+}

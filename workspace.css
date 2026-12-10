@@ -774,3 +774,28 @@ body.workspace-focus #farm-map-view:has(#workspace-dock) :is(#control-fleet,#shi
   color: #263828;
   border-color: #deedbb;
 }
+
+/* Keep the estate's local clock and weather readable in a narrow game frame. */
+#farm-map-view :is(#control-fleet, #shift-log)[hidden] { display: none; }
+#farm-time {
+  font: 600 12px/1.15 var(--mono, monospace);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 630px) {
+  body:has(#workspace-dock) .farm-heading .statusbar .status-item:first-child > div {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    column-gap: 4px;
+    row-gap: 1px;
+  }
+  body:has(#workspace-dock) .farm-heading .statusbar :is(#weather-readout, #season) {
+    display: block;
+    line-height: 1;
+  }
+  body:has(#workspace-dock) .farm-heading .statusbar #season { font-size: 0; }
+  #season::after { content: attr(data-season); font-size: 9px; }
+  #weather-readout { grid-row: 2; }
+  #farm-time { grid-column: 2; grid-row: 2; font-size: 10px; }
+}

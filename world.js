@@ -3336,237 +3336,6 @@
   // The catalogue and field sprites use the same transparent pixel canvas.
   // Store each finished PNG once so market and stock views can share an image.
   const thumbnails = new Map();
-  function grainIcon(key) {
-    const oats = key === "oats",
-      barley = key === "barley",
-      base = oats ? "#aba079" : barley ? "#a17b4e" : "#ad8854";
-    const gold = oats ? "#d2c3a0" : barley ? "#d2a05b" : "#dfba77",
-      light = oats ? "#f0e2c1" : barley ? "#eed29a" : "#f4d99b";
-    for (const [x, y, dir] of [
-      [11, 11, -1],
-      [21, 6, 0],
-      [28, 11, 1],
-    ]) {
-      line(19, 31, x, y + 3, base, 2);
-      if (oats) {
-        for (const [u, v] of [
-          [-4, 1],
-          [4, 4],
-          [-3, 7],
-        ]) {
-          line(x, y + v - 2, x + u, y + v, base);
-          line(x + u, y + v, x + u + dir, y + v + 4, gold, 2);
-          rect(x + u, y + v + 1, 1, 3, light);
-        }
-      } else {
-        for (let i = 0; i < 4; i++) {
-          const sx = x + (i % 2),
-            sy = y + 2 * i;
-          line(sx - 3, sy - 2, sx, sy + 1, gold, 2);
-          line(sx + 2, sy - 2, sx, sy + 2, light, 2);
-          if (barley) {
-            line(sx - 3, sy - 2, sx - 4, sy - 5, base);
-            line(sx + 3, sy - 2, sx + 4, sy - 6, light);
-          }
-        }
-        line(x, y - 2, x, y - 4, light, 2);
-      }
-    }
-    line(15, 24, 22, 26, "#795d44", 2);
-    line(15, 23, 22, 25, "#bb8c63", 2);
-    line(20, 27, 24, 30, "#aa7750", 2);
-  }
-  function cornIcon() {
-    const cob = [
-      [13, 25],
-      [15, 12],
-      [21, 5],
-      [26, 5],
-      [29, 10],
-      [26, 20],
-      [21, 27],
-    ];
-    poly(cob, "#bc8b46");
-    outline(cob, "#937348");
-    for (let r = 0; r < 7; r++)
-      for (let c = 0; c < 3; c++) {
-        if ((r === 0 || r === 6) && c === 2) continue;
-        const x = 21 + c * 2 - Math.floor(r * 0.85),
-          y = 7 + r * 2 + (c % 2);
-        rect(x, y, 2, 2, c === 0 ? "#f9d990" : c === 1 ? "#eab85c" : "#d5a254");
-      }
-    poly(
-      [
-        [9, 29],
-        [9, 20],
-        [5, 13],
-        [12, 17],
-        [16, 26],
-        [22, 22],
-        [29, 15],
-        [34, 13],
-        [28, 21],
-        [24, 28],
-        [15, 32],
-      ],
-      "#638152",
-    );
-    poly(
-      [
-        [10, 28],
-        [10, 20],
-        [8, 16],
-        [15, 24],
-        [16, 28],
-      ],
-      "#91a867",
-    );
-    line(15, 30, 29, 18, "#aaba76", 2);
-    line(11, 31, 15, 29, "#8b804e", 2);
-  }
-  function cloverIcon() {
-    line(12, 30, 21, 15, "#527c54", 2);
-    line(16, 24, 10, 16, "#6a925d", 2);
-    for (const [x, y, dx, dy] of [
-      [13, 20, -1, -1],
-      [20, 15, 1, -1],
-      [25, 20, 1, 1],
-      [9, 14, -1, -1],
-    ]) {
-      ellipse(x, y, 5, 4, "#5b845a");
-      ellipse(x + dx, y - 1, 4, 3, "#87a96e");
-      line(x - 2, y - 1, x, y + 1, "#bad18c");
-      line(x, y + 1, x + 2, y - 1, "#a8c382");
-      rect(x + dx * 4, y + dy * 2, 1, 1, "#577d52");
-    }
-    line(21, 20, 27, 8, "#688451", 2);
-    ellipse(27, 8, 4, 5, "#a47485");
-    ellipse(26, 7, 3, 4, "#d295a5");
-    rect(24, 5, 2, 2, "#f0c1c5");
-    rect(27, 7, 2, 2, "#e2aeb4");
-  }
-  function peaIcon() {
-    const pod = [
-      [5, 25],
-      [8, 20],
-      [14, 19],
-      [20, 17],
-      [27, 12],
-      [30, 8],
-      [32, 7],
-      [32, 14],
-      [29, 21],
-      [22, 27],
-      [15, 30],
-      [8, 29],
-    ];
-    poly(pod, "#4e7957");
-    outline(pod, "#496d50");
-    poly(
-      [
-        [7, 25],
-        [13, 21],
-        [20, 20],
-        [27, 15],
-        [29, 12],
-        [27, 19],
-        [20, 25],
-        [14, 28],
-        [8, 28],
-      ],
-      "#8fae66",
-    );
-    line(7, 26, 13, 23, "#c5d792", 2);
-    for (const [x, y] of [
-      [13, 24],
-      [19, 22],
-      [25, 18],
-    ]) {
-      ellipse(x, y, 3, 3, "#6b9254");
-      ellipse(x - 1, y - 1, 2, 2, "#bdd37d");
-      rect(x - 2, y - 2, 2, 1, "#e1e3a2");
-    }
-    line(31, 9, 32, 5, "#69915a");
-    line(32, 5, 29, 3, "#69915a");
-    line(29, 3, 26, 4, "#8eb366");
-    poly(
-      [
-        [26, 10],
-        [24, 6],
-        [20, 5],
-        [19, 7],
-        [23, 10],
-      ],
-      "#76995b",
-    );
-  }
-  function potatoIcon() {
-    for (const [x, y, rx, ry] of [
-      [12, 16, 8, 6],
-      [25, 16, 8, 7],
-      [19, 24, 10, 6],
-    ]) {
-      ellipse(x, y, rx, ry, "#886c50");
-      ellipse(x, y - 1, rx - 1, ry - 1, "#b89169");
-      ellipse(x - 2, y - 2, rx - 3, ry - 3, "#caa87a");
-      line(x - 4, y - 3, x - 1, y - 4, "#e1c397");
-      for (const [u, v] of [
-        [-3, 1],
-        [2, -2],
-        [4, 2],
-      ]) {
-        rect(x + u, y + v, 2, 1, "#9b7858");
-        rect(x + u, y + v + 1, 1, 1, "#c9aa83");
-      }
-    }
-  }
-  function sunflowerIcon() {
-    line(19, 31, 21, 13, "#617e4f", 2);
-    poly(
-      [
-        [19, 27],
-        [12, 25],
-        [7, 18],
-        [12, 18],
-        [17, 21],
-      ],
-      "#829d5f",
-    );
-    poly(
-      [
-        [20, 24],
-        [24, 18],
-        [31, 16],
-        [28, 21],
-        [22, 24],
-      ],
-      "#92a967",
-    );
-    line(11, 20, 18, 25, "#a1b777");
-    for (let j = 0; j < 10; j++) {
-      const a = (j * Math.PI) / 5,
-        dx = Math.round(7 * Math.cos(a)),
-        dy = Math.round(7 * Math.sin(a));
-      ellipse(
-        21 + dx,
-        12 + dy,
-        Math.abs(dx) > 4 ? 4 : 3,
-        Math.abs(dy) > 4 ? 4 : 3,
-        j % 2 ? "#ddb055" : "#f0c55c",
-      );
-    }
-    ellipse(21, 12, 6, 6, "#8f6d46");
-    ellipse(21, 12, 4, 4, "#775b41");
-    for (const [x, y] of [
-      [18, 10],
-      [21, 9],
-      [24, 11],
-      [20, 12],
-      [22, 14],
-      [18, 13],
-    ])
-      rect(x, y, 1, 1, "#ba9763");
-  }
   function churnIcon(goatMilk) {
     const band = goatMilk ? "#729b80" : "#7298ab";
     const shape = [
@@ -4068,15 +3837,8 @@
       rect(30, 10, 4, 2, "#d0a15d");
     }
   }
+  const seedArt = new Set(["wheat", "corn", "clover", "oats", "barley", "peas", "potatoes", "sunflower"]);
   const inventoryArt = {
-    wheat: () => grainIcon("wheat"),
-    oats: () => grainIcon("oats"),
-    barley: () => grainIcon("barley"),
-    corn: cornIcon,
-    clover: cloverIcon,
-    peas: peaIcon,
-    potatoes: potatoIcon,
-    sunflower: sunflowerIcon,
     milk: () => churnIcon(false),
     goatMilk: () => churnIcon(true),
     eggs: () => basketIcon(false),
@@ -4090,6 +3852,10 @@
     ducks: () => poultryIcon(true),
   };
   function itemArt(key) {
+    if (seedArt.has(key)) {
+      const asset = "estate-crop-" + key;
+      return window.fieldworkAssets?.[asset] || "assets/" + asset + ".webp";
+    }
     if (!Object.hasOwn(inventoryArt, key)) return "";
     if (thumbnails.has(key)) return thumbnails.get(key);
     const image = canvasLayer(40, 36),

@@ -269,6 +269,7 @@
           row("Basket", load + " / " + C.bag(s, w)) +
           (loc ? row("Barn dock", loc) : "") +
           '<div class="inspector-actions">' +
+          (ctx.watchButton ? ctx.watchButton(w.id) : "") +
           ctx.button("crewshop", "Hire & equip", "secondary compact") +
           action("plan", "Work plan") +
           "</div>",

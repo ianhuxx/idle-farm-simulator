@@ -397,16 +397,21 @@
                 !!lot.order || s.cash < N.acresPrice(lot),
               )
             : "") +
-          (c.plots.length < 4
-            ? btn(
-                "land",
-                "Buy " + C.names[c.plots.length] + " · " + fmt(C.landPrice(c)),
-                "",
-                "",
-                "secondary",
-                s.cash < C.landPrice(c),
-              )
-            : "") +
+          (s.estate?.status === "founded"
+            ? '<button class="secondary" data-tab="estate/land">Review land packages</button>'
+            : c.plots.length < 4
+              ? btn(
+                  "land",
+                  "Buy " +
+                    C.names[c.plots.length] +
+                    " · " +
+                    fmt(C.landPrice(c)),
+                  "",
+                  "",
+                  "secondary",
+                  s.cash < C.landPrice(c),
+                )
+              : "") +
           "</div>" +
           (lot.order && length < 30
             ? '<p class="hint">Boundary work opens when the current field order finishes.</p>'
