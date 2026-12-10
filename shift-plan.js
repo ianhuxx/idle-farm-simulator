@@ -4,7 +4,7 @@
   const limit = 12;
   const historyLimit = 48;
   const priorities = { low: 0, normal: 1, high: 2 };
-  const tasks = ["sow", "water", "fertilize", "harvest"];
+  const tasks = ["plow", "sow", "water", "fertilize", "harvest"];
   const newPlot = () => ({
     priority: "normal",
     jobs: [],
@@ -70,19 +70,26 @@
         ? waiting("Seed needs $" + cost + " with $" + floor + " kept in cash.")
         : ready;
     }
+    if (j.task === "plow") {
+      if (tiles.some((t) => S.crew.eligible(t, "plow"))) return ready;
+      if (standing) return waiting("Waiting for bare ground after harvest.");
+      return {
+        status: "completed",
+        reason: "All bare tiles already have a prepared seedbed.",
+      };
+    }
     if (j.task === "fertilize") {
-      if (!tiles.some((t) => S.crew.eligible(t, "fertilize")))
+      const input = S.agriculture.inputs(s, p);
+      if (!input.eligibleTiles)
         return {
           status: "completed",
-          reason: "All tiles are already at full fertility.",
+          reason: "No undressed, unripe tiles remain on this acre.",
         };
-      return !s.compost && s.cash - 12 < floor
-        ? waiting(
-            "Fertilizer needs one compost or $12 with $" +
-              floor +
-              " kept for seed and cash reserves.",
-          )
-        : ready;
+      return input.available
+        ? ready
+        : waiting(
+            "No usable dressing in stock. Buy fertilizer or collect compost.",
+          );
     }
     if (!standing)
       return j.observed
@@ -111,6 +118,11 @@
       order = lot.order;
     if (!order)
       return { status: "running", reason: "Finishing the field order." };
+    if (order.sowAfter && s.crew.workers.some((w) => w.claim?.[0] === p))
+      return {
+        status: "running",
+        reason: "Plowing the seedbed for the prepaid sowing order.",
+      };
     if (s.crew.workers.some((w) => w.claim?.[0] === p))
       return {
         status: "running",
@@ -163,16 +175,18 @@
         next: null,
       };
     const standing = lot.tiles.filter((t) => t.phase !== "empty");
-    let next = "sow",
-      floor = r.reserve;
-    if (
-      !standing.length &&
+    let next = "sow";
+    const floor = r.reserve;
+    const needsPlow = !standing.length && lot.tiles.some((t) => !t.plowed);
+    const supplies = S.agriculture.inputs(s, p);
+    if (needsPlow) next = "plow";
+    else if (
       r.fertilize &&
-      !r.treated &&
-      lot.tiles.some((t) => S.crew.eligible(t, "fertilize"))
+      lot.nutrientPolicy !== "off" &&
+      supplies.available &&
+      supplies.eligibleTiles
     ) {
       next = "fertilize";
-      floor += S.agriculture.seedCost(r.crop, lot.tiles.length);
     } else if (standing.length) {
       next =
         r.water && standing.some((t) => S.crew.eligible(t, "water"))
@@ -193,7 +207,7 @@
     }
     if (p === s.crew.selected && j.task === "sow") s.field.next = j.crop;
     lot.order.planId = j.id;
-    j.targets = [...lot.order.targets];
+    j.targets = [...(lot.order.sowAfter || lot.order.targets)];
     j.startedAt = s.elapsed;
     if (!j.crop && (j.task === "water" || j.task === "harvest")) {
       const types = new Set(j.targets.map((i) => lot.tiles[i].crop));
@@ -210,7 +224,9 @@
     const done =
       j.task === "water"
         ? j.targets.filter((i) => lot.tiles[i].watered).length
-        : j.targets.length;
+        : j.task === "fertilize"
+          ? j.targets.filter((i) => lot.tiles[i].fertilized).length
+          : j.targets.length;
     const partial = done < j.targets.length;
     remember(
       s,
@@ -218,7 +234,7 @@
       j,
       partial ? "missed" : "completed",
       partial
-        ? "Some tiles ripened before they could be watered."
+        ? "Some tiles ripened before the crew could finish this pass."
         : "Field order completed.",
       done,
     );
@@ -377,7 +393,7 @@
         enabled: true,
         crop: value,
         water: false,
-        fertilize: false,
+        fertilize: s.crew.plots[keyNum].nutrientPolicy !== "off",
         overflow: false,
         reserve: 0,
         cycles: 0,
@@ -423,7 +439,19 @@
         ? "Surplus crop may ship at 80% barn capacity."
         : "Surplus crop will stay in the barn.";
     }
-    r[verb === "planRoutineWater" ? "water" : "fertilize"] = value === "on";
+    if (verb === "planRoutineFertilize")
+      return S.agriculture.inputAction(
+        s,
+        "fieldFertilizer",
+        keyNum,
+        value === "off"
+          ? "off"
+          : s.crew.plots[keyNum].nutrientPolicy === "off"
+            ? "either"
+            : s.crew.plots[keyNum].nutrientPolicy,
+        S,
+      );
+    r.water = value === "on";
     return "Routine care updated.";
   }
   function view(s, S) {
@@ -454,7 +482,13 @@
           reason: progress(s, p, S).reason,
           queuedAt: active.queuedAt,
           startedAt: active.startedAt,
-          done: o?.planId === active.id ? o.done : active.targets.length,
+          stage: o?.planId === active.id ? o.task : active.task,
+          done:
+            o?.planId === active.id
+              ? o.sowAfter
+                ? 0
+                : o.done
+              : active.targets.length,
           total: active.targets.length,
         });
       return {
@@ -559,8 +593,15 @@
         lot.order?.planId !== undefined &&
         (!a ||
           lot.order.planId !== a.id ||
-          lot.order.task !== a.task ||
-          !lot.order.targets.every((i) => a.targets.includes(i)))
+          (lot.order.task !== a.task &&
+            !(
+              a.task === "sow" &&
+              lot.order.task === "plow" &&
+              lot.order.sowAfter
+            )) ||
+          !(lot.order.sowAfter || lot.order.targets).every((i) =>
+            a.targets.includes(i),
+          ))
       )
         return false;
     }

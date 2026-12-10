@@ -555,7 +555,9 @@
         !s.crew.plots.every(
           (l) =>
             (l.order?.estateBuyer === undefined ||
-              (l.order.task === "sow" && validBuyer(l.order.estateBuyer))) &&
+              ((l.order.task === "sow" ||
+                (l.order.task === "plow" && Array.isArray(l.order.sowAfter))) &&
+                validBuyer(l.order.estateBuyer))) &&
             l.tiles.every(
               (t) =>
                 t.estateBuyer === undefined ||

@@ -170,7 +170,7 @@
     function foundingPanel(s, v) {
       return (
         mast("Found your farm", "County land office", spendable(s, v.finance)) +
-        `<p class="estate-intro">Your farmhand sows, waters and harvests on repeat. Sell or store each crop.</p>` +
+        `<p class="estate-intro">Your farmhand plows, sows, waters and harvests on repeat. Sell or store each crop.</p>` +
         offerEditor(s, v, true)
       );
     }
@@ -178,7 +178,8 @@
       const i = line.index,
         lot = s.crew.plots[i],
         row = plans[i],
-        r = row?.routine;
+        r = row?.routine,
+        inputs = S.agriculture.inputs(s, i);
       const seed = line.crop || r?.crop || lot.next,
         buyer = line.buyer || "cooperative";
       const growing = lot.tiles.filter((t) => t.phase === "growing").length,
@@ -187,7 +188,7 @@
       if (lot.order) {
         const job = lot.order;
         progress =
-          `<div class="estate-field-state"><span>${esc(S.crew.tasks[job.task])}</span><b>${job.done}/${job.total} tiles</b></div>` +
+          `<div class="estate-field-state"><span>${esc(root.AgricultureUI.orderLabel(S, job))}</span><b>${job.done}/${job.total} tiles</b></div>` +
           gauge(job.done / Math.max(1, job.total), line.name + " field work");
       } else if (r)
         progress = hint([r.status, r.reason].filter(Boolean).join(" · "));
@@ -197,6 +198,12 @@
           " · " +
           nameForBuyer(v, buyer)
         : "Individual field orders";
+      const dressing = select(
+        'data-set="fieldFertilizer" data-key="' + i + '"',
+        "Automatic dressing for " + line.name,
+        root.AgricultureUI.policyChoices,
+        inputs.policy,
+      );
       const assignment =
         select(
           `data-estate-assign="crop" data-field="${i}"`,
@@ -210,9 +217,9 @@
           buyerChoices(v),
           buyer,
         );
-      return `<section class="estate-acre-card"><header>${art(seed)}<div><h3>${esc(line.name)}</h3><small>${line.tiles} tiles · ${growing} growing · ${ripe} ripe</small></div>
+      return `<section class="estate-acre-card"><header>${art(seed)}<div><h3>${esc(line.name)}</h3><small>${line.tiles} tiles · ${inputs.uncultivated} unplowed · ${inputs.plowed} plowed · ${growing} growing · ${ripe} ripe</small></div>
         <button type="button" data-estate-inspect="${i}" class="estate-map-link" aria-label="Find ${esc(line.name)} on map" title="Find on map">${icon("map")}</button></header>
-        ${progress}<div class="estate-mandate"><strong>${esc(currentMandate)}</strong><div class="estate-fields">${assignment}</div>
+        ${progress}<div class="estate-mandate"><strong>${esc(currentMandate)}</strong><div class="estate-fields">${assignment}</div><div class="estate-dressing">${dressing}<small>${inputs.fertilized} of ${line.tiles} tiles dressed this crop</small></div>
         ${!line.managed || !r ? `<button type="button" class="secondary compact" data-estate-adopt="${i}">Start repeating ${esc(cropName(seed).toLowerCase())}</button>` : !r.enabled ? act("planRoutineState", "Resume routine", i, "resume") : ""}</div>${extendField(s, v, line)}</section>`;
     }
     function extendField(s, v, line) {
@@ -241,8 +248,9 @@
       const rows = S.shiftPlan.view(s, S).plots,
         tiles = v.fields.reduce((a, f) => a + f.tiles, 0);
       return `<div class="estate-heading"><h3>Field operations</h3><small>${count(v.fields.length, "acre")} · ${tiles} tiles</small></div>
-        ${hint("Changing a field’s crop sets its next sowing. Crops already planted keep growing.")}
+        ${hint("Crop changes take effect at the next sowing. Automatic dressing uses available stock and skips a pass when empty.")}
         ${v.fields.map((f) => fieldCard(s, v, f, rows)).join("")}
+        <section class="estate-ledger"><h3>Fertilizer store</h3>${root.AgricultureUI.stockControls(s, S.agriculture.inputs(s, 0), ctx)}</section>
         ${v.canExpand ? `<button type="button" class="secondary estate-wide" data-estate-go="land">Expand the farm · from ${fmt(Math.min(...v.packages.map((p) => p.price)))}</button>` : ""}`;
     }
     function landPanel(s, v) {

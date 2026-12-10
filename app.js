@@ -981,8 +981,8 @@
   }
   const upgradeNotes = {
     field: [
-      "Robin drives the tractor between tiles and completes field jobs faster. Harvests yield more, and empty acres are automatically resown.",
-      "A self-driving tractor sows and harvests continuously. Larger loads keep your carts busy.",
+      "Robin plows and sows from the tractor. Faster field work and larger harvests keep more crops moving to the barn.",
+      "A self-driving tractor plows, sows and harvests continuously. Larger loads keep your carts busy.",
     ],
     barn: [
       "Add a second cart. Each wagon hauls 8 units and the barn holds 110.",
@@ -1068,6 +1068,10 @@
       o = lot.order;
     const read = (phase) => lot.tiles.filter((t) => t.phase === phase).length;
     const bare = read("empty");
+    const seedBill = S.agriculture.seedCost(lot.next, bare);
+    const inputs = S.agriculture.inputs(state, c.selected);
+    const { policyChoices, stockControls, orderLabel } = window.AgricultureUI;
+    const dressTiles = Math.min(inputs.eligibleTiles, inputs.available);
     const choices = Object.keys(S.crops).map((k) => {
       const seedCost = S.agriculture.seedCost(k, bare || lot.tiles.length);
       return [
@@ -1083,10 +1087,9 @@
         "",
         style,
         !!o ||
-          !lot.tiles.some((t) => C.eligible(t, v)) ||
-          (v === "sow" &&
-            state.cash < S.agriculture.seedCost(lot.next, bare)) ||
-          (v === "fertilize" && !state.compost && state.cash < 12),
+          (v === "sow" ? !bare : !lot.tiles.some((t) => C.eligible(t, v))) ||
+          (v === "sow" && state.cash < seedBill) ||
+          (v === "fertilize" && dressTiles === 0),
       );
     const phase = read("ready")
       ? read("ready") + " ripe"
@@ -1111,7 +1114,7 @@
           "</div>"
         : "";
     const progress = o
-      ? summary(C.tasks[o.task], o.done + " / " + o.total + " tiles") +
+      ? summary(orderLabel(S, o), o.done + " / " + o.total + " tiles") +
         gauge(o.done / o.total, C.tasks[o.task] + " order")
       : read("growing")
         ? summary("Crop growth", pct(state.field.growth)) +
@@ -1125,8 +1128,10 @@
       lot.tiles.length +
       " tiles</span></div>" +
       '<div class="field-numbers"><span><b>' +
-      read("empty") +
-      "</b> bare</span><span><b>" +
+      inputs.uncultivated +
+      "</b> unplowed</span><span><b>" +
+      inputs.plowed +
+      "</b> plowed</span><span><b>" +
       read("growing") +
       "</b> growing</span><span><b>" +
       read("ready") +
@@ -1136,14 +1141,40 @@
       "</div>" +
       select("crop", "field", "Seed", choices, lot.next) +
       '<div class="field-buttons">' +
-      act("sow", "Sow " + lot.next, "primary") +
+      act("plow", "Plow bare soil") +
+      act(
+        "sow",
+        "Sow " +
+          S.items[lot.next].name.toLowerCase() +
+          (seedBill ? " · " + fmt(seedBill) : ""),
+        "primary",
+      ) +
       act("harvest", "Harvest", "primary") +
       act("water", "Water") +
       act(
         "fertilize",
-        state.compost ? "Compost · " + state.compost : "Fertilize · $12",
+        dressTiles
+          ? "Dress " + dressTiles + (dressTiles === 1 ? " tile" : " tiles")
+          : "Dress field",
       ) +
       "</div>" +
+      '<p class="hint">Sow includes plowing any unprepared tiles. ' +
+      inputs.fertilized +
+      " of " +
+      lot.tiles.length +
+      " tiles dressed this crop. " +
+      (inputs.eligibleTiles && !inputs.available && !o
+        ? "The selected material is out of stock."
+        : "") +
+      "</p>" +
+      select(
+        "fieldFertilizer",
+        c.selected,
+        "Automatic dressing",
+        policyChoices,
+        inputs.policy,
+      ) +
+      stockControls(state, inputs, { btn, fmt }) +
       '<div class="field-foot"><span>Soil ' +
       state.field.soil +
       "%</span><span>" +
@@ -1154,7 +1185,7 @@
   const briefings = [
     [
       "Plant the first acre",
-      "Choose Start field routine in Orders. Robin plants wheat, tends the acre and brings ripe grain to the barn. For individual jobs, select the field inspector.",
+      "Choose Start field routine in Orders. Robin plows, plants wheat and brings ripe grain to the barn. For individual jobs, select the field inspector.",
     ],
     [
       "Watch the return trip",
@@ -1554,8 +1585,12 @@
         "A field routine plants and harvests with the available crew. Enable automatic dispatch to send the wheat to the bakery as it reaches the barn. The receipt pays when all twelve units arrive. Choose Plan for crop, priority, watering and fertilizer settings, or inspect the acre to issue one job at a time.",
       ],
       [
-        "Sow, water and fertilize",
-        "Choose the next crop and sow an empty field. Water once per growing cycle for faster growth and a larger harvest. Use compost from livestock or buy fertilizer to restore fertility. A clover harvest also improves the soil.",
+        "Read the ground",
+        "Each crop starts with plowing. A sowing instruction sends the crew to prepare the ground first, and harvest leaves it ready for another plow pass. Watering helps crops grow faster and improves yield. Open Flow report → Field conditions to see the prepared, growing and ripe tiles across your holding.",
+      ],
+      [
+        "Choose a dressing",
+        "Each field can take compost, purchased fertilizer, either supply or no dressing. Buy fertilizer explicitly or collect compost from livestock. Automatic fieldwork uses the supplies you own and continues planting when they run out. Check standing yield in the field report to see what the plants could produce with their current care.",
       ],
       [
         "Plan a rotation",
@@ -1597,7 +1632,7 @@
     steps.push(
       [
         "Open a food hub",
-        "After the bakery delivery, commission Clover Railhead in Industry. Its roller mill, depot and powerhouse come with eight wheat. Start two flour batches and dispatch the first freight order. Open Factory facilities to change recipes, build lines and add capacity.",
+        "After twelve units of standing sales or the bakery delivery, commission Clover Railhead in Industry. Its roller mill, depot and powerhouse come with eight wheat. Start two flour batches and dispatch the first freight order. Open Factory facilities to change recipes, build lines and add capacity.",
       ],
       [
         "Run an automated company",
@@ -2421,7 +2456,7 @@
     if (document.hidden) save();
   });
   window.addEventListener("pagehide", save);
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
   function frame(now) {
     const dt = Math.min(0.25, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
@@ -2456,9 +2491,13 @@
         update();
         nextUI = now + 400;
       }
-      if (now - lastDraw > (reduced ? 750 : 100)) {
+      // Keep work and cart motion fluid independently of the slower report refresh.
+      const drawInterval = motionPreference.matches ? 750
+        : isFounding() || state.settings.paused ? 250 : 1000 / 30;
+      const sinceDraw = now - lastDraw;
+      if (sinceDraw >= drawInterval) {
+        lastDraw = now - (sinceDraw % drawInterval);
         draw();
-        lastDraw = now;
       }
       if ((saveClock += dt) >= 5) {
         save();

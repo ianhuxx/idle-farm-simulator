@@ -203,7 +203,7 @@
           comparison(),
           "Harvest a crop, produce milk, eggs or wool, finish a batch or deliver a sale to compare product lines.",
         ) +
-        '<p class="hint">Production cost follows actual seed, feed, ingredients and processing energy into finished goods. Margin uses paid sales and each unit’s carried cost. Units held include ready output and storage. Purchasing and internal transfers add stock without increasing units made.</p></section>' +
+        '<p class="hint">Production cost follows seed, applied fertilizer, feed, ingredients and processing energy into finished goods. Margin uses paid sales and each unit’s carried cost. Units held include ready output and storage. Purchasing and internal transfers add stock without increasing units made.</p></section>' +
         '<section class="sheet"><div class="sheet-head"><h2>Realized contribution by product</h2><span>Farm and districts</span></div>' +
         table(
           [
@@ -290,7 +290,8 @@
         ) +
         '<p class="hint">Whole lot value prices every unit at today’s spot rates, including the farm market’s volume discounts. Unrealized spread subtracts the lot’s carrying cost. Farm inventory includes ready produce, crates and pickups.</p></section>' +
         '<div class="ledger-grid"><section class="sheet"><h2>Capital in production</h2>' +
-        line("Harvested and finished stock", dollars(r.stockBasis)) +
+        line("Harvested and finished stock", dollars(r.stockBasis - r.fertilizerBasis)) +
+        line("Unused fertilizer in store", dollars(r.fertilizerBasis)) +
         line("Crops, stored rations and batches in progress", dollars(r.wip)) +
         line("Freight in transit", dollars(r.freight)) +
         line("Delivered on unsettled contracts", dollars(r.deliveredBasis)) +

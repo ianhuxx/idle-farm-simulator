@@ -1269,10 +1269,13 @@
       const machines = d.plants;
       const plantFor = (k) =>
         I.recipes[k]?.plant ||
-        (k === "milk" ? "creamery" : k === "eggs" ? "bakery" : "mill");
+        Object.values(I.recipes).find((r) => Object.hasOwn(r.input, k))?.plant ||
+        "depot";
       const shipments = active.map((t) => ({
         from: t.to === district ? "depot" : plantFor(t.item),
         to: t.to === district ? plantFor(t.item) : "depot",
+        item: t.item,
+        qty: t.qty,
         progress: t.time / t.duration,
       }));
       root.FactoryWorld.draw(canvas, {
@@ -1284,6 +1287,7 @@
           Object.entries(machines).map(([k, p]) => [k, p.level]),
         ),
         running: jobs,
+        plantState: machines,
         shipments,
         zoom,
         routes,

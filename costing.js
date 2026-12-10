@@ -331,7 +331,16 @@
       sum(s.industry?.regions || [], (d) =>
         sum(d.freight, (t) => t.costBasis || 0),
       );
+    const dressingReserved = sum(
+      s.crew?.plots || [],
+      (p) =>
+        Object.values(p.order?.doses || {}).filter((v) => v === "fertilizer")
+          .length,
+    );
+    const doseCost = root.FarmAgriculture?.fertilizerUnitCost || 0;
+    const fertilizerBasis = (s.agronomy?.fertilizerDoses || 0) * doseCost;
     const wip =
+      dressingReserved * doseCost +
       sum(s.crew?.plots || [], (p) => sum(p.tiles, (t) => t.costBasis || 0)) +
       (s.mill?.active ? s.mill.costBasis || 0 : 0) +
       sum(Object.values(s.animals || {}), (a) => a.feedBasis || 0) +
@@ -366,7 +375,8 @@
       profit: operating + f.interest - a.unpaidInterest,
       depreciation,
       assetBook: -f.capital - depreciation - f.land,
-      stockBasis: sum(stock, (r) => r.basis),
+      fertilizerBasis,
+      stockBasis: sum(stock, (r) => r.basis) + fertilizerBasis,
       wip,
       freight,
       deliveredBasis,
@@ -386,6 +396,8 @@
   const close = (a, b) =>
     Math.abs(a - b) <= 1e-5 * Math.max(1, Math.abs(a) / 1e6, Math.abs(b) / 1e6);
   function verify(s) {
+    if (s.agronomy !== undefined && !root.FarmAgriculture.verifyInputs(s))
+      return false;
     const a = s.costing,
       products = productKeys();
     const regions = s.industry?.regions || [];
@@ -400,7 +412,8 @@
       ),
     ];
     if (!externalBasis.every(checkedBasis)) return false;
-    if (a === undefined) return externalBasis.every((v) => !v);
+    if (a === undefined)
+      return !s.agronomy?.fertilizerDoses && externalBasis.every((v) => !v);
     const pairs = (o) =>
       keysAre(o, products) &&
       Object.values(o).every(

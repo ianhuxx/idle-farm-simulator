@@ -3853,8 +3853,8 @@
   };
   function itemArt(key) {
     if (seedArt.has(key)) {
-      const asset = "estate-crop-" + key;
-      return window.fieldworkAssets?.[asset] || "assets/" + asset + ".webp";
+      const asset = "pixel-crop-" + key;
+      return window.fieldworkAssets?.[asset] || "assets/" + asset + ".png";
     }
     if (!Object.hasOwn(inventoryArt, key)) return "";
     if (thumbnails.has(key)) return thumbnails.get(key);

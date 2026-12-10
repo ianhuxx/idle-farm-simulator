@@ -3,6 +3,7 @@
   "use strict";
   const tabs = ["orders", "plan", "supply", "company"];
   const jobs = {
+    plow: "Plow",
     sow: "Sow",
     water: "Water",
     fertilize: "Fertilize",
@@ -565,7 +566,12 @@
           const next = queued[0],
             r = a.routine;
           const display = o
-            ? C.tasks[o.task] + " · " + o.done + "/" + o.total + " tiles"
+            ? root.AgricultureUI.orderLabel(S, o) +
+              " · " +
+              o.done +
+              "/" +
+              o.total +
+              " tiles"
             : next
               ? (jobs[next.task] || next.task) + " · " + next.status
               : r
@@ -589,7 +595,7 @@
         p.priority,
       );
       const active = lot.order
-        ? C.tasks[lot.order.task] +
+        ? root.AgricultureUI.orderLabel(S, lot.order) +
           " · " +
           lot.order.done +
           "/" +
@@ -646,9 +652,15 @@
       html += section(
         "Add a job",
         taskInputs +
+          (draftTask === "fertilize"
+            ? note(
+                "A queued dressing waits for the selected material. Buy fertilizer in Supply or collect compost from livestock.",
+              )
+            : "") +
           buttons(act("planAdd", "Queue job", index, key, fullPlan(p), true)),
       );
       const r = p.routine;
+      const inputs = S.agriculture.inputs(s, index);
       const seedChoice = choice(
         "routineCrop",
         "Routine seed",
@@ -660,7 +672,7 @@
           "Field routine",
           seedChoice +
             note(
-              "A hired hand sows and harvests between queued jobs. A full barn holds loaded baskets until stock leaves.",
+              "Your crew plows, sows and harvests between queued jobs. A full barn holds loaded baskets until stock leaves.",
             ) +
             buttons(routineStart(s, p, routineCrop)),
         );
@@ -677,14 +689,11 @@
             r.water ? "on" : "off",
           ) +
           select(
-            "planRoutineFertilize",
+            "fieldFertilizer",
             index,
-            "Fertilize each crop",
-            [
-              ["off", "Off"],
-              ["on", "On"],
-            ],
-            r.fertilize ? "on" : "off",
+            "Automatic dressing",
+            root.AgricultureUI.policyChoices,
+            inputs.policy,
           ) +
           select(
             "planRoutineOverflow",
@@ -718,6 +727,9 @@
           status(item(r.crop) + " · " + unit(r.cycles, "cycle"), detail) +
             seedChoice +
             switchers +
+            note(
+              "The crew plows each seedbed and dresses eligible tiles once when the selected material is in stock.",
+            ) +
             floor +
             buttons(
               (routineCrop !== r.crop
@@ -857,10 +869,10 @@
         .sort((a, b) => a[1] - b[1]);
       html += section(
         "Field inputs & service",
-        status(
-          "Compost",
-          unit(s.compost, "application") +
-            (s.compost ? " in stock" : " · fertilizer costs $12 per order"),
+        root.AgricultureUI.stockControls(
+          s,
+          S.agriculture.inputs(s, s.crew.selected),
+          ctx,
         ) +
           (wear.length
             ? rows(

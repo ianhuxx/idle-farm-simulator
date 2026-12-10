@@ -155,8 +155,126 @@
     ...cropGoods(newCrops),
     ...animalGoods,
   };
+  const bagPrice = 12,
+    dosesPerBag = 12;
+  const fertilizerUnitCost = bagPrice / dosesPerBag;
+  const nutrientPolicies = ["off", "compost", "fertilizer", "either"];
+  const freshInputs = () => ({
+    version: 1,
+    fertilizerDoses: 0,
+    looseCompost: 0,
+  });
+  function migrateInputs(s) {
+    if (s.agronomy !== undefined) return;
+    s.agronomy = freshInputs();
+    for (const [p, lot] of (s.crew?.plots || []).entries()) {
+      const o = lot.order;
+      lot.nutrientPolicy = s.shiftPlan?.plots?.[p]?.routine?.fertilize
+        ? "either"
+        : "off";
+      for (const [i, t] of lot.tiles.entries()) {
+        t.plowed =
+          t.phase !== "empty" || (o?.task === "sow" && o.targets.includes(i));
+        t.fertilized = "";
+      }
+      // A legacy application was paid for and assigned before the stock system existed.
+      if (o?.task === "fertilize") o.prepaidDressing = true;
+    }
+  }
+  function verifyInputs(s) {
+    const a = s.agronomy;
+    return (
+      !!a &&
+      a.version === 1 &&
+      [a.fertilizerDoses, a.looseCompost].every(
+        (n) => Number.isSafeInteger(n) && n >= 0,
+      )
+    );
+  }
+  const dressable = (t) => t.phase !== "ready" && !t.fertilized;
+  function inputs(s, p = s.crew.selected) {
+    const lot = s.crew.plots[p],
+      tiles = lot?.tiles || [],
+      a = s.agronomy;
+    const policy = lot?.nutrientPolicy || "off",
+      fertilizerDoses = a?.fertilizerDoses || 0,
+      compostDoses = (s.compost || 0) * dosesPerBag + (a?.looseCompost || 0);
+    const available =
+      policy === "compost"
+        ? compostDoses
+        : policy === "fertilizer"
+          ? fertilizerDoses
+          : compostDoses + fertilizerDoses;
+    return {
+      bagPrice,
+      dosesPerBag,
+      fertilizerDoses,
+      compostDoses,
+      available,
+      policy,
+      plowed: tiles.filter((t) => t.phase === "empty" && t.plowed).length,
+      uncultivated: tiles.filter((t) => t.phase === "empty" && !t.plowed)
+        .length,
+      fertilized: tiles.filter((t) => t.fertilized).length,
+      eligibleTiles: tiles.filter(dressable).length,
+    };
+  }
+  function reserveDose(s, policy) {
+    const a = s.agronomy;
+    if (policy !== "fertilizer" && (a.looseCompost || s.compost)) {
+      if (!a.looseCompost) {
+        s.compost--;
+        a.looseCompost = dosesPerBag;
+      }
+      a.looseCompost--;
+      return "compost";
+    }
+    if (policy !== "compost" && a.fertilizerDoses) {
+      a.fertilizerDoses--;
+      return "fertilizer";
+    }
+    return null;
+  }
+  function refundDose(s, source) {
+    if (source === "fertilizer") s.agronomy.fertilizerDoses++;
+    if (source === "compost") {
+      s.agronomy.looseCompost++;
+      if (s.agronomy.looseCompost >= dosesPerBag && s.compost < 20) {
+        s.compost++;
+        s.agronomy.looseCompost -= dosesPerBag;
+      }
+    }
+  }
+  function inputAction(s, v, key, value, S) {
+    if (v === "fieldFertilizer") {
+      const p = Number(key),
+        lot = s.crew.plots[p];
+      if (!lot || !nutrientPolicies.includes(value))
+        return "Choose an owned field and an available nutrient policy.";
+      lot.nutrientPolicy = value;
+      const r = s.shiftPlan?.plots[p]?.routine;
+      if (r) r.fertilize = value !== "off";
+      return "Field nutrient policy updated.";
+    }
+    if (v !== "buyFertilizer") return null;
+    const bags = Number(value);
+    if (!Number.isInteger(bags) || bags < 1 || bags > 25)
+      return "Choose one to 25 fertilizer bags.";
+    const cost = bags * bagPrice;
+    if (s.cash < cost)
+      return "Need $" + (cost - s.cash) + " more to purchase fertilizer.";
+    S.ledger(
+      s,
+      -cost,
+      "Fertilizer stock · " + bags + " bag" + (bags === 1 ? "" : "s"),
+      "materials",
+    );
+    s.agronomy.fertilizerDoses += bags * dosesPerBag;
+    return "Purchased " + bags * dosesPerBag + " fertilizer doses.";
+  }
   function migrate(s) {
     if (!s || typeof s !== "object") return;
+    migrateInputs(s);
     for (const store of [s.stock, ...Object.values(s.queued || {})]) {
       if (store && typeof store === "object" && !Array.isArray(store))
         for (const key of newGoods)
@@ -201,12 +319,17 @@
       t.crop === "clover"
         ? Number(i % 3 === 0) + Number(i % 2 === 1)
         : Math.ceil(((i + 1) * extra) / 12) - Math.ceil((i * extra) / 12);
-    return (
+    const fieldBonus = Number(s.levels.field > 1);
+    const yieldUnits =
       1 +
       extraUnits +
       Number(t.soil >= 95) +
       Number(t.watered && i % 2 === 0) +
-      Number(s.levels.field > 1)
+      fieldBonus;
+    // A dressed row fills more heads or pods. Even a hand-harvested tile fits one basket.
+    return Math.min(
+      4 + fieldBonus,
+      yieldUnits + Number(!!t.fertilized && i % 4 === 1),
     );
   }
   function profile(s, key, plotIndex = s.crew.selected) {
@@ -218,7 +341,9 @@
       rotationSum = 0,
       timeSum = 0,
       soilSum = 0,
-      baseYield = 0;
+      baseYield = 0,
+      untreatedYield = 0,
+      fertilizedYield = 0;
     for (const [i, t] of tiles.entries()) {
       // For a standing crop, the next sowing follows its harvest. Bare land
       // uses the last observed harvest, never the initial seed selection.
@@ -234,7 +359,26 @@
       rotationSum += rotation;
       timeSum += crop.seconds / growthRate(s, next, env);
       soilSum += t.soil;
-      baseYield += amount(s, next, i);
+      // An already dressed seedbed still remembers the fertility of its untreated control.
+      const untreated =
+        t.phase === "empty" && t.soilBeforeDressing !== undefined
+          ? { ...next, soil: t.soilBeforeDressing }
+          : next;
+      untreatedYield += amount(s, untreated, i);
+      const treated = {
+        ...next,
+        soil:
+          t.phase === "empty" && t.fertilized ? soil : Math.min(100, soil + 20),
+        fertilized: "fertilizer",
+      };
+      fertilizedYield += amount(s, treated, i);
+      baseYield += amount(
+        s,
+        t.phase === "empty" && t.fertilized
+          ? { ...next, fertilized: t.fertilized }
+          : next,
+        i,
+      );
     }
     const seconds = timeSum / tiles.length;
     return {
@@ -247,6 +391,8 @@
       breaks,
       meanSoil: soilSum / tiles.length,
       baseYield,
+      untreatedYield,
+      fertilizedYield,
     };
   }
   function stage(field) {
@@ -259,6 +405,18 @@
   const api = {
     crops,
     items,
+    bagPrice,
+    dosesPerBag,
+    nutrientPolicies,
+    fertilizerUnitCost,
+    freshInputs,
+    migrateInputs,
+    verifyInputs,
+    inputs,
+    dressable,
+    reserveDose,
+    refundDose,
+    inputAction,
     day,
     season,
     conditions,

@@ -1,8 +1,9 @@
-/* Isometric industrial districts. Cache the supersampled architecture and terrain,
-   then composite operating machinery, freight and shift lighting in world space. */
+/* Isometric pixel districts. Buildings, vehicles, shadows and operating signals
+   share a half-survey-unit pixel grid at every camera scale. */
 (() => {
   "use strict";
   const detail = 2;
+  const pixel = 1 / detail;
   const W = 850,
     H = 565,
     OX = 145,
@@ -19,6 +20,9 @@
   const starter = { mill: 1, power: 1, depot: 1 };
   const cameras = new WeakMap(),
     caches = new Map();
+  const motionLimit = window.matchMedia?.(
+    "(prefers-reduced-motion: reduce)",
+  ) || { matches: false };
   let ctx, frame, rng;
   const round = Math.round;
   function seed(start) {
@@ -27,6 +31,46 @@
   }
   const pick = (a) => a[Math.floor(rng() * a.length)];
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  // The same iron, brick, canvas and enamel ramps appear on rolling stock and
+  // plant façades. Their highlights stay distinct against grass and pavement.
+  const swatches = (
+    "#282f3a #34404b #41525a #506366 #657576 #778788 #8f9c99 #acb5ab #c3c7b9 #d9d9c4 #f0e9cf " +
+    "#37453f #405346 #56614b #68765b #85906b #97a17a #aeb594 #c4c7a6 #d8d5b1 " +
+    "#35523c #456647 #58784e #6b8856 #829b5b #9bab68 #b3bd7d #c8c88a " +
+    "#324957 #385f68 #46757c #54878b #699a9d #85b1aa #9cc6bc #b9d1bf " +
+    "#3e4a65 #536282 #6f7f98 #91a3b2 #b1bec5 #c9d2d0 " +
+    "#463e3b #55473e #695749 #80644e #967954 #ad8f66 #c3a677 #d7bb8b #e9d3a3 " +
+    "#5b3e40 #714439 #884f3b #a25c3f #b76846 #cc8055 #dc996c #e8b58e " +
+    "#665844 #836a43 #a57f41 #bb954d #d1ab58 #e4bf6d #f4d88d " +
+    "#5d5463 #756777 #91818b #af9da1 #cbbaae #e2d3bc"
+  )
+    .split(" ")
+    .map((hex) => ({ hex, rgb: channels(hex) }));
+  const inkCache = new Map();
+  function channels(hex) {
+    return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  }
+  function ink(paint) {
+    if (typeof paint !== "string" || paint[0] !== "#") return paint;
+    if (inkCache.has(paint)) return inkCache.get(paint);
+    const [r, g, b] = channels(paint),
+      l = 0.24 * r + 0.58 * g + 0.18 * b;
+    const grades = [r, g, b].map((v) => (v - l) * 1.3 + (l - 148) * 1.26 + 141);
+    let nearest = swatches[0],
+      distance = Infinity;
+    for (const s of swatches) {
+      const d =
+        2 * (grades[0] - s.rgb[0]) ** 2 +
+        3 * (grades[1] - s.rgb[1]) ** 2 +
+        1.7 * (grades[2] - s.rgb[2]) ** 2;
+      if (d < distance) {
+        distance = d;
+        nearest = s;
+      }
+    }
+    inkCache.set(paint, nearest.hex);
+    return nearest.hex;
+  }
   function surface() {
     const c = document.createElement("canvas");
     c.width = W * detail;
@@ -36,40 +80,128 @@
   function use(surface) {
     ctx = surface.getContext("2d");
     ctx.setTransform(detail, 0, 0, detail, OX * detail, OY * detail);
-    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = false;
   }
   function rect(x, y, w, h, color) {
     if (w <= 0 || h <= 0) return;
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
+    const x0 = round(x * detail),
+      y0 = round(y * detail);
+    ctx.fillStyle = ink(color);
+    ctx.fillRect(
+      x0 * pixel,
+      y0 * pixel,
+      Math.max(1, round((x + w) * detail) - x0) * pixel,
+      Math.max(1, round((y + h) * detail) - y0) * pixel,
+    );
   }
   function line(x, y, tx, ty, color, pen = 1) {
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(tx, ty);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = pen;
-    ctx.lineCap = "round";
-    ctx.stroke();
+    let x0 = round(x * detail),
+      y0 = round(y * detail);
+    const x1 = round(tx * detail),
+      y1 = round(ty * detail),
+      dx = Math.abs(x1 - x0),
+      dy = -Math.abs(y1 - y0);
+    const sx = x0 < x1 ? 1 : -1,
+      sy = y0 < y1 ? 1 : -1;
+    const width = Math.max(1, round(pen * detail)),
+      off = Math.floor(width / 2);
+    let error = dx + dy;
+    ctx.fillStyle = ink(color);
+    while (true) {
+      ctx.fillRect(
+        (x0 - off) * pixel,
+        (y0 - off) * pixel,
+        width * pixel,
+        width * pixel,
+      );
+      if (x0 === x1 && y0 === y1) break;
+      const e = 2 * error;
+      if (e >= dy) {
+        error += dy;
+        x0 += sx;
+      }
+      if (e <= dx) {
+        error += dx;
+        y0 += sy;
+      }
+    }
   }
   function poly(points, paint) {
-    ctx.beginPath();
-    ctx.moveTo(...points[0]);
-    for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
-    ctx.closePath();
-    ctx.fillStyle = paint;
-    ctx.fill();
+    // Walk the half-open spans through native pixel centres. Adjacent roof and
+    // wall faces meet without a pale antialiased seam along an isometric edge.
+    const p = points.map(([x, y]) => [round(x * detail), round(y * detail)]);
+    const ys = p.map((v) => v[1]),
+      bottom = Math.max(...ys);
+    ctx.fillStyle = ink(paint);
+    for (let row = Math.min(...ys); row < bottom; row++) {
+      const scan = row + 0.5,
+        edges = [];
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+        const a = p[j],
+          b = p[i];
+        if (a[1] > scan === b[1] > scan) continue;
+        edges.push(a[0] + ((scan - a[1]) * (b[0] - a[0])) / (b[1] - a[1]));
+      }
+      edges.sort((a, b) => a - b);
+      for (let i = 0; i + 1 < edges.length; i += 2) {
+        const start = Math.ceil(edges[i] - 0.5),
+          end = Math.ceil(edges[i + 1] - 0.5);
+        if (end > start)
+          ctx.fillRect(
+            start * pixel,
+            row * pixel,
+            (end - start) * pixel,
+            pixel,
+          );
+      }
+    }
   }
   function oval(x, y, rx, ry, paint) {
     if (rx <= 0 || ry <= 0) return;
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fillStyle = paint;
-    ctx.fill();
+    const cx = round(x * detail),
+      cy = round(y * detail),
+      a = Math.max(1, rx * detail),
+      b = Math.max(1, ry * detail);
+    ctx.fillStyle = ink(paint);
+    for (let row = Math.ceil(cy - b); row <= Math.floor(cy + b); row++) {
+      const yRatio = (row - cy) / b,
+        span = round(a * Math.sqrt(Math.max(0, 1 - yRatio * yRatio)));
+      ctx.fillRect(
+        (cx - span) * pixel,
+        row * pixel,
+        (2 * span + 1) * pixel,
+        pixel,
+      );
+    }
   }
   function material(x1, y1, x2, y2, stops) {
     const paint = ctx.createLinearGradient(x1, y1, x2, y2);
-    for (const [offset, color] of stops) paint.addColorStop(offset, color);
+    if (!stops.every((stop) => stop[1][0] === "#")) {
+      for (const [offset, color] of stops) paint.addColorStop(offset, color);
+      return paint;
+    }
+    // Six broad bands give cylinders and shaded brickwork a painted pixel ramp.
+    for (let i = 0; i < 8; i++) {
+      const t = (i + 0.5) / 8;
+      let j = 1;
+      while (j < stops.length - 1 && t > stops[j][0]) j++;
+      const [lo, ca] = stops[j - 1],
+        [hi, cb] = stops[j],
+        f = Math.max(0, Math.min(1, (t - lo) / (hi - lo)));
+      const a = channels(ca),
+        b = channels(cb);
+      const hex =
+        "#" +
+        a
+          .map((v, k) =>
+            round(v + (b[k] - v) * f)
+              .toString(16)
+              .padStart(2, "0"),
+          )
+          .join("");
+      paint.addColorStop(i / 8, ink(hex));
+      paint.addColorStop((i + 1) / 8, ink(hex));
+    }
     return paint;
   }
   function lot(x, y, a, b, c) {
@@ -149,8 +281,8 @@
     for (let i = 0; i < 800; i++) {
       const x = rng() * W - OX,
         y = rng() * H - OY;
-      const sx = 5 + rng() * 18,
-        sy = 2 + rng() * 6;
+      const sx = 2 + rng() * 6,
+        sy = 1 + rng() * 2.5;
       if (r === 0)
         poly(
           [
@@ -162,9 +294,20 @@
             [x + sx * 0.55, y + sy],
             [x - sx * 0.35, y + sy * 0.8],
           ],
-          pick(["#a8b47d", "#b0bb84", "#a4b17b"]),
+          pick([
+            "rgba(117,138,79,.16)",
+            "rgba(205,209,133,.20)",
+            "rgba(122,150,86,.14)",
+          ]),
         );
-      else lot(x, y, sx, sy * 2, pick([p.verge, p.accent, p.ground, p.ground]));
+      else
+        lot(
+          x,
+          y,
+          sx,
+          sy * 2,
+          pick(["rgba(63,78,70,.07)", "rgba(222,223,193,.12)"]),
+        );
     }
     for (let i = 0; i < 8400; i++) {
       const x = rng() * W - OX,
@@ -267,19 +410,47 @@
   }
   function roads(r) {
     const schemes = [
-      ["#939781", "#c6bea5", "#a9a58f", "#e4d7b4"],
-      ["#87948a", "#c5c5b2", "#949e94", "#d6d6be"],
-      ["#87988e", "#c0c5b7", "#98a7a0", "#e6dec0"],
+      ["#82917a", "#d3c7a6", "#91938c", "#e4d7b4"],
+      ["#738178", "#b4baac", "#78888c", "#d6d6be"],
+      ["#82958c", "#c0c5b7", "#85979b", "#e6dec0"],
     ];
     const [verge, curb, asphalt, paint] = schemes[r];
     const all = roadPaths.concat(approachPaths);
-    for (const [w, c] of [[6.5, verge], [5.5, curb], [4.5, asphalt]]) {
+    for (const [w, c] of [
+      [6.5, verge],
+      [5.5, curb],
+      [4.5, asphalt],
+    ]) {
       strokeRoads(all, w, c);
     }
+    for (const path of all)
+      for (let j = 1; j < path.length; j++) {
+        const a = path[j - 1],
+          b = path[j],
+          dx = b[0] - a[0],
+          dy = b[1] - a[1],
+          len = Math.hypot(dx, dy);
+        if (!len) continue;
+        const scatter = seed(Math.floor(a[0] * 701 + b[1] * 193));
+        for (let k = 0; k < len; k += 2.1) {
+          const t = scatter(),
+            across = (scatter() - 0.5) * 7.8;
+          const x = a[0] + dx * t - (dy / len) * across,
+            y = a[1] + dy * t + (dx / len) * across;
+          rect(
+            x,
+            y,
+            0.5 + scatter(),
+            0.5,
+            k % 3 ? "rgba(46,56,52,.16)" : "rgba(216,210,188,.24)",
+          );
+        }
+      }
     // Full-size traffic has center lines. Plant spurs and the loadout apron
     // are unmarked at their intersections, where reversing rigs need space.
     for (const path of roadPaths.slice(0, 3).concat(approachPaths)) {
-      for (let i = 1; i < path.length; i++) dashed(path[i - 1], path[i], 14, 4, paint, 1, 6);
+      for (let i = 1; i < path.length; i++)
+        dashed(path[i - 1], path[i], 14, 4, paint, 1, 6);
     }
   }
   function tree(x, y, s = 1, warm = false) {
@@ -329,20 +500,26 @@
       rust: ["#ac7458", "#c48b68", "#d4a47c", "#91664f", "#795c4a"],
     }[c];
     const metal = material(x - r, y, x + r, y, [
-      [0, colors[3]], [.16, colors[1]], [.33, colors[2]], [.55, colors[0]], [1, colors[4]],
+      [0, colors[3]],
+      [0.16, colors[1]],
+      [0.33, colors[2]],
+      [0.55, colors[0]],
+      [1, colors[4]],
     ]);
-    oval(x + 2, y + 1, r + 2, Math.max(2, r * .36), "rgba(54,59,46,.27)");
-    oval(x, y, r, Math.max(2, r * .3), metal);
+    oval(x + 2, y + 1, r + 2, Math.max(2, r * 0.36), "rgba(54,59,46,.27)");
+    oval(x, y, r, Math.max(2, r * 0.3), metal);
     rect(x - r, y - h, 2 * r, h, metal);
     for (let i = 3; i < h; i += Math.max(5, round(h / 3))) {
-      ctx.beginPath();
-      ctx.ellipse(x, y - i, r, r * .25, 0, 0, Math.PI);
-      ctx.strokeStyle = colors[3];
-      ctx.lineWidth = .7;
-      ctx.stroke();
+      let last = [x - r, y - i];
+      for (let step = 1; step <= 10; step++) {
+        const a = Math.PI - (step * Math.PI) / 10,
+          p = [x + r * Math.cos(a), y - i + r * 0.25 * Math.sin(a)];
+        line(...last, ...p, colors[3], 0.5);
+        last = p;
+      }
     }
-    oval(x, y - h, r, Math.max(2, r * .3), colors[4]);
-    oval(x, y - h - .6, r - .4, Math.max(1, r * .24), colors[1]);
+    oval(x, y - h, r, Math.max(2, r * 0.3), colors[4]);
+    oval(x, y - h - 0.6, r - 0.4, Math.max(1, r * 0.24), colors[1]);
     line(x - r + 2, y - h - 2, x - 2, y - h - 3, colors[2]);
     rect(x - 1, y - h - 4, 3, 3, colors[3]);
     if (r > 6) {
@@ -1477,8 +1654,10 @@
     const ordered = [...names].sort((a, b) => lots[a].y - lots[b].y);
     for (const k of ordered) {
       const { x, y, a, b } = lots[k];
-      if (levels[k]) plants[k](x, y, Math.min(4, levels[k]));
-      else vacant(x, y, a, b, r, k);
+      if (levels[k]) {
+        plants[k](x, y, Math.min(4, levels[k]));
+        enamelSign(k, x, y);
+      } else vacant(x, y, a, b, r, k);
     }
     for (const [x, y] of [
       [120, 175],
@@ -1573,7 +1752,172 @@
     const destination = levels[trip.to] ? trip.to : "freightGate";
     return route(origin, destination);
   }
-  function freight(x, y, dir, kind = 0) {
+  const cargoTypes = {
+    milk: "liquid",
+    goatMilk: "liquid",
+    sunflowerOil: "liquid",
+    butter: "chilled",
+    chevre: "chilled",
+    cheese: "chilled",
+    eggs: "chilled",
+    duckEggs: "chilled",
+    wheat: "grain",
+    oats: "grain",
+    barley: "grain",
+    corn: "grain",
+    sunflower: "grain",
+    flour: "grain",
+    pearledBarley: "grain",
+    oatmeal: "grain",
+    potatoes: "grain",
+    peas: "grain",
+    wool: "fibre",
+    yarn: "fibre",
+  };
+  const placards = {
+    mill: ["#aa793d", ["..#..", ".##..", "..##.", ".##..", "..#.."]],
+    creamery: ["#528e97", ["..#..", ".###.", ".###.", "#####", ".###."]],
+    bakery: ["#b86645", [".....", ".###.", "#####", "#.#.#", ".###."]],
+    packing: ["#67834d", [".###.", "#####", "#.#.#", "#.#.#", ".###."]],
+    depot: ["#58717c", [".....", "..##.", "####.", "#####", ".#.#."]],
+    power: ["#ab8543", ["..###", ".###.", ".##..", "..#..", ".#..."]],
+  };
+  function enamelSign(key, x, y) {
+    const [enamel, rows] = placards[key];
+    const ox = x - 6,
+      oy = y - 12;
+    // A small bolted sign on the front wall identifies each production hall.
+    poly(
+      [
+        [ox - 1, oy - 1],
+        [ox + 6, oy + 2.5],
+        [ox + 6, oy + 9],
+        [ox - 1, oy + 5.5],
+      ],
+      "#475443",
+    );
+    poly(
+      [
+        [ox, oy],
+        [ox + 5, oy + 2.5],
+        [ox + 5, oy + 8],
+        [ox, oy + 5.5],
+      ],
+      enamel,
+    );
+    rows.forEach((row, v) => {
+      for (let u = 0; u < row.length; u++)
+        if (row[u] === "#") {
+          rect(
+            ox + 0.55 + u * 0.74,
+            oy + 1 + v * 0.72 + u * 0.35,
+            0.7,
+            0.75,
+            "#f4e2bc",
+          );
+        }
+    });
+  }
+  function operator(x, y, phase, repair = false) {
+    const lean = (1 - Math.cos(phase * Math.PI * 2)) * 0.5;
+    oval(x + 0.6, y + 0.2, 2.7, 0.7, "rgba(39,46,39,.28)");
+    line(x - 0.7, y - 3.1, x - 1.2, y, "#465460", 1);
+    line(x + 0.4, y - 3, x + 1.6, y - 0.5, "#40505a", 1);
+    poly(
+      [
+        [x - 1.2, y - 6 + lean],
+        [x + 0.7, y - 6 + lean],
+        [x + 1, y - 3],
+        [x - 1.3, y - 2.9],
+      ],
+      repair ? "#49697b" : "#c77d42",
+    );
+    line(
+      x - 1,
+      y - 4.6 + lean,
+      x + 0.8,
+      y - 4.2 + lean,
+      repair ? "#aebbad" : "#e7c77b",
+      0.65,
+    );
+    rect(x - 0.75 + lean * 0.6, y - 7.6 + lean, 2, 1.75, "#c59772");
+    rect(
+      x - 1 + lean * 0.6,
+      y - 8.1 + lean,
+      2.8,
+      1,
+      repair ? "#e5c268" : "#bdad7c",
+    );
+    line(
+      x + 1,
+      y - 5 + lean,
+      x + 2.3 + lean,
+      y - 5.3 + lean * 1.7,
+      "#b58a67",
+      0.8,
+    );
+    if (repair)
+      line(x + 2, y - 4 + lean, x + 3.5, y - 6 + lean, "#889691", 0.6);
+  }
+  function plantSignals(levels, plantState, running, t, shipments) {
+    for (const name of names) {
+      if (!levels[name]) continue;
+      const { x, y } = lots[name],
+        p = plantState?.[name],
+        job = p?.job;
+      const busy =
+        name === "depot"
+          ? shipments.length > 0
+          : name === "power"
+            ? ["mill", "creamery", "bakery", "packing"].some(running)
+            : running(name);
+      const repair = p?.service > 0,
+        held = !!job && !busy && !repair,
+        sx = x + 3,
+        sy = y - 6;
+      // The signal cabinet is steady when stopped; lamp positions match shift,
+      // held-batch and service states, even for players who do not read hue.
+      rect(sx, sy - 6, 2.5, 5.5, "#44544d");
+      rect(sx + 0.5, sy - 0.5, 0.65, 2.5, "#59645a");
+      const lamp = repair
+        ? "#ecc66a"
+        : held
+          ? "#d46949"
+          : busy
+            ? "#9bd392"
+            : "#859181";
+      rect(sx + 0.5, sy - 5 + (repair || held ? 2 : 0), 1.5, 1.4, lamp);
+      if (repair) {
+        operator(x + 7, y + 1, t * 0.39, true);
+        poly(
+          [
+            [x + 10, y + 0.5],
+            [x + 12, y - 3.5],
+            [x + 13.5, y + 1],
+          ],
+          "#dfad5e",
+        );
+        rect(x + 11, y - 0.8, 2, 1, "#644e3e");
+      } else if (busy && name === "mill") {
+        const phase = Math.max(0, Math.min(1, job?.progress || 0));
+        const xx = x + 13 + phase * 6;
+        rect(x + 9, y - 3.5, 14, 2, "#61716a");
+        oval(xx, y - 4.5, 2, 1.35, "#ccad76");
+        line(xx - 1, y - 5.1, xx + 0.9, y - 5.8, "#e0c58c", 0.5);
+      } else if (busy && name === "creamery") {
+        const phase = Math.max(0, Math.min(1, job?.progress || 0));
+        rect(x + 16, y - 15, 2, 8, "#627d82");
+        rect(
+          x + 16.5,
+          y - 7.5 - phase * 6,
+          1,
+          Math.max(0.6, phase * 6),
+          "#d2e3d5",
+        );
+      }
+    }
+  }
+  function freight(x, y, dir, kind = 0, item, travel = 0) {
     const p = (a, b) => [x + dir * a, y + b];
     const shape = (pts, col) =>
       poly(
@@ -1644,9 +1988,78 @@
       oval(x + dir * k, y + (k > 0 ? 0 : -2), 2, 2, "#58675d");
       rect(x + dir * k, y + (k > 0 ? 0 : -2), 1, 1, "#acb39d");
     }
+    const category = cargoTypes[item] || (item ? "packaged" : "parked");
+    if (category === "liquid") {
+      shape(
+        [
+          [-11, -6],
+          [-10, -9],
+          [-6, -12],
+          [2, -10],
+          [4, -8],
+          [4, -5],
+          [1, -3],
+        ],
+        "#8ca9ad",
+      );
+      line(...p(-8, -9.4), ...p(1, -7.6), "#d2d8c7", 1.6);
+      for (const off of [-6, 0])
+        line(...p(off, -10), ...p(off, -4.8), "#728d96", 0.8);
+      rect(...p(-5, -12.5), 3.5, 1.2, "#627f84");
+    } else if (category === "grain") {
+      shape(
+        [
+          [-10, -8],
+          [-6, -10.5],
+          [4, -8.4],
+          [1, -6],
+        ],
+        "#dac082",
+      );
+      for (const k of [-7, -2])
+        line(...p(k, -8.5), ...p(k + 0.5, -3.7), "#947643", 0.85);
+      line(...p(-10, -5.5), ...p(1, -3.1), "#d7af70");
+    } else if (category === "chilled") {
+      shape(
+        [
+          [-10, -9],
+          [-6, -12],
+          [5, -9],
+          [1, -6],
+        ],
+        "#d4d5bd",
+      );
+      shape(
+        [
+          [-10, -9],
+          [1, -6],
+          [1, -1],
+          [-10, -4],
+        ],
+        "#a2b7aa",
+      );
+      line(...p(-10, -6.5), ...p(1, -3.5), "#4c8a99", 1.5);
+      for (const k of [-9, -7, -5])
+        line(...p(k, -9), ...p(k + 1, -8.5), "#617b7f", 0.7);
+    } else if (category === "fibre" || category === "packaged") {
+      for (const k of [-8, -3])
+        line(...p(k, -7.9), ...p(k, -3.7), "#d0b185", 0.8);
+    }
+    for (const dx of [-7, 6]) {
+      const yy = dx > 0 ? 0 : -2;
+      rect(
+        ...p(
+          dx + Math.sin(travel * 0.5) * 0.8,
+          yy + Math.cos(travel * 0.5) * 0.6,
+        ),
+        0.75,
+        0.75,
+        "#c4c6af",
+      );
+    }
     rect(...p(10, -2), 2, 1, "#e3d7a8");
   }
-  function forklift(x, y, dir) {
+  function forklift(x, y, dir, lift = 0, cargo) {
     const p = (a, b) => [x + a * dir, y + b];
     oval(x, y, 6, 1.7, "#919981");
     line(...p(-5, -3), ...p(3, -2), "#ccac61", 3);
@@ -1656,7 +2069,19 @@
     rect(...p(0, -7), 2, 3, "#b89b75");
     rect(...p(0, -8), 2, 1, "#d5c178");
     line(...p(5, -8), ...p(5, 0), "#65776d");
-    line(...p(5, 0), ...p(8, -1), "#718476");
+    const height = lift * 3.3;
+    line(...p(5, -height), ...p(9, -1 - height), "#485c58");
+    line(...p(5, -height - 0.5), ...p(9, -1.5 - height), "#a3b09a", 0.6);
+    if (cargo) {
+      if (cargoTypes[cargo] === "liquid") {
+        oval(...p(7, -height - 1), 2.6, 1, "#859a9d");
+        rect(...p(7, -height - 5), 2.5, 3.6, "#92abac");
+        oval(...p(7, -height - 5), 2.3, 1, "#c2cabb");
+      } else {
+        const [px, py] = p(7, -height - 0.8);
+        block(px, py, 3.5, 3.5, 2.5, "#dcc18c", "#bc925a", "#91734e");
+      }
+    }
     for (const dx of [-3, 3]) oval(x + dx * dir, y, 1.6, 1.6, "#5e6b60");
   }
   function locomotive(x, track) {
@@ -1703,7 +2128,7 @@
     rect(x - 5, v(-5) - 17, 3, 3, "#9bb7aa");
     rect(x + 12, v(12) - 8, 2, 2, "#ead594");
   }
-  function wagon(x, track, id, t) {
+  function wagon(x, track, id, t, item) {
     const y = railLineY(x, track),
       v = (k) => y - k * 0.225;
     line(x - 16, v(-16) - 1, x + 16, v(16) - 1, "#5e7066", 2);
@@ -1711,9 +2136,22 @@
       oval(x + dx, v(dx) + 0.5, 2, 2, "#617168");
       if (Math.sin(t * 7 + dx) > 0.2) rect(x + dx, v(dx), 1, 1, "#a9b2a2");
     }
-    const tankCar = id % 3 === 1,
-      top = tankCar ? "#c0c9b8" : id % 2 ? "#b29d79" : "#91aaa0";
-    const side = tankCar ? "#a6b4a8" : id % 2 ? "#a28a67" : "#799a8f";
+    const kind = cargoTypes[item],
+      tankCar = item ? kind === "liquid" : id % 3 === 1,
+      top = tankCar
+        ? "#c0c9b8"
+        : kind === "chilled"
+          ? "#d8d6bf"
+          : id % 2
+            ? "#b29d79"
+            : "#91aaa0";
+    const side = tankCar
+      ? "#a6b4a8"
+      : kind === "chilled"
+        ? "#8faeaa"
+        : id % 2
+          ? "#a28a67"
+          : "#799a8f";
     if (tankCar) {
       poly(
         [
@@ -1762,10 +2200,25 @@
       );
       for (let i = -11; i < 11; i += 4)
         line(x + i, v(i) - 9, x + i, v(i) - 5, top);
+      if (kind === "chilled")
+        line(x - 13, v(-13) - 5, x + 10, v(10) - 5, "#548b98", 2);
+      if (kind === "grain")
+        for (const q of [-7, 4]) {
+          poly(
+            [
+              [x + q - 3, v(q) - 3],
+              [x + q + 3, v(q) - 3],
+              [x + q + 1, v(q) - 1],
+              [x + q - 1, v(q)],
+            ],
+            "#8b795b",
+          );
+        }
     }
   }
-  function train(lead, track, count, wheelTime) {
-    for (let i = count; i >= 1; i--) wagon(lead - i * 31, track, i, wheelTime);
+  function train(lead, track, count, wheelTime, item) {
+    for (let i = count; i >= 1; i--)
+      wagon(lead - i * 31, track, i, wheelTime, item);
     locomotive(lead, track);
   }
   function truckStand(index) {
@@ -1774,7 +2227,9 @@
   }
   function drawFreight(levels, shipments) {
     if (!levels.depot) return;
-    const travel = [], trains = [], loads = [];
+    const travel = [],
+      trains = [],
+      loads = [];
     const clamp = (v) => Math.max(0, Math.min(1, v));
     for (const [i, trip] of shipments.entries()) {
       const p = clamp(Number(trip.progress) || 0);
@@ -1782,15 +2237,27 @@
       // Model a single trip in successive legs: train, platform handling,
       // then road for incoming stock. Outbound cargo takes the reverse path.
       if (inbound ? p < 0.4 : p > 0.6) {
-        trains.push(inbound ? { x: -42 + 244 * p / 0.4, wheel: p } :
-          { x: 202 + 420 * (p - 0.6) / 0.4, wheel: p });
+        trains.push({
+          x: inbound ? -42 + (244 * p) / 0.4 : 202 + (420 * (p - 0.6)) / 0.4,
+          wheel: p,
+          item: trip.item,
+          qty: trip.qty,
+        });
       } else if (inbound ? p <= 0.56 : p >= 0.44) {
-        loads.push(inbound ? (p - 0.4) / 0.16 : (p - 0.44) / 0.16);
+        loads.push({
+          progress: inbound ? (p - 0.4) / 0.16 : (p - 0.44) / 0.16,
+          item: trip.item,
+        });
       } else {
         const path = shipmentPath(trip, levels);
         if (path.length) {
           const progress = inbound ? (p - 0.56) / 0.44 : p / 0.44;
-          travel.push({ position: onPath(path, clamp(progress)), palette: i % 2 });
+          travel.push({
+            position: onPath(path, clamp(progress)),
+            palette: i % 2,
+            item: trip.item,
+            phase: p * 175,
+          });
         }
       }
     }
@@ -1799,19 +2266,32 @@
     for (let i = travel.length; i < Math.min(levels.depot, 4); i++) {
       freight(...truckStand(i), 1, i % 2);
     }
-    for (const item of travel) freight(...item.position, item.palette);
+    for (const item of travel)
+      freight(...item.position, item.palette, item.item, item.phase);
     const handling = loads[0];
     if (handling === undefined) forklift(176, 232, 1);
     else {
-      const offset = Math.sin(clamp(handling) * Math.PI) * 9;
-      forklift(176 + offset, 232 + offset * 0.5, handling < 0.5 ? 1 : -1);
+      const p = clamp(handling.progress),
+        offset = Math.sin(p * Math.PI) * 9;
+      const lift = Math.min(1, Math.min(p * 4, (1 - p) * 4));
+      forklift(
+        176 + offset,
+        232 + offset * 0.5,
+        p < 0.5 ? 1 : -1,
+        lift,
+        p > 0.16 && p < 0.83 ? handling.item : null,
+      );
+      operator(191, 234, p);
     }
     // A shunter remains at the platform until a real load needs rail haulage.
     const consists = Math.min(3, levels.depot + 1);
     if (!trains.length) train(202, 0, consists, 0);
     else {
       for (const [i, movement] of trains.slice(0, 2).entries()) {
-        train(movement.x, i, consists, movement.wheel * 18);
+        const cars = Number.isFinite(movement.qty)
+          ? Math.min(consists, Math.max(1, Math.ceil(movement.qty / 6)))
+          : consists;
+        train(movement.x, i, cars, movement.wheel * 18, movement.item);
       }
     }
   }
@@ -1847,26 +2327,24 @@
   }
   function shiftLight(climate, levels) {
     if (!climate || !Number.isFinite(climate.hour)) return;
-    const altitude = Math.sin((climate.hour - 6) * Math.PI / 12);
-    const night = Math.min(1, Math.max(0, (.11 - altitude) * 1.32));
+    const altitude = Math.sin(((climate.hour - 6) * Math.PI) / 12);
+    const night = Math.min(1, Math.max(0, (0.11 - altitude) * 1.32));
     const horizon = Math.max(0, 1 - Math.abs(altitude) * 2.8);
-    if (horizon) {
-      const sky = material(-OX, -OY, W - OX, H - OY, [
-        [0, "rgba(255,205,126," + (.19 * horizon) + ")"],
-        [1, "rgba(177,137,119,0)"],
-      ]);
-      rect(-OX, -OY, W, H, sky);
-    }
+    if (horizon)
+      rect(-OX, -OY, W, H, "rgba(238,182,105," + 0.14 * horizon + ")");
     if (night > 0) {
-      rect(-OX, -OY, W, H, "rgba(24,39,65," + (.56 * night) + ")");
+      rect(-OX, -OY, W, H, "rgba(23,37,65," + 0.49 * night + ")");
       for (const key of names) {
         if (!levels[key]) continue;
-        const {x, y} = lots[key];
-        const light = ctx.createRadialGradient(x+6,y-3,0,x+6,y-3,13);
-        light.addColorStop(0, "rgba(255,209,123," + (.45 * night) + ")");
-        light.addColorStop(1, "rgba(255,205,114,0)");
-        oval(x+6,y-3,13,7,light);
-        oval(x+5,y-7,1.3,.8,"rgba(255,231,175," + night + ")");
+        const { x, y } = lots[key];
+        for (const [rx, ry, alpha] of [
+          [12, 5, 0.07],
+          [8, 3.3, 0.1],
+          [4, 1.7, 0.15],
+        ]) {
+          oval(x + 6, y - 3, rx, ry, "rgba(247,198,115," + alpha * night + ")");
+        }
+        oval(x + 5, y - 7, 1.3, 0.8, "rgba(255,231,175," + night + ")");
       }
     }
     if (climate.weather === "Rainy" || climate.weather === "Overcast") {
@@ -1914,12 +2392,13 @@
       : performance.now() / 1000;
     const previous = cameras.get(canvas),
       paused = state.running === false || state.paused === true;
-    const t = previous
+    const elapsed = previous
       ? previous.t +
         (paused || previous.paused
           ? 0
           : Math.max(0, received - previous.received))
       : received;
+    const t = motionLimit.matches ? 0 : elapsed;
     cameras.set(canvas, {
       left,
       top,
@@ -1927,7 +2406,7 @@
       w,
       h,
       levels,
-      t,
+      t: elapsed,
       received,
       paused,
     });
@@ -1936,7 +2415,8 @@
     use(frame);
     ctx.drawImage(backing, -OX, -OY, W, H);
     const shipments = Array.isArray(state.shipments)
-      ? state.shipments.filter((trip) => trip && trip.active !== false) : [];
+      ? state.shipments.filter((trip) => trip && trip.active !== false)
+      : [];
     if (state.routes) traceRoutes(levels, shipments);
     const running = (name) => levels[name] && !!state.running?.[name];
     const worksActive = ["mill", "creamery", "bakery", "packing"].some(running);
@@ -1956,35 +2436,63 @@
         rect(294, 69, 2, 2, Math.sin(t * 3) > 0.22 ? "#d3a458" : "#aa7850");
     }
     if (levels.mill)
-      fan(184, 118 - (Math.min(3, levels.mill) - 1) * 4, running("mill") ? t : 0, 3);
+      fan(
+        184,
+        118 - (Math.min(3, levels.mill) - 1) * 4,
+        running("mill") ? t : 0,
+        3,
+      );
     if (levels.creamery)
-      fan(323, 116 - (Math.min(3, levels.creamery) - 1) * 3, running("creamery") ? t * 0.71 : 0, 3);
+      fan(
+        323,
+        116 - (Math.min(3, levels.creamery) - 1) * 3,
+        running("creamery") ? t * 0.71 : 0,
+        3,
+      );
     if (running("bakery")) {
-      poly([[247, 192], [255, 196], [255, 200], [247, 196]], "#c0824c");
+      poly(
+        [
+          [247, 192],
+          [255, 196],
+          [255, 200],
+          [247, 196],
+        ],
+        "#c0824c",
+      );
       line(248, 195, 254, 198, "#efb664", 2);
       rect(280, 201, 2, 2, "#e3ae66");
-      steam(276, 208 - 23 - 25 - Math.min(4, levels.bakery) * 3 - 3, t * 0.64 + 2, 0.43);
+      steam(
+        276,
+        208 - 23 - 25 - Math.min(4, levels.bakery) * 3 - 3,
+        t * 0.64 + 2,
+        0.43,
+      );
     }
     if (running("packing")) conveyor(372, 208, t);
     if (levels.packing > 1) {
       const busy = running("packing");
       const offset = busy ? Math.sin(t * 0.25) * 5 : 0;
-      forklift(394 + offset, 203 - offset * 0.5, busy && Math.cos(t * 0.25) < 0 ? -1 : 1);
+      forklift(
+        394 + offset,
+        203 - offset * 0.5,
+        busy && Math.cos(t * 0.25) < 0 ? -1 : 1,
+      );
     }
+    plantSignals(levels, state.plantState, running, t, shipments);
     drawFreight(levels, shipments);
     shiftLight(state.climate, levels);
     const dest = canvas.getContext("2d");
     dest.setTransform(1, 0, 0, 1, 0, 0);
-    dest.imageSmoothingEnabled = true;
-    dest.imageSmoothingQuality = "high";
-    dest.fillStyle = palette[r].ground;
+    dest.imageSmoothingEnabled = false;
+    canvas.style.imageRendering = "pixelated";
+    dest.fillStyle = ink(palette[r].ground);
     dest.fillRect(0, 0, canvas.width, canvas.height);
     dest.drawImage(
       frame,
       (OX + left) * detail,
       (OY + top) * detail,
-      w / scale * detail,
-      h / scale * detail,
+      (w / scale) * detail,
+      (h / scale) * detail,
       0,
       0,
       canvas.width,
