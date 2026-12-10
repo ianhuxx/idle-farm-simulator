@@ -1,6 +1,6 @@
 # Fieldwork · Clover Creek Farm
 
-A single-player pixel-art farming and industrial logistics game. Start with hand tools and a handcart. Grow into an automated farm, run regional food factories and ship finished goods through a three-district freight network.
+A single-player pixel-art farming and industrial logistics game. Start on one bare 12-tile acre with one worker and free wheat seed. Grow into an automated farm, run regional food factories and ship finished goods through a three-district freight network.
 
 [Play Homestead](https://ianhuxx.github.io/idle-farm-simulator/?scenario=homestead#farm) · [Play Established Cooperative](https://ianhuxx.github.io/idle-farm-simulator/?scenario=cooperative#industry) · [Download the game](https://ianhuxx.github.io/idle-farm-simulator/downloads/) · [Research and design](docs/design.md)
 
@@ -8,9 +8,9 @@ A single-player pixel-art farming and industrial logistics game. Start with hand
 
 ## Start playing
 
-Select **Harvest ready** on the map and hand-harvest the wheat. The cart will bring it to the barn four units at a time. Open **Village bakery** in the contract panel and dispatch wheat as it arrives. The bakery pays when all 12 units reach the market.
+Select **Sow wheat** beside the map. Robin walks to the first tile and plants it. Water growing wheat or spread compost, then order **Harvest** as the first tiles ripen. Workers carry finite loads back to the barn. Open the village bakery contract and dispatch twelve stored wheat. The bakery pays when the last cart arrives.
 
-Choose the next crop, sow the empty field, and water it. Open a building on the map or use its facility card to manage it. The field guide covers the full production chain. Space pauses, and 1, 2, and 4 change simulation speed.
+Skip or replay the three field notes at any time. **Hire & equip** adds faster tools, carrying gear, quarters and specialists. Facilities on surveyed lots can be built from their cards. **Land & roads** manages parcels and roads. **Flow report** measures the production chain. Space pauses, and 1, 2, and 4 change simulation speed.
 
 ## Farm systems
 
@@ -18,12 +18,14 @@ Choose the next crop, sow the empty field, and water it. Open a building on the 
 | --- | --- |
 | Plant wheat, corn, or clover | Wheat becomes flour, corn earns higher market prices, and clover restores fertility and feeds animals. |
 | Water and fertilize | Water accelerates growth and improves yield. Livestock compost or purchased fertilizer restores soil fertility. Rain speeds crop growth. |
+| Plan fields and roads | Expand a parcel from 12 to 20 to 30 tiles, acquire up to four parcels, choose each field gate, build optional road links and surface individual sections. Crews and vehicles use the fastest open route. |
+| Manage a crew | Hire up to eight people across four roles. Each worker claims one tile. Loaded baskets wait at the barn if storage fills. |
 | Raise cows and hens | Feed and comfort govern production. Collecting milk or eggs also gives compost. |
 | Invest in equipment | Grow from hand tools to a tractor that resows, then to autonomous harvesting. Barns, mills, pastures, coops and the market each have three equipment tiers. |
 | Route carts | Pickups compete for finite carts and barn space. Choose the pickup priority, increase loads or expand storage. Outgoing deliveries load first. |
 | Process and sell | Turn two wheat into one flour. Lock in daily prices or fill multi-product contracts. On-time contracts earn an extra 15%. |
 | Maintain the farm | Equipment wear slows production. Feed animals, service machines, reserve grain and manage working capital. |
-| Measure production | Inspect pending pickups and trips, last-minute throughput, stored inventory, transactions and net earnings. |
+| Measure production | Compare 1, 3 and 10 simulation minutes of harvests, arrivals, dispatches, traffic, crew time, fleet usage and cash flow. Record a baseline and compare results after an investment. |
 
 A hand harvest unlocks the tractor. Three completed contracts unlock advanced equipment. A farm day lasts 180 simulation seconds. Each seven-day season contributes to a four-season year. The clock pauses while the tab is hidden or closed. Saves are local to the browser and game address. Use **Settings → Export save** and **Import save** to transfer a farm.
 
@@ -37,12 +39,12 @@ The three districts have independent inventories, machinery, utilities and freig
 
 Hire nine departments at headquarters and add office space as they grow. The production office plans multistage recipes. Purchasing sources missing materials. Dispatch handles the freight order. Engineering, quality, people and research improve the lines. Finance provides working capital, while sales can clear excess goods. The national distributor charter requires twelve freight contracts, including two in each district.
 
-**Established Cooperative** starts a separate save with automatic purchasing, production and freight already running. Switch back to the hand-grown Homestead in Settings. Original farm saves acquire the industrial expansion when loaded.
+**Established Cooperative** starts a separate save one simulated minute into an operating shift with automatic purchasing, production and freight. Its first minute of measured activity is visible in the [farm flow report](https://ianhuxx.github.io/idle-farm-simulator/?scenario=cooperative#flow). Switch back to the hand-grown Homestead in Settings. Original farm saves acquire the industrial expansion when loaded.
 
 ## Release and hosting
 
 - **Offline.** Download `Fieldwork-offline.html` and open it in a modern desktop browser with JavaScript enabled. The file embeds every sprite, font, stylesheet and script. Export a save if your browser restricts storage for local files.
-- **itch.io.** Upload `Fieldwork-itch.zip` as an HTML game and select **This file will be played in the browser**. The ZIP contains `index.html` at its root. A resizable embed with fullscreen enabled works well. The interface adapts to phones and tablets.
+- **itch.io.** Upload `Fieldwork-itch.zip` as an HTML game and select **This file will be played in the browser**. The ZIP contains `index.html` at its root. A resizable embed at 1100 × 650 with fullscreen enabled works well. The interface adapts to phones and tablets. The listing kit includes ready-to-paste copy, a cover, five gameplay screenshots and both builds.
 - **Static hosting.** Serve the contents of `dist/` at any path. The GitHub Pages branch contains these same files. The game runs entirely on the player's device.
 - **Local development.** Run `python3 -m http.server 3000 --directory dist` and open `http://localhost:3000`.
 
@@ -52,7 +54,9 @@ The contents of `dist/` are the editable source. There is no compilation step or
 
 | File | Role |
 | --- | --- |
-| `dist/sim.js` | Economy, fields, livestock, logistics, orders, wear, and equipment tiers |
+| `dist/sim.js` | Economy, livestock, cart scheduling, contracts and equipment tiers |
+| `dist/crew.js`, `dist/network.js` | Tile work, finite baskets, labor specialization, road graph, parcel geometry and telemetry |
+| `dist/farm-plan.js` | Interactive land survey, road investments and historical farm reports |
 | `dist/world.js` | Original procedural pixel landscape, artwork, animations and facility hit testing |
 | `dist/industry.js` | Industrial recipes, offices, power, credit, procurement, cold storage and freight |
 | `dist/industry-world.js`, `dist/industry-ui.js` | Three regional maps, office management, freight desk and production reports |
@@ -61,10 +65,10 @@ The contents of `dist/` are the editable source. There is no compilation step or
 | `dist/assets/` | Original pixel-art facility and interface sprites |
 | `tests/simulation.test.cjs` | Production, accounting, persistence and full-campaign regression checks |
 
-Run `node --test tests/*.test.cjs` with Node 18 or newer. Run `python3 scripts/package.py` to create both release downloads in `release/`.
+Run `node --test tests/*.test.cjs` with Node 18 or newer. Run `python3 scripts/package.py` to create the game downloads and the itch.io listing kit in `release/`.
 
 The production design takes inspiration from order fulfillment and transport constraints in [Throughput by Vayamos](https://vayamos.itch.io/throughput). Fieldwork uses its own code, graphics, crops, contracts and progression. DM Sans and DM Serif Text are bundled under the SIL Open Font License. Their license texts are included in `dist/fonts/` and the downloads.
 
-To verify the offline download in Chromium, install Playwright for Python in your development environment, build the downloads, then run `python3 tests/offline_smoke.py`. This optional test runs the embedded document with networking disabled, buys a tractor, transfers a save and checks the farming and industrial views across phone, tablet and desktop sizes.
+To verify the offline download in Chromium, install Playwright for Python in your development environment, build the downloads, then run `python3 tests/offline_smoke.py`. This optional test runs the embedded document with networking disabled, hires a specialist, transfers an in-progress order, buys a road, extends a plot and checks the farming and industrial views across phone, tablet and desktop sizes.
 
 The GitHub Pages build includes the game and a downloads page on the same host. After committing a release, run `python3 scripts/publish_pages.py` to package it and publish the `gh-pages` branch through the configured Git origin. Every release archive contains editable browser source.

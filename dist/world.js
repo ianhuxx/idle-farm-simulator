@@ -9,7 +9,6 @@
     OX = 145,
     OY = 145;
   const anchorsWorld = {
-    field: [171, 119],
     barn: [275, 111],
     mill: [350, 77],
     dairy: [216, 190],
@@ -17,16 +16,84 @@
     market: [302, 218],
   };
   const hitAreas = {
-    field: [170, 125, 59, 31],
     barn: [279, 109, 43, 37],
     mill: [350, 74, 27, 36],
     dairy: [217, 195, 49, 29],
     coop: [380, 173, 31, 23],
     market: [302, 219, 32, 24],
   };
-  let staticCanvas, frameCanvas, brush, random;
-  const plotBounds = { x: 105, y: 76, w: 131, h: 89 };
-  let plotGround, plotCanvas, lastPlotKey;
+  let terrainCanvas, staticCanvas, frameCanvas, brush, random;
+  let facilityKey = "",
+    plotCanvas,
+    plotKey = "";
+  const surveyOffsets = [
+    [0, 0],
+    [-56, 0],
+    [0, -48],
+    [-56, -48],
+  ];
+  const plotBounds = { x: 43, y: 44, w: 206, h: 115 };
+  let decorationCanvas,
+    network = [];
+  const emptyTile = {
+    crop: "wheat",
+    phase: "empty",
+    growth: 0,
+    watered: false,
+    soil: 60,
+  };
+  const emptyField = { tiles: Array(12).fill(emptyTile) };
+  function grid(u, v) {
+    return [145 + u - v, 114 + (u + v) / 2];
+  }
+  function plotSize(count) {
+    return (
+      window.FarmCrew?.geo?.size?.(count) ||
+      (count >= 30 ? [6, 5] : count >= 20 ? [5, 4] : [4, 3])
+    );
+  }
+  function tileCell(index) {
+    if (window.FarmCrew?.geo?.cell) return window.FarmCrew.geo.cell(index);
+    // Older acres retain their indices when the east column and south row are added.
+    if (index < 12) return [index % 4, Math.floor(index / 4)];
+    if (index < 15) return [4, index - 12];
+    if (index < 20) return [index - 15, 3];
+    if (index < 24) return [5, index - 20];
+    return [index - 24, 4];
+  }
+  function tilePoint(plot, index) {
+    const geo = window.FarmCrew?.geo;
+    if (geo?.cell && geo.tile) return geo.tile(plot, index);
+    const [u, v] = surveyOffsets[plot],
+      [col, row] = tileCell(index);
+    return grid(u + col * 8, v + row * 8);
+  }
+  function corners(plot, count = 12) {
+    const [x, y] = tilePoint(plot, 0),
+      [cols, rows] = plotSize(count),
+      a = cols * 8,
+      b = rows * 8;
+    return [
+      [x, y - 4],
+      [x + a, y + a / 2 - 4],
+      [x + a - b, y + (a + b) / 2 - 4],
+      [x - b, y + b / 2 - 4],
+    ];
+  }
+  function midpoint(a, b) {
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  }
+  function owns(plots, k) {
+    return !!plots[k] && plots[k].owned !== false;
+  }
+  function selectedPlot(crew, plots) {
+    return owns(plots, crew?.selected)
+      ? crew.selected
+      : Math.max(
+          0,
+          plots.findIndex((p, i) => owns(plots, i)),
+        );
+  }
   const contexts = new WeakMap();
   const integer = Math.round;
   const choose = (a) => a[Math.floor(random() * a.length)];
@@ -140,7 +207,15 @@
   }
   const grass = "#a1bb72";
   function streamX(y) {
-    return 46 + Math.sin((y + 50) / 66) * 12 + Math.sin(y / 26) * 9 + y * 0.14;
+    // In the survey area the stream bends around the largest western plot.
+    const inset = 30 * Math.exp(-((y - 99) ** 2) / (2 * 25 ** 2));
+    return (
+      46 +
+      Math.sin((y + 50) / 66) * 12 +
+      Math.sin(y / 26) * 9 +
+      y * 0.14 -
+      inset
+    );
   }
   function rock(x, y, s = 1) {
     const pts = [
@@ -259,118 +334,216 @@
       }
     }
   }
-  const roadPaths = [
-    [
-      [-110, 284],
-      [128, 165],
-      [152, 153],
-      [218, 186],
-      [275, 157],
-      [367, 111],
-      [389, 100],
-      [444, 127],
-      [501, 99],
-      [673, 185],
-    ],
-    [
-      [183, 168],
-      [238, 140],
-      [275, 157],
-      [346, 193],
-      [398, 219],
-      [550, 295],
-      [682, 360],
-    ],
-    [
-      [346, 193],
-      [298, 217],
-      [273, 230],
-      [238, 248],
-      [178, 278],
-      [110, 312],
-    ],
-    [
-      [346, 193],
-      [366, 183],
-      [383, 192],
-    ],
-    [
-      [367, 111],
-      [349, 102],
-    ],
-    [
-      [218, 186],
-      [203, 178],
-    ],
+  const fallbackRoads = [
+    {
+      id: "county",
+      type: "freight",
+      points: [
+        [-110, 284],
+        [152, 153],
+        [218, 186],
+        [275, 157],
+      ],
+    },
+    {
+      id: "market",
+      type: "freight",
+      points: [
+        [275, 157],
+        [346, 193],
+        [292, 231],
+      ],
+    },
+    {
+      id: "mill",
+      type: "road",
+      points: [
+        [275, 157],
+        [367, 111],
+        [349, 102],
+      ],
+    },
+    {
+      id: "dairy",
+      type: "road",
+      points: [
+        [218, 186],
+        [238, 205],
+      ],
+    },
+    {
+      id: "coop",
+      type: "road",
+      points: [
+        [346, 193],
+        [375, 187],
+      ],
+    },
+    {
+      id: "dock",
+      type: "road",
+      points: [
+        [275, 157],
+        [278, 147],
+      ],
+    },
+    {
+      id: "fields",
+      type: "lane",
+      points: [
+        grid(-56, 39),
+        grid(48, 39),
+        [190, 164],
+        [238, 140],
+        [254, 148],
+        [278, 147],
+      ],
+    },
+    {
+      id: "north-lane",
+      type: "lane",
+      points: [grid(-56, -9), grid(48, -9), grid(48, 39)],
+    },
   ];
-  function roads() {
-    const layers = [
-      ["#8da564", 7],
-      ["#b3a575", 6],
-      ["#cabc8a", 5],
-      ["#dbca98", 4],
-    ];
-    for (const [c, r] of layers)
-      for (const path of roadPaths) {
-        for (let j = 1; j < path.length; j++) {
-          const [x0, y0] = path[j - 1],
-            [x1, y1] = path[j];
-          poly(
-            [
-              [x0, y0 - r],
-              [x1, y1 - r],
-              [x1, y1 + r],
-              [x0, y0 + r],
-            ],
-            c,
-          );
-          ellipse(x0, y0, r, r, c);
-          ellipse(x1, y1, r, r, c);
-        }
-      }
-    for (const path of roadPaths)
-      for (let j = 1; j < path.length; j++) {
-        const [x0, y0] = path[j - 1],
-          [x1, y1] = path[j],
-          d = Math.abs(x1 - x0);
-        for (let n = 0; n < d * 0.65; n++) {
-          const t = random(),
-            x = x0 + (x1 - x0) * t,
-            y = y0 + (y1 - y0) * t + (random() - 0.5) * 8;
-          rect(
-            x,
-            y,
-            1 + random() * 2,
-            1,
-            choose(["#cfba88", "#d9c695", "#e4d3a4", "#c4ae7c"]),
-          );
-        }
-      }
+  function getRoads(crew) {
+    const roads =
+      crew?.roads && window.FarmCrew?.geo?.roads
+        ? window.FarmCrew.geo.roads(crew)
+        : fallbackRoads;
+    return roads.filter((e) => Array.isArray(e.points) && e.points.length > 1);
   }
-  function bridge() {
-    const y = 196,
-      x = streamX(y) - 18;
-    block(x - 13, y + 13, 10, 44, 4, "#b18c5e", "#725f47", "#76644d");
-    for (let k = 0; k < 44; k += 3) {
-      line(
-        x - 23 + k,
-        y + 4 - k / 2,
-        x - 14 + k,
-        y + 9 - k / 2,
-        k % 2 ? "#c69c6b" : "#8a704e",
-      );
-    }
-    for (const [dx, dy] of [
-      [-23, 4],
-      [-13, 9],
-    ]) {
-      line(x + dx, y + dy - 6, x + dx + 42, y + dy - 27, "#796447", 2);
-      line(x + dx, y + dy - 7, x + dx + 42, y + dy - 28, "#d3b588");
-      for (let k = 0; k < 45; k += 14) {
-        rect(x + dx + k, y + dy - k / 2 - 9, 3, 10, "#85684d");
-        rect(x + dx + k, y + dy - k / 2 - 9, 2, 2, "#d2b284");
+  function surfaceStyle(edge, crew) {
+    const grade = Math.max(
+      1,
+      Math.min(3, edge.grade || crew?.roads?.surface || 1),
+    );
+    const disabled = edge.enabled === false;
+    const width =
+      { lane: 1.9, road: 3.3, freight: 4.1, upgrade: 2.8 }[edge.type] || 3;
+    const tones = disabled
+      ? ["#a2a77f", "#b9b78e", "#b5b48c"]
+      : grade === 3
+        ? ["#8a9a89", "#b0b8a6", "#c3cab7"]
+        : grade === 2
+          ? ["#a6a48a", "#c1bda7", "#d2ceba"]
+          : ["#ada67a", "#c4b38a", "#ddcca1"];
+    return { width, tones, grade, disabled };
+  }
+  function ribbon(a, b, r, color) {
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      n = Math.hypot(dx, dy);
+    if (!n) return;
+    const nx = (-dy * r) / n,
+      ny = (dx * r) / n;
+    poly(
+      [
+        [a[0] + nx, a[1] + ny],
+        [b[0] + nx, b[1] + ny],
+        [b[0] - nx, b[1] - ny],
+        [a[0] - nx, a[1] - ny],
+      ],
+      color,
+    );
+    ellipse(a[0], a[1], r, r, color);
+    ellipse(b[0], b[1], r, r, color);
+  }
+  function paintRoads(roads, crew) {
+    const edges = roads.map((e) => ({ edge: e, ...surfaceStyle(e, crew) }));
+    // Across all edges, join shoulders first, then beds and surfaces. No seams
+    // or end caps remain in the middle of a busy junction.
+    for (let layer = 0; layer < 3; layer++)
+      for (const { edge, width, tones } of edges) {
+        const r = Math.max(0.7, width - [0, 0.65, 1.35][layer]);
+        for (let j = 1; j < edge.points.length; j++)
+          ribbon(edge.points[j - 1], edge.points[j], r, tones[layer]);
+      }
+    for (const { edge, width, grade, disabled } of edges) {
+      for (let j = 1; j < edge.points.length; j++) {
+        const a = edge.points[j - 1],
+          b = edge.points[j],
+          dx = b[0] - a[0],
+          dy = b[1] - a[1],
+          n = Math.hypot(dx, dy);
+        if (!n) continue;
+        const nx = -dy / n,
+          ny = dx / n;
+        for (let k = 3; k < n; k += grade === 3 ? 6 : 4) {
+          const f = k / n,
+            off = (random() - 0.5) * Math.max(1, width - 1);
+          const x = a[0] + f * dx + off * nx,
+            y = a[1] + f * dy + off * ny;
+          if (grade === 3 && !disabled)
+            line(x - nx, y - ny, x + nx, y + ny, "#b0baaa");
+          else
+            rect(
+              x,
+              y,
+              1 + (k % 3 === 0),
+              1,
+              disabled ? "#a6ad82" : grade === 2 ? "#b9b5a0" : "#c9b995",
+            );
+        }
+      }
+      if (disabled) {
+        const [x, y] = edge.points[Math.floor((edge.points.length - 1) / 2)];
+        rect(x - 2, y - 3, 1, 4, "#887957");
+        rect(x + 3, y - 3, 1, 4, "#887957");
+        rect(x - 3, y - 4, 8, 2, "#d6bc8b");
+        rect(x - 2, y - 4, 2, 2, "#ae7660");
+        rect(x + 2, y - 4, 2, 2, "#ae7660");
       }
     }
+  }
+  function bridge(roads) {
+    // A road may cross water on any bearing. Draw the actual crossing along
+    // the same polyline followed by vehicles, including its rails and deck.
+    for (const { points } of roads)
+      for (let j = 1; j < points.length; j++) {
+        const a = points[j - 1],
+          b = points[j],
+          dx = b[0] - a[0],
+          dy = b[1] - a[1],
+          n = Math.hypot(dx, dy);
+        if (!n) continue;
+        const ux = dx / n,
+          uy = dy / n,
+          nx = -uy,
+          ny = ux;
+        let start = null,
+          end = null;
+        for (let k = 0; k <= n; k++) {
+          const x = a[0] + ux * k,
+            y = a[1] + uy * k,
+            shore = streamX(y);
+          if (x < shore + 1 && x > shore - 34) {
+            if (start === null) start = k;
+            end = k;
+          }
+        }
+        if (start === null || end - start < 9) continue;
+        const at = (d, o) => [a[0] + ux * d + nx * o, a[1] + uy * d + ny * o];
+        start = Math.max(0, start - 2);
+        end = Math.min(n, end + 2);
+        poly(
+          [at(start, -4.5), at(end, -4.5), at(end, 4.5), at(start, 4.5)],
+          "#987b58",
+        );
+        for (let k = start; k < end; k += 2.8)
+          line(...at(k, -4), ...at(k, 4), k % 2 < 1 ? "#c2a274" : "#b19166");
+        for (const o of [-4.5, 4.5]) {
+          const p = at(start, o),
+            q = at(end, o);
+          line(p[0], p[1] - 4, q[0], q[1] - 4, "#78664c", 2);
+          line(p[0], p[1] - 5, q[0], q[1] - 5, "#c3a777");
+          const count = Math.max(2, Math.round((end - start) / 11));
+          for (let i = 0; i <= count; i++) {
+            const [x, y] = at(start + ((end - start) * i) / count, o);
+            rect(x - 1, y - 6, 2, 7, "#96794f");
+            rect(x - 1, y - 7, 2, 2, "#d2b889");
+          }
+        }
+      }
   }
   function fence(x0, y0, x1, y1) {
     const d = Math.hypot(x1 - x0, y1 - y0),
@@ -550,14 +723,14 @@
     }
     grove(-38, 80, 60, 130, 125);
     grove(-12, 250, 53, 104, 88);
-    grove(164, 33, 61, 26, 58);
+    grove(157, 23, 62, 21, 54);
     grove(231, 4, 47, 21, 38);
     grove(444, 40, 54, 27, 47);
     grove(508, 105, 54, 47, 66);
     grove(522, 232, 68, 38, 63);
     grove(409, 293, 80, 30, 72);
     grove(133, 280, 54, 25, 42);
-    grove(93, 135, 17, 19, 14);
+    grove(85, 149, 11, 10, 8);
     grove(97, 5, 25, 22, 13);
     grove(619, 20, 62, 141, 74);
     grove(299, -56, 100, 38, 87);
@@ -565,43 +738,6 @@
     trees.sort((a, b) => a[1] - b[1]);
     for (const [x, y, s, pine] of trees)
       pine ? conifer(x, y, s) : oak(x, y, s, random() < 0.12);
-  }
-  function cropPlot(x, y, a, b, type, ripe = true) {
-    iso(x, y + 2, a + 1, b + 1, "#859b5f");
-    iso(x, y, a, b, "#9d794e");
-    const light = type === "wheat" ? (ripe ? "#d8b662" : "#b1ae63") : "#a18b59";
-    const dirt = type === "wheat" ? "#ae8a54" : "#94754c";
-    iso(x, y - 1, a - 1, b - 1, light);
-    const dx = type === "wheat" ? 5 : 6;
-    for (let i = 3; i < a; i += dx) {
-      line(x - i, y - i / 2 - 1, x - i + b - 2, y - i / 2 - b / 2, dirt, 2);
-    }
-    // Paint from the far corner forward so individual stalks overlap by depth.
-    for (let j = b - 3; j > 1; j -= 3)
-      for (let i = a - 3; i > 1; i -= dx) {
-        const xx = x - i + j,
-          yy = y - (i + j) / 2 - 2,
-          k = random();
-        if (type === "wheat") {
-          const high = ripe
-            ? ["#f2d27a", "#e8bf69", "#f3d887"]
-            : ["#c3c879", "#d4c97a", "#b4b968"];
-          line(xx, yy, xx - 1, yy - 4, "#ab854a");
-          line(xx, yy - 1, xx + 2, yy - 5, k > 0.5 ? "#b3974e" : "#b99951");
-          rect(xx - 1, yy - 6, 1, 3, choose(high));
-          rect(xx - 2, yy - 4, 2, 1, high[1]);
-          rect(xx + 2, yy - 6, 1, 2, high[0]);
-          if (k > 0.6) rect(xx - 1, yy - 7, 1, 1, high[2]);
-        } else {
-          const shade = type === "greens" ? "#688650" : "#738848",
-            mid = type === "greens" ? "#86a45e" : "#98ac62";
-          rect(xx - 1, yy - 2, 4, 2, shade);
-          rect(xx - 2, yy - 3, 2, 2, mid);
-          rect(xx + 1, yy - 4, 2, 2, mid);
-          rect(xx, yy - 4, 2, 2, type === "greens" ? "#a6bd74" : "#b4bf6e");
-          if (type === "carrot" && k > 0.67) rect(xx, yy - 1, 1, 1, "#cb8d4b");
-        }
-      }
   }
   function hay(x, y, s = 1) {
     const a = 7 * s,
@@ -1076,113 +1212,6 @@
     );
     line(x - 3, y - 11, x + 4, y - 12, "#ddbd84");
   }
-  function scarecrow(x, y) {
-    rect(x, y - 9, 2, 10, "#8c7151");
-    line(x - 5, y - 9, x + 5, y - 7, "#806849");
-    poly(
-      [
-        [x - 3, y - 11],
-        [x, y - 12],
-        [x + 3, y - 9],
-        [x + 2, y - 4],
-        [x - 2, y - 5],
-      ],
-      "#909a85",
-    );
-    rect(x - 1, y - 14, 3, 3, "#d9b486");
-    rect(x - 4, y - 15, 8, 2, "#b58d52");
-    rect(x - 1, y - 17, 4, 3, "#d6ae66");
-    rect(x + 1, y - 10, 4, 1, "#c78053");
-    rect(x + 3, y - 9, 2, 1, "#ab6846");
-  }
-  function activeCrop(field, stage) {
-    const x = 175,
-      y = 158,
-      a = 64,
-      b = 53,
-      watered = !!field.watered;
-    iso(x, y + 2, a + 1, b + 1, "#859b5f");
-    iso(x, y, a, b, watered ? "#93764f" : "#ac8a58");
-    for (let i = 2; i < a; i += 5) {
-      line(
-        x - i,
-        y - i / 2 - 1,
-        x - i + b - 2,
-        y - i / 2 - b / 2,
-        watered ? "#765e44" : "#94704b",
-        2,
-      );
-      line(
-        x - i + 2,
-        y - i / 2 - 1,
-        x - i + b,
-        y - i / 2 - b / 2,
-        watered ? "#aa885a" : "#bd9863",
-      );
-    }
-    for (let k = 0; k < 150; k++) {
-      const i = 1 + random() * (a - 2),
-        j = 1 + random() * (b - 2);
-      rect(
-        x - i + j,
-        y - (i + j) / 2 - 1,
-        1 + random(),
-        1,
-        watered ? "#8b704b" : "#a88356",
-      );
-    }
-    if (stage === 0) return;
-    const crop = field.crop;
-    for (let j = b - 3; j > 1; j -= crop === "corn" ? 5 : 3)
-      for (let i = a - 3; i > 1; i -= crop === "corn" ? 7 : 5) {
-        const xx = x - i + j,
-          yy = y - (i + j) / 2 - 2;
-        if (stage === 1) {
-          rect(xx, yy - 2, 1, 2, "#718651");
-          rect(xx - 1, yy - 2, 1, 1, "#a2ad64");
-          if (random() > 0.5) rect(xx + 1, yy - 3, 1, 1, "#a3ad65");
-        } else if (crop === "corn") {
-          const h = stage === 2 ? 4 : stage === 3 ? 7 : 9;
-          line(xx, yy, xx, yy - h + 1, "#688348");
-          line(xx + 1, yy - 2, xx + 1, yy - h, "#95a657");
-          line(xx, yy - 1, xx - 3, yy - 4, "#7f984f");
-          line(xx - 2, yy - 3, xx - 4, yy - 3, "#adb969");
-          line(xx + 1, yy - 4, xx + 4, yy - 6, "#809747");
-          rect(xx + 3, yy - 7, 2, 1, "#a7b463");
-          if (stage >= 3) {
-            rect(xx - 1, yy - 6, 2, 3, stage === 4 ? "#dbb455" : "#acaa55");
-            rect(xx + 1, yy - h - 1, 1, 2, "#d0b76b");
-          }
-        } else if (crop === "clover") {
-          const c = stage >= 3 ? "#84a05b" : "#809556";
-          rect(xx - 2, yy - 2, 4, 2, "#647f4c");
-          rect(xx - 2, yy - 3, 2, 2, c);
-          rect(xx + 1, yy - 4, 2, 2, "#99ae69");
-          if (stage >= 3) rect(xx - 1, yy - 3, 2, 2, "#a4b778");
-          if (stage === 4 && random() > 0.38) {
-            rect(xx - 1, yy - 5, 2, 2, "#c08f9a");
-            rect(xx - 1, yy - 5, 1, 1, "#dfb8c0");
-          }
-        } else {
-          const h = stage === 2 ? 3 : 5;
-          line(xx, yy, xx - 1, yy - h, "#85954e");
-          line(xx, yy - 1, xx + 2, yy - h - 1, "#adb367");
-          if (stage === 3) rect(xx - 2, yy - h - 1, 2, 2, "#c8ba71");
-        }
-      }
-  }
-  function fieldDecor(field = { crop: "wheat" }, stage = 4) {
-    if (stage === 4 && field.crop === "wheat")
-      cropPlot(175, 158, 64, 53, "wheat");
-    else activeCrop(field, stage);
-    cropPlot(141, 109, 29, 39, "greens");
-    fence(111, 128, 145, 145);
-    fence(151, 148, 165, 155);
-    sign(191, 157);
-    scarecrow(145, 136);
-    hay(203, 144, 0.85);
-    hay(211, 143, 0.72);
-  }
   function pasture() {
     const x = 223,
       y = 220,
@@ -1235,27 +1264,59 @@
     fence(377, 200, 384, 204);
     fence(384, 204, 413, 190);
   }
-  function staticScene() {
-    if (staticCanvas) return;
-    staticCanvas = document.createElement("canvas");
-    staticCanvas.width = BW;
-    staticCanvas.height = BH;
-    frameCanvas = document.createElement("canvas");
-    frameCanvas.width = BW;
-    frameCanvas.height = BH;
-    brush = ctxFor(staticCanvas);
+  function canvasLayer(width = BW, height = BH) {
+    const c = document.createElement("canvas");
+    c.width = width;
+    c.height = height;
+    return c;
+  }
+  function waterPump(x, y) {
+    iso(x, y + 1, 7, 8, "#a7a387");
+    block(x + 1, y - 1, 5, 5, 2, "#bfc0a2", "#9ea28a", "#858f7d");
+    rect(x - 1, y - 11, 3, 10, "#6f8e81");
+    rect(x - 1, y - 11, 1, 9, "#a1b09a");
+    line(x, y - 11, x + 5, y - 14, "#718879", 2);
+    line(x + 5, y - 14, x + 7, y - 12, "#8ca18b");
+    line(x - 1, y - 8, x - 5, y - 8, "#668576", 2);
+    rect(x - 5, y - 8, 1, 3, "#789484");
+    rect(x - 6, y - 3, 4, 3, "#9dada0");
+    rect(x - 6, y - 3, 4, 1, "#c8cbb0");
+  }
+  function surveyPosts(points, owned) {
+    for (const [x, y] of points) {
+      rect(x - 1, y - 3, 2, 4, owned ? "#93724e" : "#ae9870");
+      rect(x - 1, y - 4, 2, 2, owned ? "#dbbc80" : "#dbcca0");
+    }
+  }
+  function reserveMeadow(x, y, a, b) {
+    const corners = [
+      [x, y],
+      [x - a, y - a / 2],
+      [x - a + b, y - (a + b) / 2],
+      [x + b, y - b / 2],
+    ];
+    for (let i = 0; i < 4; i++) {
+      const p = corners[i],
+        q = corners[(i + 1) % 4];
+      line(
+        ...p,
+        p[0] + (q[0] - p[0]) * 0.12,
+        p[1] + (q[1] - p[1]) * 0.12,
+        "#b6c387",
+      );
+    }
+    surveyPosts(corners, false);
+  }
+  function background() {
+    if (terrainCanvas) return;
+    terrainCanvas = canvasLayer();
+    staticCanvas = canvasLayer();
+    frameCanvas = canvasLayer();
+    brush = ctxFor(terrainCanvas);
     random = seeded(340187);
     terrain();
-    roads();
-    bridge();
-    // Outlying farms and vegetable beds give all four edges a continuing landscape.
-    cropPlot(280, 48, 31, 42, "greens");
-    cropPlot(296, 52, 12, 41, "carrot");
-    cropPlot(412, 102, 24, 31, "greens");
-    cropPlot(432, 109, 17, 30, "carrot");
-    cropPlot(397, 250, 22, 25, "greens");
-    cropPlot(423, 260, 23, 25, "carrot");
-    cropPlot(92, 261, 23, 24, "carrot");
+    decorationCanvas = canvasLayer();
+    brush = ctxFor(decorationCanvas);
     woodland();
     for (const [x, y, s] of [
       [101, 210, 0.75],
@@ -1265,7 +1326,8 @@
       [461, 168, 0.8],
       [462, 171, 0.42],
       [302, 49, 0.55],
-      [136, 63, 0.48],
+      [400, 113, 0.5],
+      [244, 80, 0.45],
     ])
       rock(x, y, s);
     for (const [x, y] of [
@@ -1279,23 +1341,80 @@
       [429, 186],
       [452, 186],
       [248, 86],
+      [419, 117],
+      [436, 85],
+      [401, 239],
+      [388, 253],
     ])
       tuft(x, y);
-    fence(255, 70, 281, 57);
-    fence(284, 57, 301, 65);
-    const q = plotBounds;
-    plotGround = document.createElement("canvas");
-    plotGround.width = q.w;
-    plotGround.height = q.h;
-    plotGround
-      .getContext("2d")
-      .drawImage(staticCanvas, OX + q.x, OY + q.y, q.w, q.h, 0, 0, q.w, q.h);
-    plotCanvas = document.createElement("canvas");
-    plotCanvas.width = q.w;
-    plotCanvas.height = q.h;
-    fieldDecor();
-    mill();
-    // Rear lean-to, silver grain silo and cross-braced red gambrel barn.
+    for (const [x, y] of [
+      [402, 95],
+      [414, 101],
+      [428, 90],
+      [430, 237],
+      [444, 242],
+      [390, 253],
+    ])
+      oak(x, y, 0.72);
+    fence(404, 230, 426, 219);
+    fence(426, 219, 451, 231);
+    waterPump(228, 130);
+    barrel(234, 130, 0.7);
+    // The loading surface lets carriers approach the barn doors from either road.
+    iso(271, 151, 11, 20, "#b9ae88");
+    for (let i = 0; i < 11; i++)
+      line(
+        260 + i * 1.8,
+        145 - i * 0.9,
+        270 + i * 1.8,
+        150 - i * 0.9,
+        i % 3 ? "#c7b997" : "#a7a58a",
+      );
+  }
+  function housing(rooms) {
+    const cabins = [
+      [269, 85],
+      [296, 76],
+      [246, 75],
+    ];
+    for (let i = 0; i < Math.min(cabins.length, Math.ceil(rooms / 2)); i++) {
+      const [x, y] = cabins[i];
+      const wide = rooms > i * 2 + 1;
+      iso(x + 2, y + 3, wide ? 20 : 15, 17, "#b8ae85");
+      building(x, y, wide ? 20 : 15, 15, 11, 8, shedPalette, "cottage");
+      rect(x + 3, y - 26, 3, 7, "#a77e60");
+      rect(x + 2, y - 27, 5, 2, "#bd9c7a");
+      if (wide) {
+        barrel(x + 12, y - 4, 0.65);
+        crate(x - 16, y - 5, 3, 3);
+      }
+      line(x - 6, y + 2, x - 1, y + 4, "#d2c49c", 2);
+    }
+  }
+  function facilities(built, rooms, crew, plots) {
+    background();
+    const key = JSON.stringify([
+      !!built.mill,
+      !!built.dairy,
+      !!built.coop,
+      rooms,
+      crew?.roads,
+      plots.map((p) => [p?.tiles?.length, p?.gate]),
+      !!window.FarmCrew?.geo?.roads,
+    ]);
+    if (key === facilityKey) return;
+    facilityKey = key;
+    brush = ctxFor(staticCanvas);
+    brush.drawImage(terrainCanvas, -OX, -OY);
+    network = getRoads(crew);
+    random = seeded(32047);
+    paintRoads(network, crew);
+    bridge(network);
+    brush.drawImage(decorationCanvas, -OX, -OY);
+    random = seeded(29319);
+    housing(rooms);
+    if (built.mill) mill();
+    else reserveMeadow(350, 106, 22, 21);
     building(271, 113, 23, 18, 14, 8, shedPalette, "shed");
     silo(309, 117, 10, 32);
     silo(326, 117, 7, 24);
@@ -1307,14 +1426,11 @@
     hay(316, 134, 0.92);
     hay(322, 132, 0.84);
     hay(319, 129, 0.71);
-    pasture();
-    henHouse();
+    if (built.dairy) pasture();
+    else reserveMeadow(223, 220, 59, 45);
+    if (built.coop) henHouse();
+    else reserveMeadow(384, 204, 27, 29);
     market();
-    sign(346, 186);
-    sign(271, 236);
-    fence(404, 230, 426, 219);
-    fence(426, 219, 451, 231);
-    // A farm dog and its bowl by the storehouse.
     rect(303, 140, 7, 3, "#a47f51");
     rect(304, 142, 1, 2, "#785f47");
     rect(308, 142, 1, 2, "#785f47");
@@ -1323,31 +1439,185 @@
     rect(302, 138, 1, 3, "#a47f51");
     ellipse(315, 140, 2, 1, "#8e9787");
   }
-  function fieldFrame(field) {
-    const stage =
-      field.phase === "empty"
-        ? 0
-        : field.phase === "ready"
-          ? 4
-          : field.growth < 0.28
-            ? 1
-            : field.growth < 0.68
-              ? 2
-              : 3;
-    // The original stage is already part of the static landscape.
-    if (field.crop === "wheat" && stage === 4) return;
-    const key = [field.crop, stage, field.watered].join("-"),
+  function growthStage(tile) {
+    if (!tile || tile.phase === "empty") return 0;
+    if (tile.phase === "ready") return 4;
+    return tile.growth < 0.3 ? 1 : tile.growth < 0.7 ? 2 : 3;
+  }
+  function fertile(tile) {
+    const soil = Number(tile.soil);
+    return Number.isFinite(soil) && soil >= (soil <= 1 ? 0.95 : 95);
+  }
+  function cropCell(x, y, tile) {
+    const stage = growthStage(tile),
+      wet = tile.watered,
+      enriched = fertile(tile);
+    iso(x, y + 4, 8, 8, wet ? "#997b51" : enriched ? "#a38355" : "#b1905f");
+    line(
+      x - 7,
+      y,
+      x,
+      y + 3,
+      wet ? "#806848" : enriched ? "#8d724d" : "#a18458",
+    );
+    line(
+      x,
+      y + 3,
+      x + 7,
+      y,
+      wet ? "#927750" : enriched ? "#9d8156" : "#c09d69",
+    );
+    if (enriched)
+      for (const [a, b] of [
+        [-2, 0],
+        [2, 1],
+        [0, -2],
+      ])
+        rect(x + a, y + b, 1, 1, "#84734e");
+    for (const u of [-2, 2]) {
+      const sx = x + u + 3,
+        sy = y + (u - 3) / 2,
+        ex = x + u - 3,
+        ey = y + (u + 3) / 2;
+      line(sx, sy, ex, ey, wet ? "#806746" : enriched ? "#8e704b" : "#98774f");
+      line(
+        sx,
+        sy + 1,
+        ex,
+        ey + 1,
+        wet ? "#aa8b5e" : enriched ? "#b29163" : "#bf9d6b",
+      );
+    }
+    if (!stage) return;
+    for (const [u, v] of [
+      [-2, -2],
+      [2, -2],
+      [-1, 1],
+      [2, 2],
+    ]) {
+      const px = x + u - v,
+        py = y + (u + v) / 2;
+      if (stage === 1) {
+        rect(px, py - 2, 1, 2, "#718651");
+        rect(px - 1, py - 2, 1, 1, "#b7bc74");
+        if (random() > 0.5) rect(px + 1, py - 3, 1, 1, "#99aa66");
+      } else if (tile.crop === "clover") {
+        rect(px - 2, py - 2, 4, 2, "#637e4b");
+        rect(px - 2, py - 3, 2, 2, "#819a55");
+        rect(px + 1, py - 4, 2, 2, "#a6b96e");
+        if (stage >= 3) rect(px - 1, py - 3, 2, 2, "#a5b479");
+        if (stage === 4 && random() > 0.27) {
+          rect(px - 1, py - 5, 2, 2, "#c895a0");
+          rect(px - 1, py - 5, 1, 1, "#e2b8be");
+        }
+      } else if (tile.crop === "corn") {
+        const h = stage === 2 ? 4 : stage === 3 ? 6 : 8;
+        line(px, py, px, py - h, "#748b49");
+        line(px + 1, py - 1, px + 1, py - h + 1, "#a0aa5c");
+        line(px, py - 2, px - 3, py - 4, "#8ba053");
+        line(px + 1, py - 3, px + 3, py - 5, "#acb567");
+        if (stage >= 3)
+          rect(px - 1, py - 6, 2, 3, stage === 4 ? "#ddbd64" : "#a8ac57");
+        if (stage === 4) rect(px, py - h - 1, 2, 2, "#d5ba70");
+      } else {
+        const h = stage === 2 ? 3 : stage === 3 ? 4 : 6,
+          ripe = stage === 4;
+        line(px, py, px - 1, py - h, ripe ? "#bb964f" : "#8a9b53");
+        line(px, py - 1, px + 2, py - h, ripe ? "#c4a057" : "#a9b268");
+        if (stage >= 3) {
+          rect(px - 1, py - h - 1, 1, 3, ripe ? "#f2d07c" : "#c7bd72");
+          rect(px + 2, py - h - 1, 1, 2, ripe ? "#eed27f" : "#bac175");
+        }
+      }
+    }
+  }
+  function plotGates(plot, choice, shape) {
+    const positions = window.FarmCrew?.geo?.gates?.(plot) || {
+      north: shape[1],
+      south: shape[2],
+    };
+    for (const key of ["north", "south"]) {
+      const [x, y] = positions[key],
+        open = choice === "auto" || choice === key;
+      for (const d of [-3, 3]) {
+        rect(x + d, y + d / 2 - 3, 2, 4, "#927952");
+        rect(x + d, y + d / 2 - 4, 2, 2, open ? "#d6c88b" : "#b6aa82");
+      }
+      if (!open) line(x - 3, y - 4, x + 3, y - 1, "#a58f68");
+    }
+  }
+  function fieldLayer(plots, selected) {
+    const stamp = [selected];
+    for (let p = 0; p < 4; p++) {
+      if (!owns(plots, p)) {
+        stamp.push("-");
+        continue;
+      }
+      const tiles = plots[p].tiles || [];
+      stamp.push(tiles.length, plots[p].gate || "auto");
+      for (let i = 0; i < tiles.length; i++) {
+        const tile = tiles[i] || emptyTile;
+        stamp.push(
+          [tile.crop, growthStage(tile), +!!tile.watered, +fertile(tile)].join(
+            "",
+          ),
+        );
+      }
+    }
+    const key = stamp.join("|"),
       q = plotBounds;
-    if (key !== lastPlotKey) {
+    if (!plotCanvas || key !== plotKey) {
+      if (!plotCanvas) plotCanvas = canvasLayer(q.w, q.h);
       const previous = brush;
       brush = plotCanvas.getContext("2d");
       brush.setTransform(1, 0, 0, 1, 0, 0);
-      brush.drawImage(plotGround, 0, 0);
+      brush.clearRect(0, 0, q.w, q.h);
       brush.setTransform(1, 0, 0, 1, -q.x, -q.y);
-      random = seeded(86712);
-      fieldDecor(field, stage);
+      for (const p of [3, 1, 2, 0]) {
+        const shape = corners(p, plots[p]?.tiles?.length || 12);
+        if (!owns(plots, p)) {
+          for (let i = 0; i < 4; i++) {
+            const a = shape[i],
+              b = shape[(i + 1) % 4];
+            line(
+              ...a,
+              a[0] + (b[0] - a[0]) * 0.17,
+              a[1] + (b[1] - a[1]) * 0.17,
+              "#b8c78b",
+            );
+          }
+          surveyPosts(shape, false);
+          continue;
+        }
+        const tiles = plots[p].tiles || [];
+        const order = tiles
+          .map((tile, index) => ({ index, point: tilePoint(p, index), tile }))
+          .sort((a, b) => a.point[1] - b.point[1]);
+        for (const { tile, index, point } of order) {
+          random = seeded(1691 + p * 61 + index * 71);
+          cropCell(...point, tile || emptyTile);
+        }
+        outline(shape, "#b29464");
+        if (selected === p) {
+          for (let i = 0; i < 4; i++) {
+            const a = shape[i],
+              b = shape[(i + 1) % 4],
+              c = shape[(i + 3) % 4];
+            for (const end of [b, c])
+              line(
+                ...a,
+                a[0] + (end[0] - a[0]) * 0.22,
+                a[1] + (end[1] - a[1]) * 0.22,
+                "#fff0a6",
+                2,
+              );
+          }
+        }
+        surveyPosts(shape, true);
+        plotGates(p, plots[p].gate || "auto", shape);
+      }
       brush = previous;
-      lastPlotKey = key;
+      plotKey = key;
     }
     brush.drawImage(plotCanvas, q.x, q.y);
   }
@@ -1384,7 +1654,7 @@
     rect(x - 2, y - 12, 4, 2, hat ? "#cca463" : "#75664d");
     if (hat) rect(x - 3, y - 11, 7, 1, "#b58f53");
   }
-  function tractor(x, y, dir, t, autonomous = false) {
+  function tractor(x, y, dir, t, autonomous = false, parked = false) {
     const r = (dx, dy, w, h, c) =>
       rect(x + (dir > 0 ? dx : -dx - w), y + dy, w, h, c);
     ellipse(x + 1, y + 1, 10, 2, "#9b9560");
@@ -1398,7 +1668,16 @@
       r(-6, -13, 6, 7, "#68877e");
       r(-5, -12, 4, 3, "#b8d0bc");
       r(-7, -14, 8, 2, "#71935c");
-      r(-3, -16, 2, 2, Math.sin(t * 4) > 0.45 ? "#f4cb70" : "#bd9651");
+      r(
+        -3,
+        -16,
+        2,
+        2,
+        !parked && Math.sin(t * 4) > 0.45 ? "#f4cb70" : "#ab925b",
+      );
+    } else if (parked) {
+      r(-5, -8, 4, 2, "#4c6657");
+      r(-1, -9, 1, 3, "#5b7161");
     } else {
       r(-5, -10, 4, 5, "#718675");
       r(-4, -12, 3, 3, "#d5b18c");
@@ -1413,28 +1692,6 @@
       rect(x + dx * dir, y - 1, 1, 1, "#d1bc76");
     }
   }
-  const junction = [275, 157],
-    cross = [346, 193];
-  const entrances = {
-    field: [[187, 166], [238, 140], junction],
-    barn: [[278, 147], junction],
-    dairy: [[238, 205], [252, 199], [218, 186], junction],
-    coop: [[375, 187], [366, 183], cross, junction],
-    market: [[292, 231], [277, 228], [299, 217], cross, junction],
-    mill: [[349, 102], [367, 111], junction],
-  };
-  function routeBetween(from, to) {
-    const a = entrances[from],
-      b = entrances[to];
-    if (!a || !b) return [];
-    let ai = a.length - 1,
-      bi = b.length - 1;
-    while (ai > 0 && bi > 0 && a[ai - 1] === b[bi - 1]) {
-      ai--;
-      bi--;
-    }
-    return a.slice(0, ai + 1).concat(b.slice(0, bi).reverse());
-  }
   function pathPoint(path, pct) {
     const lens = path
       .slice(1)
@@ -1442,7 +1699,7 @@
     let dist =
       lens.reduce((a, b) => a + b, 0) * Math.max(0, Math.min(0.99999, pct));
     for (let i = 0; i < lens.length; i++) {
-      if (dist <= lens[i]) {
+      if (lens[i] > 0 && dist <= lens[i]) {
         const f = dist / lens[i];
         return [
           path[i][0] + (path[i + 1][0] - path[i][0]) * f,
@@ -1454,10 +1711,10 @@
     }
     return [...path[path.length - 1], 1];
   }
-  function cart(x, y, dir, t) {
+  function handcart(x, y, dir, t, loaded) {
     ellipse(x + 2, y + 1, 6, 2, "#a69a6e");
     block(x, y - 1, 5, 5, 3, "#c8a56b", "#ac8558", "#876b4d");
-    hay(x, y - 4, 0.45);
+    if (loaded) hay(x, y - 4, 0.45);
     ellipse(x - 3, y, 2, 2, "#675f4b");
     ellipse(x + 4, y - 1, 2, 2, "#675f4b");
     rect(x - 3, y, 1, 1, "#c5a573");
@@ -1465,25 +1722,154 @@
     line(x + dir * 3, y - 2, x + dir * 7, y - 2, "#9c7d53");
     farmer(x + dir * 8, y, dir, t, false);
   }
+  function freightVehicle(x, y, dir, t, loaded, tier) {
+    if (tier < 2) {
+      handcart(x, y, dir, t, loaded);
+      return;
+    }
+    const r = (dx, dy, w, h, c) =>
+      rect(x + (dir > 0 ? dx : -dx - w), y + dy, w, h, c);
+    ellipse(x, y + 1, tier === 2 ? 11 : 12, 2, "#969774");
+    r(-11, -4, 21, 4, "#5c6e5e");
+    if (tier === 2) {
+      r(-11, -7, 14, 4, "#ab8759");
+      r(-11, -8, 14, 2, "#ccb17a");
+      for (const dx of [-10, -4, 1]) r(dx, -9, 1, 6, "#846d4d");
+      r(3, -7, 5, 4, "#859b70");
+      r(6, -7, 4, 1, "#aab885");
+      r(3, -10, 2, 3, "#809687");
+      r(3, -12, 2, 2, "#c6a47d");
+      r(1, -13, 5, 1, "#caae70");
+    } else {
+      r(-11, -7, 15, 4, "#7e9d89");
+      r(-11, -8, 15, 2, "#aab99a");
+      r(4, -10, 6, 7, "#6d978e");
+      r(4, -11, 5, 2, "#abc0a9");
+      r(7, -9, 3, 3, "#b8cfc2");
+      r(7, -4, 4, 2, "#dfcf9b");
+      r(4, -13, 2, 2, Math.sin(t * 4) > 0.3 ? "#ecc474" : "#b9985a");
+    }
+    if (loaded) {
+      const xx = x - dir * 4;
+      block(xx, y - 7, 4, 4, 3, "#d6b67c", "#bc995f", "#977b52");
+      rect(xx - 1, y - 12, 3, 3, "#ddc18b");
+    }
+    for (const dx of [-7, 7]) {
+      ellipse(x + dir * dx, y - 1, 2.5, 2.5, "#4f6053");
+      rect(x + dir * dx - 1, y - 2, 2, 2, tier === 2 ? "#b79a66" : "#9bad97");
+    }
+  }
+  function crewMember(worker, level, t, capacity) {
+    const { x, y, state, task } = worker;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    const dir = worker.dir < 0 ? -1 : 1,
+      moving = ["walk", "haul", "return"].includes(state);
+    const progress = Math.max(0, Math.min(1, Number(worker.progress) || 0));
+    const operator = worker.id === 0 && level >= 2;
+    const machine = operator && state !== "idle";
+    if (machine) tractor(x, y, dir, t, level >= 3);
+    else {
+      if (operator) tractor(x - dir * 11, y - 2, dir, t, level >= 3, true);
+      const motion = moving ? t * 1.35 : 0;
+      farmer(x, y, dir, motion, worker.role !== "carrier");
+      const shirt =
+        {
+          grower: "#739261",
+          reaper: "#ad774d",
+          carrier: "#698f92",
+          hand: "#b96e49",
+        }[worker.role] || "#b96e49";
+      rect(x - 2, y - 8, 5, 2, shirt);
+      if (state === "work") {
+        const swing = Math.round(Math.sin(progress * Math.PI * 4) * 2);
+        if (task === "sow" || task === "fertilize") {
+          rect(x - 2 * dir, y - 5, 3, 3, "#a58659");
+          line(x + dir, y - 6, x + 4 * dir, y - 6 + swing, "#bd986e");
+          for (let d = 0; d < 3; d++)
+            rect(
+              x + (3 + d) * dir,
+              y - 4 + ((d + swing + 2) % 3),
+              1,
+              1,
+              task === "sow" ? "#e4c177" : "#805f43",
+            );
+        } else if (task === "water") {
+          rect(x + dir * 3 - 1, y - 5, 4, 3, "#86a6a0");
+          line(x + dir * 4, y - 3, x + dir * 7, y - 4, "#9dbbb0");
+          rect(x + dir * 7, y - 3 + swing, 1, 2, "#8fc0bf");
+          rect(x + dir * 8, y + 1, 2, 1, "#9bc7c3");
+        } else if (task === "harvest") {
+          line(x + dir * 2, y - 6, x + dir * 6, y - 3 + swing, "#926f48");
+          line(
+            x + dir * 6,
+            y - 3 + swing,
+            x + dir * 7,
+            y - 6 + swing,
+            "#b6b9a3",
+          );
+          rect(x + dir * 6, y - 7 + swing, 2, 1, "#ddd8b8");
+        }
+      }
+    }
+    const cargo = Math.max(0, Number(worker.cargo) || 0);
+    if (cargo) {
+      const packX = machine ? x - dir * 9 : x - dir * 4,
+        packY = machine ? y - 2 : y - 4;
+      block(packX, packY, 3, 3, 3, "#d7ba82", "#b58e60", "#967953");
+      if (cargo >= 4) rect(packX - 2, packY - 5, 4, 2, "#d1ae71");
+    }
+    const height = machine ? 21 : 17;
+    if (state !== "idle") {
+      const status =
+        state === "blocked"
+          ? "#da8759"
+          : state === "work"
+            ? "#aacf75"
+            : state === "haul"
+              ? "#dbb76a"
+              : "#8cb8ac";
+      rect(x - 5, y - height, 11, 3, "#526b5b");
+      rect(x - 4, y - height + 1, Math.max(1, 9 * progress), 1, status);
+    }
+    if (cargo) {
+      rect(x - 5, y - height - 3, 11, 2, "#70694e");
+      rect(
+        x - 4,
+        y - height - 3,
+        Math.max(1, 9 * Math.min(1, cargo / capacity)),
+        1,
+        "#ecc97b",
+      );
+    }
+  }
   function routeOverlay() {
-    for (const [name, path] of Object.entries(entrances)) {
+    for (const edge of network) {
+      if (edge.enabled === false) continue;
+      const path = edge.points;
       for (let j = 1; j < path.length; j++) {
         const a = path[j - 1],
           b = path[j],
-          len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        for (let i = 0; i < len; i += 6) {
-          const x = a[0] + ((b[0] - a[0]) * i) / len,
-            y = a[1] + ((b[1] - a[1]) * i) / len;
-          rect(x, y, 3, 2, "#527964");
-          rect(x, y, 2, 1, "#d0e4a0");
+          length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        for (let i = 3; i < length; i += 7) {
+          const x = a[0] + ((b[0] - a[0]) * i) / length,
+            y = a[1] + ((b[1] - a[1]) * i) / length;
+          rect(x, y, 2, 1, edge.type === "upgrade" ? "#6c9565" : "#718e76");
         }
       }
-      ellipse(path[0][0], path[0][1], 2, 2, "#5b8066");
     }
   }
   function draw(canvas, options = {}) {
     if (!canvas) return;
-    staticScene();
+    const crew = options.crew,
+      plots = Array.isArray(crew?.plots) ? crew.plots : [emptyField];
+    const built = crew?.built || { mill: false, dairy: false, coop: false };
+    const selected = selectedPlot(crew, plots);
+    facilities(
+      built,
+      Math.max(0, Math.min(4, Number(crew?.rooms) || 0)),
+      crew,
+      plots,
+    );
     const rect = canvas.getBoundingClientRect();
     const w = rect.width,
       h = rect.height;
@@ -1497,9 +1883,16 @@
       canvas.height = integer(h * dpr);
     }
     const zoom = Math.min(2.25, Math.max(0.69, Number(options.zoom) || 1));
-    const scale = Math.min(Math.max(w / 529, h / 289), w / 331) * zoom;
-    const left = 278 - w / (2 * scale),
-      top = 146 - h / (2 * scale);
+    const verge = corners(selected, plots[selected]?.tiles?.length || 12);
+    const [acreX, acreY] = midpoint(verge[0], verge[2]);
+    const focusWidth =
+      Math.abs(278 - acreX) + 120 + (verge[1][0] - verge[3][0] - 56) * 0.4;
+    const scale =
+      (options.focus
+        ? Math.min(w / focusWidth, h / 132)
+        : Math.min(Math.max(w / 529, h / 289), w / 399)) * zoom;
+    const left = (options.focus ? (acreX + 278) / 2 : 236) - w / (2 * scale);
+    const top = (options.focus ? (acreY + 144) / 2 : 144) - h / (2 * scale);
     const received = Number.isFinite(options.time)
       ? options.time
       : performance.now() / 1000;
@@ -1510,7 +1903,16 @@
           ? 0
           : Math.max(0, received - previous.received))
       : received;
+    const millTime =
+      (previous?.millTime || 0) +
+      (built.mill && options.milling && previous
+        ? Math.max(0, t - previous.t)
+        : 0);
     contexts.set(canvas, {
+      plots,
+      selected,
+      built,
+      millTime,
       scale,
       left,
       top,
@@ -1522,59 +1924,53 @@
     });
     brush = ctxFor(frameCanvas);
     brush.drawImage(staticCanvas, -OX, -OY);
-    if (options.field) fieldFrame(options.field);
+    fieldLayer(plots, selected);
     if (options.routes) routeOverlay();
-    sails(t);
-    cow(210 + Math.sin(t * 0.09) * 2, 198, 1, t * 0.64);
-    cow(237, 193, -1, t * 0.71 + 2);
-    cow(229, 209, -1, t * 0.52 + 1, true);
-    for (const [i, x, y, dir] of [
-      [0, 380, 194, 1],
-      [1, 396, 190, -1],
-      [2, 385, 198, 1],
-      [3, 389, 186, -1],
-    ])
-      hen(x + Math.sin(t * 0.19 + i) * 2, y, dir, t * 0.9 + i, i === 3);
-    const fieldLevel = options.levels?.field || 1;
-    if (fieldLevel >= 2) {
-      const cycle = (t * 0.026) % 2,
-        f = cycle > 1 ? 2 - cycle : cycle;
-      tractor(
-        145 + f * 36,
-        144 - f * 18,
-        cycle > 1 ? -1 : 1,
-        t,
-        fieldLevel >= 3,
-      );
-    } else
-      farmer(
-        158 + Math.sin(t * 0.07) * 3,
-        142 - Math.sin(t * 0.07) * 1.5,
-        1,
-        t * 0.32,
-      );
-    const hauls = Array.isArray(options.hauls) ? options.hauls : [];
-    if (hauls.length) {
-      for (const haul of hauls) {
-        const path = routeBetween(haul.from, haul.to);
-        if (path.length > 1) {
-          const [x, y, d] = pathPoint(path, Number(haul.progress) || 0);
-          cart(x, y, d, t);
-        }
-      }
-    } else {
-      // The farmhand waits beside the wagon while the dispatch queue is empty.
-      cart(263, 163, 1, 0);
+    if (built.mill) sails(millTime);
+    if (built.dairy) {
+      cow(210 + Math.sin(t * 0.09) * 2, 198, 1, t * 0.64);
+      cow(237, 193, -1, t * 0.71 + 2);
+      cow(229, 209, -1, t * 0.52 + 1, true);
     }
-    const workerPath = [
-      [361, 113],
-      [337, 125],
-      [319, 134],
-      [337, 125],
-      [361, 113],
-    ];
-    const [wx, wy, wd] = pathPoint(workerPath, (t * 0.015) % 1);
-    farmer(wx, wy, wd, t);
+    if (built.coop)
+      for (const [i, x, y, dir] of [
+        [0, 380, 194, 1],
+        [1, 396, 190, -1],
+        [2, 385, 198, 1],
+        [3, 389, 186, -1],
+      ])
+        hen(x + Math.sin(t * 0.19 + i) * 2, y, dir, t * 0.9 + i, i === 3);
+    // All working positions come from simulation claims, paths and cargo state.
+    const actors = [];
+    for (const worker of crew?.workers || []) {
+      const level = options.levels?.field || 1;
+      const capacity =
+        ([4, 7, 12][Math.max(0, (crew.baskets || 1) - 1)] || 4) +
+        (worker.role === "carrier" ? 4 : 0) +
+        (level - 1) * 2;
+      actors.push({
+        y: worker.y,
+        draw: () => crewMember(worker, level, t, capacity),
+      });
+    }
+    for (const haul of options.hauls || []) {
+      const path = Array.isArray(haul.path) ? haul.path : [];
+      if (path.length > 1) {
+        const [x, y, d] = pathPoint(path, Number(haul.progress) || 0);
+        const tier =
+          haul.tier ||
+          (haul.from === "market" || haul.to === "market"
+            ? options.levels?.market
+            : options.levels?.barn) ||
+          1;
+        actors.push({
+          y,
+          draw: () => freightVehicle(x, y, d, t, haul.loaded !== false, tier),
+        });
+      }
+    }
+    actors.sort((a, b) => a.y - b.y);
+    for (const actor of actors) actor.draw();
     // Tiny highlights drifting downstream.
     for (let i = 0; i < 22; i++) {
       const y = ((i * 19 + t * (1 + (i % 3))) % 419) - 46,
@@ -1601,8 +1997,10 @@
   function anchors(canvas) {
     const v = contexts.get(canvas);
     if (!v) return {};
+    const [px, py] = tilePoint(v.selected, 0);
+    const field = [px + 4, py + 2];
     return Object.fromEntries(
-      Object.entries(anchorsWorld).map(([key, [x, y]]) => [
+      Object.entries({ ...anchorsWorld, field }).map(([key, [x, y]]) => [
         key,
         { x: (x - v.left) * v.scale, y: (y - v.top) * v.scale },
       ]),
@@ -1614,6 +2012,17 @@
     const r = canvas.getBoundingClientRect();
     const x = (clientX - r.left) / v.scale + v.left,
       y = (clientY - r.top) / v.scale + v.top;
+    for (let p = 0; p < 4; p++) {
+      if (!owns(v.plots, p)) continue;
+      const [ox, oy] = tilePoint(p, 0),
+        dx = x - ox,
+        dy = y - oy;
+      const u = dy + dx / 2,
+        vv = dy - dx / 2;
+      const [cols, rows] = plotSize(v.plots[p].tiles?.length || 12);
+      if (u >= -4 && u <= cols * 8 - 4 && vv >= -4 && vv <= rows * 8 - 4)
+        return "plot-" + p;
+    }
     let nearest = null,
       best = 1;
     for (const [name, [cx, cy, rx, ry]] of Object.entries(hitAreas)) {

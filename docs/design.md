@@ -2,7 +2,7 @@
 
 ## From field to freight
 
-The first bakery order teaches the central rule of the economy. Harvesting moves wheat into field crates. A cart moves the crates into a barn with limited space. Dispatching reserves the wheat, and cash arrives when the last load reaches the buyer. Industry extends the same rule across a farm, three regional warehouses, processing lines and freight vehicles.
+The first bakery order teaches the central rule of the economy. A hand cuts one ripe tile at a time, fills a limited basket and follows farm roads to the barn. Grain enters storage when the worker unloads. Dispatching reserves the wheat, and cash arrives when the last load reaches the buyer. Industry extends the same rule across a farm, three regional warehouses, processing lines and freight vehicles.
 
 The farm has a six-contract campaign ending at the county fair. The industrial charter requires twelve freight contracts, with at least two completed in each of three districts. After the charter, wholesale orders continue and increase in size. An independent established-cooperative scenario starts with an operating first district for players who want to manage an existing business.
 
@@ -17,11 +17,19 @@ The farm has a six-contract campaign ending at the county fair. The industrial c
 
 Prices, capacities, yields, processing times and office effects are game-balance choices. The visuals represent each region’s industry. The simulation tracks vehicle loads, inventories and batch progress.
 
+## Field layout and operating decisions
+
+The four adjoining parcels share headlands leading into a loading court. Field expansion adds new cells around the existing planting. A parcel grows from 4 × 3 to 5 × 4 and then 6 × 5. Each field can grow a different crop. In the largest estate, eight workers can tend 120 tiles. Workers claim distinct tasks, carry finite amounts, and wait at a full barn. Each worker's claim, remaining route, inventory and current action survive a save.
+
+Road planning uses the same graph for the survey, the illustrated world and travel. Build the barn cut-through, north loading lane and market bypass independently. Open or close each new connection, choose each acre's northern or southern gate, and improve individual road sections with gravel and paving. Routes minimize travel time across the active surfaces. A cart keeps its booked itinerary through a road policy change, and the next dispatch sees the new network. The route forecast quotes a travel time before the purchase.
+
+The operating report records five-second buckets of actual labor, harvest, storage arrivals, dispatches, freight time and road use. Compare one, three or ten minutes. A saved reference shift lets the player measure an investment against earlier rates. In the opening bakery order, upgrading tools helps when cutting dominates the workday. A shorter road or a larger basket helps when the crew spends most of the shift carrying grain.
+
 ## Equipment and expansion
 
 | Stage | Investment | New decision |
 | --- | --- | --- |
-| Homestead | Hand tools, livestock, handcart | Choose a crop, tend it, collect produce and prioritize pickups. |
+| Homestead | One bare plot, one worker, roadside buyer and a loading barn | Sow, tend individual tiles, harvest and unload baskets. Build a coop, dairy or mill on its surveyed lot. |
 | Mechanized farm | Tractor, wagon team, powered mill | Match increased harvests to storage and processing capacity. |
 | Autonomous farm | Self-driving tractor, automatic feeders, robotic dairy, automated carts | Manage reserves and maintain equipment while crops and livestock produce continuously. |
 | Food hub | District lease, roller mill, powerhouse, depot | Source inputs from the farm or growers, choose batches and meet freight orders. |

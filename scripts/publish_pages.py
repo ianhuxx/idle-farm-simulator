@@ -24,7 +24,7 @@ if git("ls-remote", "--heads", "origin", "gh-pages"):
 with tempfile.TemporaryDirectory() as temp:
     env = {**os.environ, "GIT_INDEX_FILE": str(Path(temp) / "index")}
     git("read-tree", "HEAD:dist", env=env)
-    for name in ["index.html", "Fieldwork-offline.html", "Fieldwork-itch.zip"]:
+    for name in ["index.html", "Fieldwork-offline.html", "Fieldwork-itch.zip", "Fieldwork-itch-listing-kit.zip"]:
         blob = git("hash-object", "-w", str(ROOT / "release" / name))
         git("update-index", "--add", "--cacheinfo", f"100644,{blob},downloads/{name}", env=env)
     tree = git("write-tree", env=env)

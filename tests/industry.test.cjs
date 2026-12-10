@@ -11,10 +11,12 @@ const run = (s, seconds) => {
 function starter() {
   const s = S.fresh();
   I.init(s);
+  S.action(s, "sow");
+  run(s, 75);
   S.action(s, "harvest");
-  run(s, 25);
+  run(s, 85);
   S.action(s, "dispatch");
-  run(s, 30);
+  run(s, 40);
   I.action(s, 0, "commission");
   return s;
 }
@@ -180,4 +182,14 @@ test("the autonomous cooperative earns a three-district national charter", (t) =
       g.regions.reduce((n, d) => n + d.output, 0) +
       " factory units produced.",
   );
+});
+
+test("the cooperative opens with a measured minute of operating history", () => {
+  const s = I.openShift(),
+    r = S.crew.geo.report(s, 60);
+  assert.equal(s.elapsed, 60);
+  assert.equal(r.span, 60);
+  assert.ok(r.harvest > 0 && r.received > 0 && r.tiles > 0);
+  assert.equal(r.harvest, s.harvested - 120);
+  assert.ok(S.crew.verify(s.crew) && I.verify(s.industry));
 });

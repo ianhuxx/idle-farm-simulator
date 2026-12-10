@@ -1,6 +1,8 @@
 /* Fieldwork's simulation is independent of its clock, canvas and browser UI. */
 (function (root) {
   "use strict";
+  const C = root.FarmCrew || require("./crew.js");
+  const N = C.geo;
   const items = {
     wheat: { name: "Wheat", price: 9 },
     corn: { name: "Corn", price: 15 },
@@ -113,6 +115,7 @@
   function fresh() {
     return {
       version: 1,
+      crew: C.create(),
       elapsed: 0,
       cash: 1250,
       sales: 0,
@@ -120,15 +123,15 @@
       harvested: 0,
       completed: 0,
       shipped: 0,
-      stock: { ...blankStock(), wheat: 4, eggs: 2, milk: 2 },
+      stock: blankStock(),
       queued: Object.fromEntries(producers.map((k) => [k, blankStock()])),
       levels: Object.fromEntries(Object.keys(facilities).map((k) => [k, 1])),
       wear: { field: 100, mill: 100, dairy: 100, coop: 100 },
       field: {
         crop: "wheat",
         next: "wheat",
-        phase: "ready",
-        growth: 1,
+        phase: "empty",
+        growth: 0,
         watered: false,
         soil: 80,
         boosted: false,
@@ -183,6 +186,7 @@
     return contracts[s.contract.index % contracts.length];
   }
   function ledger(s, amount, why) {
+    N.sample(s)[amount > 0 ? "income" : "expense"] += Math.abs(amount);
     s.cash += amount;
     if (amount > 0) s.sales += amount;
     else s.costs -= amount;
@@ -195,7 +199,7 @@
   }
   function inbound(s) {
     return s.trips
-      .filter((t) => t.to === "barn")
+      .filter((t) => t.to === "barn" || t.phase === "collect")
       .reduce((n, t) => n + t.qty, 0);
   }
   function committed(s, k) {
@@ -224,50 +228,10 @@
         : "Ripening";
   }
   function yieldSize(s) {
-    const f = s.field;
-    return Math.max(
-      1,
-      Math.floor(
-        crops[f.crop].yield *
-          [1, 1.55, 2.15][s.levels.field - 1] *
-          (0.72 + f.soil / 210) *
-          (f.watered ? 1.1 : 1),
-      ),
+    return s.crew.plots[s.crew.selected].tiles.reduce(
+      (n, t, i) => n + (t.phase === "ready" ? C.amount(s, t, i) : 0),
+      0,
     );
-  }
-  function plant(s) {
-    const f = s.field;
-    if (f.phase !== "empty") return "This field already has a crop.";
-    const cost = crops[f.next].seed;
-    if (s.cash < cost) return "Choose wheat for free seed, or sell produce.";
-    if (cost) ledger(s, -cost, items[f.next].name + " seed");
-    Object.assign(f, {
-      crop: f.next,
-      phase: "growing",
-      growth: 0,
-      watered: false,
-      boosted: false,
-    });
-    return "Sowed " + items[f.crop].name.toLowerCase() + ".";
-  }
-  function harvest(s) {
-    const f = s.field;
-    if (f.phase !== "ready") return "The crop is still growing.";
-    const amount = yieldSize(s);
-    if (total(s.queued.field) + amount > 64)
-      return "Field crates are full. Clear space at the barn.";
-    s.queued.field[f.crop] += amount;
-    s.harvested += amount;
-    f.soil = bounded(f.soil + (f.crop === "clover" ? 18 : -9), 15, 100);
-    f.phase = "empty";
-    f.growth = 0;
-    f.watered = false;
-    f.boosted = false;
-    s.wear.field = Math.max(35, s.wear.field - 4);
-    const msg =
-      "Harvested " + amount + " " + items[f.crop].name.toLowerCase() + ".";
-    if (s.levels.field >= 2) plant(s);
-    return msg;
   }
   function feed(s, k) {
     const a = s.animals[k];
@@ -323,7 +287,7 @@
     ledger(s, -cost, fac.tiers[lv] + " upgrade");
     s.levels[k]++;
     if (k in s.wear) s.wear[k] = 100;
-    if (k === "field" && s.field.phase === "empty") plant(s);
+
     const msg = fac.name + " upgraded to " + fac.tiers[lv] + ".";
     note(s, msg);
     return msg;
@@ -413,29 +377,29 @@
     if (!q.qty) s.waiting.shift();
     return job;
   }
+  function routeTrip(s, trip, empty = false) {
+    trip.path = N.freight(s.crew, trip.from, trip.to);
+    trip.weights = N.legWeights(s.crew, trip.path);
+    const canTrade = trip.from === "market" || trip.to === "market";
+    const speed =
+      25 *
+      [1, 1.25, 1.67][s.levels.barn - 1] *
+      (canTrade ? [1, 1.33, 1.82][s.levels.market - 1] : 1) *
+      (empty ? 1.35 : 1);
+    trip.duration = trip.weights.reduce((a, b) => a + b, 0) / speed;
+    trip.time = 0;
+    return trip;
+  }
   function tick(s, dt) {
     s.elapsed += dt;
+    const sample = N.sample(s);
+    sample.span += dt;
+    sample.fleetSlots += fleet(s) * dt;
+    sample.fleet += s.trips.length * dt;
     while (s.flow.length && s.flow[0].at < s.elapsed - 60) s.flow.shift();
-    const f = s.field,
-      lv = s.levels.field;
-    if (f.phase === "growing") {
-      const rain = conditions(s) === "Rainy" ? 1.23 : 1;
-      f.growth +=
-        (dt / crops[f.crop].seconds) *
-        (f.watered ? 1.3 : 1) *
-        rain *
-        (0.55 + s.wear.field * 0.0045) *
-        [1, 1.3, 1.55][lv - 1];
-      if (f.growth >= 1) {
-        f.growth = 1;
-        f.phase = "ready";
-      }
-    }
-    if (lv === 3) {
-      if (f.phase === "ready") harvest(s);
-      else if (f.phase === "empty") plant(s);
-    }
+    C.tick(s, dt, api);
     for (const k of ["dairy", "coop"]) {
+      if (!s.crew.built[k]) continue;
       const a = s.animals[k],
         l = s.levels[k];
       if (l === 3 && a.feed <= 2) feed(s, k);
@@ -475,17 +439,39 @@
     }
     for (let i = s.trips.length - 1; i >= 0; i--) {
       const trip = s.trips[i];
+      if (trip.weights)
+        N.measureRoad(
+          s,
+          N.legAt(trip)?.id,
+          Math.min(dt, Math.max(0, trip.duration - trip.time)),
+        );
       trip.time += dt;
       if (trip.time < trip.duration) continue;
+      if (trip.phase === "collect") {
+        trip.from = trip.to;
+        trip.to = "barn";
+        trip.phase = "loaded";
+        routeTrip(s, trip);
+        continue;
+      }
+      if (trip.purpose === "return") {
+        s.trips.splice(i, 1);
+        continue;
+      }
       s.flow.push({
         at: s.elapsed,
         from: trip.from,
         to: trip.to,
         qty: trip.qty,
       });
-      if (trip.to === "barn") s.stock[trip.item] += trip.qty;
-      else {
+      sample.deliveries++;
+      sample.cycle += s.elapsed - (trip.departed ?? s.elapsed - trip.duration);
+      if (trip.to === "barn") {
+        s.stock[trip.item] += trip.qty;
+        sample.received += trip.qty;
+      } else {
         s.shipped += trip.qty;
+        sample.shipped += trip.qty;
         if (trip.purpose === "sale")
           ledger(s, trip.qty * trip.unit, "Sold " + trip.qty + " " + trip.item);
         else {
@@ -494,7 +480,16 @@
           complete(s);
         }
       }
-      s.trips.splice(i, 1);
+      if (trip.to === "market") {
+        Object.assign(trip, {
+          from: "market",
+          to: "barn",
+          purpose: "return",
+          phase: "empty",
+          qty: 0,
+        });
+        routeTrip(s, trip, true);
+      } else s.trips.splice(i, 1);
     }
     if (s.levels.market === 3 && s.tradeAuto && !s.waiting.length) {
       const k = keys.find(
@@ -506,34 +501,20 @@
     while (s.trips.length < fleet(s)) {
       const job = outgoing(s) || collectJob(s);
       if (!job) break;
-      const duration =
-        (job.to === "market" ? 8 : 6) *
-        [1, 0.8, 0.6][s.levels.barn - 1] *
-        (job.to === "market" ? [1, 0.75, 0.55][s.levels.market - 1] : 1);
-      s.trips.push({ ...job, time: 0, duration });
+      const empty = job.purpose === "pickup";
+      if (empty)
+        Object.assign(job, { to: job.from, from: "barn", phase: "collect" });
+      else job.phase = "loaded";
+      job.departed = s.elapsed;
+      s.trips.push(routeTrip(s, job, empty));
     }
   }
   function action(s, verb, k, value) {
-    if (verb === "harvest") return harvest(s);
-    if (verb === "sow") return plant(s);
-    if (verb === "crop" && crops[value]) {
-      s.field.next = value;
-      return items[value].name + " selected for the next sowing.";
-    }
-    if (verb === "water") {
-      if (s.field.phase !== "growing" || s.field.watered)
-        return "Water a growing crop once per cycle.";
-      s.field.watered = true;
-      return "Field watered. Growth and yield increased.";
-    }
-    if (verb === "fertilize") {
-      if (s.field.soil >= 100) return "The soil is fully fertile.";
-      if (s.compost > 0) s.compost--;
-      else if (s.cash >= 12) ledger(s, -12, "Field fertilizer");
-      else return "Fertilizer costs $12, or use livestock compost.";
-      s.field.soil = Math.min(100, s.field.soil + 20);
-      return "Fertilized the field. Soil fertility increased.";
-    }
+    const work = C.action(s, verb, k, value, api);
+    if (work !== null) return work;
+    const facility = verb === "mill" ? "mill" : k;
+    if (Object.hasOwn(C.buildCosts, facility) && !s.crew.built[facility])
+      return "Build the " + facilities[facility].name.toLowerCase() + " first.";
     if (verb === "feed" && s.animals[k]) return feed(s, k);
     if (verb === "care" && s.animals[k]) {
       s.animals[k].care = 100;
@@ -579,6 +560,7 @@
     return "Choose a farm action.";
   }
   const api = {
+    crew: C,
     items,
     crops,
     facilities,

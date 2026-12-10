@@ -1,0 +1,66 @@
+# Fieldwork itch.io listing
+
+## Title
+
+Fieldwork — Clover Creek Farm
+
+## Project URL
+
+Use the suggested slug `fieldwork-clover-creek-farm`. If available, the address will be `https://cadencexx.itch.io/fieldwork-clover-creek-farm`.
+
+## Short description or tagline
+
+Sow one acre by hand. Build the roads, hire the crew, and keep a regional food empire supplied.
+
+## Description
+
+The village bakery needs twelve wheat. Robin has one bare acre, a basket that holds four units, and a long walk back from the far row. Plant the first seeds and watch the field change one tile at a time. Grain reaches the barn only when someone brings it home.
+
+In **Fieldwork**, you decide where the next dollar goes. Hire a grower, buy a bigger basket, extend the field, or put gravel on the busiest road. Open the farm survey to choose gates and build shortcuts. Record a baseline in the flow report, then see how the next shift compares. Four adjoining parcels can grow to 120 tiles, with a crew of up to eight and equipment ranging from hand tools to self-driving tractors.
+
+Build a coop for eggs, a dairy for milk and a mill for flour. Clover restores soil, and livestock provide compost for the next crop.
+
+The first bakery delivery unlocks a lease at **Clover Railhead**. Here, a biscuit order can keep half the farm busy. The mill needs wheat, the creamery needs milk, and the bakery needs their flour and butter along with eggs. Watch the loads move, find out what’s holding up the ovens, and decide where your next dollar goes.
+
+Expand into **Milltown Works** and **Harbor Exchange**, where faster processing and better export prices open up new choices. Staff nine departments to buy missing ingredients, plan batches, service equipment, and dispatch freight while you run the business.
+
+**Choose your start**
+
+- **Homestead** begins with one bare field, one worker, free wheat seed, and the village bakery order.
+- **Established Cooperative** begins with a staffed factory and freight already booked. Choose it in Settings to jump straight into automation. Each scenario has its own save.
+
+## How to play
+
+Choose **Sow wheat** in Field orders. Water growing tiles or spread compost, then order **Harvest** when wheat ripens. Workers bring each load to the barn. Open the village bakery contract to dispatch twelve wheat. The short field notes can be skipped or replayed.
+
+**Space** pauses or resumes. **1**, **2**, and **4** change the simulation speed. **Escape** closes a panel.
+
+Progress saves in your browser. The clock pauses when the tab is hidden or closed. Use **Settings → Export save** to move your farm to another browser or device.
+
+## Recommended form selections
+
+| Field | Selection |
+| --- | --- |
+| Classification | Games |
+| Kind of project | HTML |
+| Release status | Released |
+| Pricing | No payments for a free launch with the current seller settings |
+| Suggested donation | Leave blank |
+| Genre | Simulation |
+| Tags | Farming, Automation, Management, Resource Management, Logistics, Pixel Art, Isometric, Singleplayer |
+| AI generation disclosure | Yes |
+| AI disclosure categories, if shown | Code, graphics, and text |
+| Custom noun | Leave blank for the default “game” |
+| App store links | Leave blank |
+| Gameplay video or trailer | Leave blank |
+| Community | Comments |
+| Visibility & access | Draft for the embed check, then Public when ready to launch |
+
+If an explanation field appears, use “Generative AI was used to create the game code, pixel-art graphics, and written content.”
+
+## Uploads and images
+
+1. Upload `uploads/Fieldwork-itch.zip` and select **This file will be played in the browser**. Suggested embed size is 1100 × 650 with the fullscreen button enabled.
+2. For an optional offline download, upload `uploads/Fieldwork-offline.html` as a separate downloadable file. Name it **Fieldwork — Offline Edition**. For the download instructions, use “Open the HTML file in your desktop browser. The game, graphics, and fonts are included.”
+3. Under **Cover image**, choose `media/00-cover-630x500.png`.
+4. Under **Screenshots**, add the five numbered JPGs in order, showing the farm, road survey, flow report, industrial district and freight desk.

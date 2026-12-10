@@ -14,11 +14,14 @@
     <title>Fieldwork · Clover Creek Farm</title>
     <link rel="icon" href="assets/tractor.png" />
     <link rel="stylesheet" href="style.css" />
+    <script defer src="network.js"></script>
+    <script defer src="crew.js"></script>
     <script defer src="sim.js"></script>
     <script defer src="industry.js"></script>
     <script defer src="industry-world.js"></script>
     <script defer src="industry-ui.js"></script>
     <script defer src="world.js"></script>
+    <script defer src="farm-plan.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -92,92 +95,108 @@
         </div>
       </section>
       <div id="farm-page">
-        <div class="play-layout">
-          <section class="map-card" id="mapcard" aria-label="Farm map">
-            <div class="map-scene" id="mapscene">
-              <canvas
-                id="world"
-                aria-label="Interactive pixel-art map of Clover Creek Farm. Select facilities from the list below the map."
-              ></canvas>
-              <div class="map-top">
-                <span class="map-badge"><i data-icon="map"></i> Farm map</span>
-                <button
-                  id="routes"
-                  class="map-control"
-                  data-do="routes"
-                  aria-pressed="false"
-                >
-                  <i data-icon="route"></i> Routes
-                </button>
-              </div>
-              <div id="pins"></div>
-              <div class="map-bottom">
-                <div class="zoom-controls">
+        <nav class="estate-nav" aria-label="Farm management views">
+          <button data-estate="map">Farm map</button
+          ><button data-estate="plan">Land &amp; roads</button
+          ><button data-estate="flow">Flow report</button>
+        </nav>
+        <div id="farm-map-view">
+          <div class="play-layout">
+            <section class="map-card" id="mapcard" aria-label="Farm map">
+              <div class="map-scene" id="mapscene">
+                <canvas
+                  id="world"
+                  aria-label="Interactive pixel-art map of Clover Creek Farm. Select facilities from the list below the map."
+                ></canvas>
+                <div class="map-top">
+                  <span class="map-badge"
+                    ><i data-icon="map"></i> Farm map</span
+                  >
+                  <div class="map-tools">
+                    <button id="camera" class="map-control" data-do="camera">
+                      Estate view</button
+                    ><button
+                      id="routes"
+                      class="map-control"
+                      data-do="routes"
+                      aria-pressed="false"
+                    >
+                      <i data-icon="route"></i> Routes
+                    </button>
+                  </div>
+                </div>
+                <div id="pins"></div>
+                <div class="map-bottom">
+                  <div class="zoom-controls">
+                    <button
+                      data-do="zoomout"
+                      aria-label="Zoom out"
+                      title="Zoom out"
+                    >
+                      −</button
+                    ><span id="zoom">100%</span
+                    ><button
+                      data-do="zoomin"
+                      aria-label="Zoom in"
+                      title="Zoom in"
+                    >
+                      +
+                    </button>
+                  </div>
                   <button
-                    data-do="zoomout"
-                    aria-label="Zoom out"
-                    title="Zoom out"
+                    class="expand"
+                    data-do="expand"
+                    aria-label="Expand map"
+                    title="Expand map"
                   >
-                    −</button
-                  ><span id="zoom">100%</span
-                  ><button
-                    data-do="zoomin"
-                    aria-label="Zoom in"
-                    title="Zoom in"
-                  >
-                    +
+                    <i data-icon="expand"></i>
                   </button>
                 </div>
-                <button
-                  class="expand"
-                  data-do="expand"
-                  aria-label="Expand map"
-                  title="Expand map"
-                >
-                  <i data-icon="expand"></i>
-                </button>
               </div>
-            </div>
-            <div class="transport">
-              <div class="live">
-                <span class="status-light"></span
-                ><b id="runstate">Simulation live</b>
-              </div>
-              <div class="time-controls">
-                <button
-                  id="pause"
-                  data-do="pause"
-                  aria-label="Pause simulation"
-                  title="Pause simulation (Space)"
-                >
-                  <i data-icon="pause"></i>
-                </button>
-                <div class="speeds" aria-label="Simulation speed">
-                  <button data-speed="1" class="chosen">1×</button
-                  ><button data-speed="2">2×</button
-                  ><button data-speed="4">4×</button>
+              <div class="transport">
+                <div class="live">
+                  <span class="status-light"></span
+                  ><b id="runstate">Simulation live</b>
+                </div>
+                <div class="time-controls">
+                  <button
+                    id="pause"
+                    data-do="pause"
+                    aria-label="Pause simulation"
+                    title="Pause simulation (Space)"
+                  >
+                    <i data-icon="pause"></i>
+                  </button>
+                  <div class="speeds" aria-label="Simulation speed">
+                    <button data-speed="1" class="chosen">1×</button
+                    ><button data-speed="2">2×</button
+                    ><button data-speed="4">4×</button>
+                  </div>
                 </div>
               </div>
-            </div>
-          </section>
-          <aside class="sidebar" aria-label="Farm operations and delivery">
-            <section class="panel operations">
-              <div class="section-title">
-                <span class="symbol"><i data-icon="activity"></i></span>
-                <h2>Operations</h2>
+              <div id="fieldnotes"></div>
+            </section>
+            <aside class="sidebar" aria-label="Farm operations and delivery">
+              <section
+                id="fielddesk"
+                class="panel fielddesk"
+                aria-label="Field orders"
+              ></section>
+              <section class="panel crewdesk" id="crewdesk"></section>
+            </aside>
+          </div>
+          <div class="farm-lower">
+            <section class="facilities-section">
+              <div class="facility-heading">
+                <h2><i data-icon="fence"></i>Farm facilities</h2>
+                <span id="built-count"></span>
               </div>
-              <div id="operation-list"></div>
+              <div id="facilities"></div>
             </section>
             <section class="contract panel" id="contract"></section>
-          </aside>
-        </div>
-        <section class="facilities-section">
-          <div class="facility-heading">
-            <h2><i data-icon="fence"></i>Farm facilities</h2>
-            <span>6 facilities</span>
           </div>
-          <div id="facilities"></div>
-        </section>
+        </div>
+        <div id="farm-extra" hidden></div>
       </div>
       <section id="industry-page" class="other-page" hidden></section>
       <section id="market-page" class="other-page" hidden></section>

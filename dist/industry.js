@@ -1072,6 +1072,8 @@
       eggs: 12,
       clover: 12,
     });
+    S.crew.migrate(s, true);
+    S.crew.sync(s);
     ind.headquarters = 3;
     ind.capital = 3200;
     s.cash = 3200;
@@ -1105,6 +1107,15 @@
       "First cooperative shift opened. Head office is scheduling the breakfast delivery.",
     );
     return s;
+  }
+  // Hand over an operating business with an actual first shift in the reports.
+  function openShift() {
+    const farm = established();
+    for (let step = 0; step < 240; step++) {
+      S.tick(farm, 0.25);
+      tick(farm, 0.25);
+    }
+    return farm;
   }
   function verify(ind) {
     const integer = (n, max = 1e9) => Number.isInteger(n) && n >= 0 && n <= max,
@@ -1230,6 +1241,7 @@
     fresh,
     init,
     established,
+    openShift,
     verify,
     info,
     need,

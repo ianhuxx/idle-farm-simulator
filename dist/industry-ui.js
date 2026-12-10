@@ -953,7 +953,12 @@
       if (!canvas || !root.FactoryWorld || view !== "map") return;
       const d = local(),
         jobs = Object.fromEntries(
-          I.lines.map((k) => [k, !!d.plants[k].job && !d.plants[k].service]),
+          I.lines.map((k) => [
+            k,
+            !!d.plants[k].job &&
+              !d.plants[k].service &&
+              I.powerFactor(state(), d, k) > 0,
+          ]),
         );
       const active = d.freight.filter((t) => t.active);
       const machines = d.plants;
