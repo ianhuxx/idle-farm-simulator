@@ -14,11 +14,11 @@ Sow one acre by hand. Build the roads, hire the crew, and keep a regional food e
 
 ## Description
 
-The village bakery needs twelve wheat. Robin has one bare acre, a basket that holds four units, and a long walk back from the far row. Plant the first seeds and watch the field change one tile at a time. Grain reaches the barn only when someone brings it home.
+The village bakery needs twelve wheat. Robin has one bare acre, a basket that holds four units, and a long walk back from the far row. Give Robin a repeating wheat assignment and watch the field change one tile at a time. Grain reaches the barn only when someone brings it home.
 
 In **Fieldwork**, you decide where the next dollar goes. Hire a grower, buy a bigger basket, extend the field, or put gravel on the busiest road. Open the farm survey to choose gates and build shortcuts. Record a baseline in the flow report, then see how the next shift compares. Four adjoining parcels can grow to 120 tiles, with a crew of up to eight and equipment ranging from hand tools to self-driving tractors.
 
-Follow a bakery order from the furrow to the customer. Click a load to find its cart on the map. Send each basket as it arrives, wait for a full cart, or stage a whole order. If workers and wagons start queuing at the barn, buy a second loading bay and measure the difference.
+Keep the farm in view while you switch between Orders, Plan, Supply and Company. Inspect the farmer or an acre beside the map, choose a crop routine and set which field gets labor first. Follow a bakery order from the furrow to the customer. Click a load to find its cart on the map. Send each basket as it arrives, wait for a full cart, or stage a whole order. If workers and wagons start queuing at the barn, buy a second loading bay and measure the difference.
 
 Choose among eight crops. Follow spring oats with field peas, compare the seasonal forecast with tomorrow’s buyers, or plant sunflowers for the oil press. A big spot sale can push the local price down. Book a buyer’s quota to lock in a premium before sending the cart.
 
@@ -35,7 +35,7 @@ Expand into **Milltown Works** and **Harbor Exchange**, where faster processing 
 
 ## How to play
 
-Choose **Sow wheat** in Field orders. Water growing tiles or spread compost, then order **Harvest** when wheat ripens. Workers bring each load to the barn. Open **Orders** and choose a dispatch rule for the bakery’s twelve wheat. The short field notes can be skipped or replayed.
+Choose **Start field routine** on the first bakery order. Robin sows and harvests wheat, then starts again. Choose **Enable automatic dispatch** to release wheat as it reaches the barn. The bakery pays after twelve units arrive. Use **Plan** to change the routine or queue a single job.
 
 **Space** pauses or resumes. **1**, **2**, and **4** change the simulation speed. **Escape** closes a panel.
 

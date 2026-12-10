@@ -2059,42 +2059,105 @@
     if (hat) rect(x - 3, y - 11, 7, 1, "#b58f53");
   }
   function tractor(x, y, dir, t, autonomous = false, parked = false) {
-    const r = (dx, dy, w, h, c) =>
-      rect(x + (dir > 0 ? dx : -dx - w), y + dy, w, h, c);
-    ellipse(x + 1, y + 1, 10, 2, "#9b9560");
-    r(-8, -5, 17, 4, "#4c6655");
-    r(-7, -6, 8, 3, "#799453");
-    r(0, -7, 7, 4, "#83a663");
-    r(1, -7, 5, 1, "#b0bd7b");
-    r(4, -9, 1, 3, "#627567");
-    r(6, -6, 2, 2, "#e6d394");
+    const g = localSprite(x, y, dir),
+      paint = autonomous ? "#507d73" : "#567a50";
+    const highlight = autonomous ? "#91bca9" : "#a4b878";
+    // Oblique chassis, tire sidewalls and their contact shadow keep the machine on the lane.
+    ellipse(x + 2, y + 2, 11, 2, "rgba(52,65,47,.22)");
+    g.oval(-4, -4, 4, 4, "#3c4c41");
+    g.oval(7, -3, 2, 3, "#3b4e44");
+    g.shape(
+      [
+        [-10, -6],
+        [-7, -9],
+        [7, -8],
+        [10, -5],
+        [8, -2],
+        [-9, -3],
+      ],
+      "#475d4c",
+    );
+    g.stroke(-7, -5, 7, -4, "#72816a", 2);
+    g.shape(
+      [
+        [0, -5],
+        [0, -10],
+        [6, -10],
+        [9, -8],
+        [9, -5],
+      ],
+      paint,
+    );
+    g.shape(
+      [
+        [0, -10],
+        [2, -11],
+        [7, -11],
+        [9, -9],
+        [4, -8],
+      ],
+      highlight,
+    );
+    g.box(7, -8, 3, 3, "#485e50");
+    g.box(7, -8, 2, 1, "#eddb9b");
+    g.box(7, -6, 2, 1, "#97a58e");
     if (autonomous) {
-      r(-6, -13, 6, 7, "#68877e");
-      r(-5, -12, 4, 3, "#b8d0bc");
-      r(-7, -14, 8, 2, "#71935c");
-      r(
-        -3,
-        -16,
-        2,
-        2,
-        !parked && Math.sin(t * 4) > 0.45 ? "#f4cb70" : "#ab925b",
+      g.shape(
+        [
+          [-8, -7],
+          [-7, -14],
+          [-4, -16],
+          [0, -14],
+          [1, -7],
+        ],
+        "#49665e",
       );
-    } else if (parked) {
-      r(-5, -8, 4, 2, "#4c6657");
-      r(-1, -9, 1, 3, "#5b7161");
+      g.shape(
+        [
+          [-6, -13],
+          [-3, -14],
+          [-1, -12],
+          [-1, -9],
+          [-6, -10],
+        ],
+        "#94b4a7",
+      );
+      g.stroke(-5, -12, -3, -13, "#c4d5bc");
+      g.box(-6, -9, 5, 2, "#718d78");
+      g.box(-7, -15, 8, 2, "#5c806c");
+      g.box(-5, -16, 6, 1, "#a8bc98");
+      g.box(-4, -18, 4, 2, "#476865");
+      g.box(-3, -18, 2, 1, "#b3d2c2");
+      g.box(-5, -14, 1, 1, parked ? "#778c72" : "#dec17a");
     } else {
-      r(-5, -10, 4, 5, "#718675");
-      r(-4, -12, 3, 3, "#d5b18c");
-      r(-5, -13, 4, 1, "#dbc078");
+      g.box(-6, -8, 4, 2, "#544f3b");
+      g.stroke(-1, -7, 0, -10, "#5d6b58");
+      g.stroke(-1, -10, 1, -10, "#7b8068");
+      if (!parked) {
+        g.box(-5, -11, 4, 4, "#975e41");
+        g.stroke(-3, -10, 0, -9, "#d9b187");
+        g.box(-5, -14, 4, 3, "#d8aa7c");
+        g.box(-6, -15, 4, 1, "#cfab69");
+        g.box(-6, -14, 6, 1, "#edcc80");
+      }
+      g.stroke(-8, -6, -8, -14, "#657862");
+      g.box(-9, -15, 4, 1, "#9ca88a");
+      g.box(3, -13, 1, 4, "#596655");
+      g.box(3, -13, 2, 1, "#b0af8b");
     }
-    for (const [dx, rad] of [
-      [-5, 3],
-      [5, 2],
+    for (const [u, r] of [
+      [-6, 4],
+      [6, 3],
     ]) {
-      ellipse(x + dx * dir, y - 1, rad, rad, "#46564c");
-      ellipse(x + dx * dir, y - 1, rad - 1, rad - 1, "#b59c5c");
-      rect(x + dx * dir, y - 1, 1, 1, "#d1bc76");
+      g.oval(u, -1, r, r, "#36493f");
+      g.oval(u - 1, -2, r - 1, r - 1, "#526452");
+      g.oval(u, -1, r - 2, r - 2, autonomous ? "#99ad91" : "#c3a567");
+      g.box(u, -1, 1, 1, "#e6cd92");
+      g.box(u - 2, -1 - r, 2, 1, "#74806a");
+      g.box(u + r - 1, 0, 1, 1, "#68745e");
     }
+    g.stroke(-10, -5, -7, -7, highlight);
+    g.box(-7, -7, 5, 2, paint);
   }
   function pathPoint(path, pct) {
     const lens = path
@@ -2197,66 +2260,466 @@
       rect(x + dir * dx - 1, y - 2, 2, 2, tier === 2 ? "#b79a66" : "#9bad97");
     }
   }
-  function crewMember(worker, level, t, capacity) {
-    const { x, y, state, task } = worker;
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-    const dir = worker.dir < 0 ? -1 : 1,
-      moving = ["walk", "haul", "return"].includes(state);
-    const progress = Math.max(0, Math.min(1, Number(worker.progress) || 0));
-    const operator = worker.id === 0 && level >= 2;
-    const machine = operator && state !== "idle";
-    if (machine) tractor(x, y, dir, t, level >= 3);
-    else {
-      if (operator) tractor(x - dir * 11, y - 2, dir, t, level >= 3, true);
-      const motion = moving ? t * 1.35 : 0;
-      farmer(x, y, dir, motion, worker.role !== "carrier");
-      const shirt =
-        {
-          grower: "#739261",
-          reaper: "#ad774d",
-          carrier: "#698f92",
-          hand: "#b96e49",
-        }[worker.role] || "#b96e49";
-      rect(x - 2, y - 8, 5, 2, shirt);
-      if (state === "work") {
-        const swing = Math.round(Math.sin(progress * Math.PI * 4) * 2);
-        if (task === "sow" || task === "fertilize") {
-          rect(x - 2 * dir, y - 5, 3, 3, "#a58659");
-          line(x + dir, y - 6, x + 4 * dir, y - 6 + swing, "#bd986e");
-          for (let d = 0; d < 3; d++)
-            rect(
-              x + (3 + d) * dir,
-              y - 4 + ((d + swing + 2) % 3),
-              1,
-              1,
-              task === "sow" ? "#e4c177" : "#805f43",
-            );
-        } else if (task === "water") {
-          rect(x + dir * 3 - 1, y - 5, 4, 3, "#86a6a0");
-          line(x + dir * 4, y - 3, x + dir * 7, y - 4, "#9dbbb0");
-          rect(x + dir * 7, y - 3 + swing, 1, 2, "#8fc0bf");
-          rect(x + dir * 8, y + 1, 2, 1, "#9bc7c3");
-        } else if (task === "harvest") {
-          line(x + dir * 2, y - 6, x + dir * 6, y - 3 + swing, "#926f48");
-          line(
-            x + dir * 6,
-            y - 3 + swing,
-            x + dir * 7,
-            y - 6 + swing,
-            "#b6b9a3",
-          );
-          rect(x + dir * 6, y - 7 + swing, 2, 1, "#ddd8b8");
+  const motionPreference = window.matchMedia?.(
+    "(prefers-reduced-motion: reduce)",
+  );
+  const tau = Math.PI * 2;
+  const crewClothes = {
+    hand: ["#a45038", "#d88352", "#dfb66a"],
+    grower: ["#4f684e", "#82a06b", "#d8ba73"],
+    reaper: ["#8a563d", "#bd8051", "#b99865"],
+    carrier: ["#476b78", "#77a3a1", "#738995"],
+  };
+  const cropBundle = {
+    wheat: ["#ad8746", "#f2cf76"],
+    corn: ["#65804e", "#e8ba50"],
+    clover: ["#618052", "#b892a3"],
+    oats: ["#a48c62", "#eadbad"],
+    barley: ["#a6804e", "#e0b76a"],
+    peas: ["#527b4c", "#9fbe6a"],
+    potatoes: ["#91684b", "#dfb38b"],
+    sunflower: ["#716344", "#e4b54f"],
+  };
+  const clamp01 = (n) => Math.max(0, Math.min(1, n));
+  const motionStep = (p, start, end) => clamp01((p - start) / (end - start));
+  // A work order lasts one real tile service. Its poses go from anticipation through
+  // contact to follow-through, with the hands and implement sharing one coordinate frame.
+  const poses = {
+    sow: [
+      [0, 0, 1, -7],
+      [0.23, 0.95, 0, -5],
+      [0.47, 0.25, 3, -10],
+      [0.68, 0.26, 8, -9],
+      [1, 0.05, 2, -6],
+    ],
+    water: [
+      [0, 0.02, 3, -6],
+      [0.22, 0.25, 4, -8],
+      [0.42, 0.57, 6, -7],
+      [0.79, 0.58, 6, -7],
+      [1, 0.04, 3, -6],
+    ],
+    fertilize: [
+      [0, 0.04, 3, -6],
+      [0.23, 1, 3, -3],
+      [0.45, 0.72, 4, -5],
+      [0.68, 0.25, 7, -9],
+      [1, 0.09, 2, -6],
+    ],
+    harvest: [
+      [0, 0.1, 3, -6],
+      [0.2, 0.65, 7, -5],
+      [0.43, 1, 5, -3],
+      [0.6, 0.96, 1, -2],
+      [0.78, 0.88, 5, -3],
+      [1, 0.1, 0, -7],
+    ],
+    unload: [
+      [0, 0.03, 1, -7],
+      [0.22, 0.65, 3, -5],
+      [0.45, 0.18, 5, -10],
+      [0.7, 0.4, 8, -8],
+      [1, 0.1, 3, -6],
+    ],
+  };
+  function workPose(task, p) {
+    const keys = poses[task];
+    if (!keys) return [0, 2, -7];
+    const i = keys.findIndex((key, j) => j > 0 && p <= key[0]);
+    const a = keys[i < 0 ? keys.length - 2 : i - 1],
+      b = keys[i < 0 ? keys.length - 1 : i];
+    const f = motionStep(p, a[0], b[0]);
+    return [1, 2, 3].map((k) => a[k] + (b[k] - a[k]) * f);
+  }
+  // World pixels are mirrored at the feet so opposite headings keep tools in hand.
+  function localSprite(x, y, dir) {
+    const pt = (u, v) => [x + dir * u, y + v];
+    return {
+      pt,
+      box: (u, v, w, h, c) =>
+        rect(x + (dir > 0 ? u : -u - w + 1), y + v, w, h, c),
+      stroke: (a, b, c, d, col, width = 1) =>
+        line(...pt(a, b), ...pt(c, d), col, width),
+      shape: (points, col) =>
+        poly(
+          points.map((v) => pt(...v)),
+          col,
+        ),
+      oval: (u, v, w, h, c) => ellipse(...pt(u, v), w, h, c),
+    };
+  }
+  function castMaterial(g, progress, compost, reduced) {
+    const release = motionStep(progress, 0.46, 0.91);
+    if (release === 0 || release === 1) return;
+    const count = compost ? 7 : 5;
+    for (let i = 0; i < count; i++) {
+      const f = clamp01((release - i * 0.038) / (1 - i * 0.038));
+      if (!f) continue;
+      const u = 5 + (4 + (i % 3) * 2) * f,
+        v = -8 + (8 + (i % 2)) * f - 3.6 * Math.sin(Math.PI * f);
+      g.box(
+        u,
+        v,
+        compost && i % 2 === 0 ? 2 : 1,
+        1,
+        compost
+          ? i % 2
+            ? "#a0754e"
+            : "#6c543e"
+          : i % 2
+            ? "#f3da8e"
+            : "#b3874b",
+      );
+      if (reduced && i === 2) break;
+    }
+  }
+  function cropInHand(g, u, v, item) {
+    const [base, tip] = cropBundle[item] || cropBundle.wheat;
+    for (let i = 0; i < 3; i++) {
+      g.stroke(u, v, u + i * 2 - 1, v - 3 - (i % 2), base);
+      g.box(u + i * 2 - 2, v - 5 - (i % 2), 2, 2, tip);
+    }
+    g.box(u - 1, v - 1, 3, 1, "#aa8451");
+  }
+  function filledBasket(g, u, v, fill, item, tilted = false) {
+    const [base, tip] = cropBundle[item] || cropBundle.wheat;
+    const rise = tilted ? 2 : 0;
+    g.shape(
+      [
+        [u - 4, v - 3],
+        [u + 3, v - 3 - rise],
+        [u + 3, v + 1 - rise],
+        [u - 2, v + 2],
+      ],
+      "#725437",
+    );
+    g.shape(
+      [
+        [u - 3, v - 2],
+        [u + 2, v - 2 - rise],
+        [u + 2, v - rise],
+        [u - 2, v + 1],
+      ],
+      "#aa7b4d",
+    );
+    g.stroke(u - 3, v - 3, u + 3, v - 3 - rise, "#dfb677");
+    for (let i = 0; i < 3; i++)
+      g.box(u - 2 + i * 2, v - 1 - (tilted && i > 0 ? 1 : 0), 1, 2, "#c59b62");
+    const amount = Math.ceil(8 * clamp01(fill));
+    const pile = [
+      [-2, -4],
+      [0, -4],
+      [2, -4],
+      [-1, -5],
+      [1, -5],
+      [-2, -6],
+      [1, -6],
+      [0, -7],
+    ];
+    for (let i = 0; i < amount; i++) {
+      const [dx, dy] = pile[i];
+      g.box(
+        u + dx,
+        v + dy - (tilted && dx > 0 ? 1 : 0),
+        2,
+        i % 3 === 0 ? 2 : 1,
+        i % 3 === 0 ? base : tip,
+      );
+    }
+    g.stroke(u - 3, v - 4, u - 2, v - 7, "#765d41");
+    g.stroke(u - 2, v - 7, u + 1, v - 8 - rise, "#c99d65");
+    g.stroke(u + 1, v - 8 - rise, u + 3, v - 4 - rise, "#95744b");
+  }
+  function handTool(g, task, p, hand, item, reduced) {
+    const [u, v] = hand;
+    if (task === "water") {
+      const tilt = Math.sin(Math.PI * motionStep(p, 0.15, 0.91));
+      g.oval(u + 2, v + 1, 2, 2, "#516e6a");
+      g.box(u, v, 5, 3, "#83aaa4");
+      g.box(u + 1, v, 3, 1, "#b7cfc1");
+      g.stroke(u - 1, v, u, v - 2, "#546f69");
+      g.stroke(u, v - 2, u + 2, v - 2, "#7b9c94");
+      const spout = [u + 7, v - 2 + 3 * tilt];
+      g.stroke(u + 4, v + 1, ...spout, "#7fa69b", 2);
+      g.box(spout[0], spout[1], 2, 1, "#d2dbc2");
+      if (p > 0.22 && p < 0.86) {
+        for (let i = 0; i < 5; i++) {
+          const f = ((reduced ? 0.4 : p * 3) + i * 0.21) % 1;
+          const x = spout[0] + 2 + 2 * f,
+            y = spout[1] + 2 + f * f * 6;
+          g.box(x, y, 1, 1 + (i % 2), i % 2 ? "#8bbdbf" : "#d0e2d3");
         }
+        g.stroke(u + 8, 0, u + 11, 0, "#9dbeb2");
+      }
+    } else if (task === "fertilize") {
+      const lift = Math.sin(p * Math.PI * 2);
+      g.stroke(u - 2, v - 1, u + 3, v + 2 + 2 * lift, "#846347", 2);
+      g.shape(
+        [
+          [u + 2, v + 2 + 2 * lift],
+          [u + 5, v + 1 + 2 * lift],
+          [u + 6, v + 4 + 2 * lift],
+          [u + 4, v + 5 + 2 * lift],
+        ],
+        "#8f9d89",
+      );
+      castMaterial(g, p, true, reduced);
+    } else if (task === "sow") {
+      g.box(-3, -6, 3, 4, "#9c7048");
+      g.box(-3, -6, 3, 1, "#d9b173");
+      castMaterial(g, p, false, reduced);
+    } else if (task === "harvest") {
+      const swing = Math.sin(motionStep(p, 0.08, 0.68) * Math.PI);
+      const blade = u + 3,
+        edge = v + 1 - swing;
+      g.stroke(u, v, blade, edge, "#8e6846", 2);
+      g.stroke(blade, edge, blade + 3, edge - 1, "#c8cbbc");
+      g.stroke(blade + 3, edge - 1, blade + 4, edge - 4, "#a6b6a4");
+      g.box(blade + 3, edge - 5, 2, 1, "#e6e4cc");
+      if (p > 0.64) cropInHand(g, u - 2, v + 1, item);
+    }
+  }
+  function farmhand(
+    w,
+    g,
+    heading,
+    phase,
+    progress,
+    task,
+    capacity,
+    job,
+    reduced,
+    item,
+  ) {
+    const moving = ["walk", "return", "haul"].includes(w.state),
+      working = !!task;
+    const cargo = w.cargo || 0,
+      stride = moving && !reduced ? Math.sin(phase) : 0;
+    const p = working && reduced ? 0.59 : progress;
+    const [bend, hx, hy] = workPose(task, p),
+      bob = moving && !reduced ? Math.abs(Math.cos(phase)) * 0.85 : 0;
+    const hip = [bend * 0.8, -5 + bend],
+      shoulder = [bend * 3, -11 + bend * 4.5 + bob];
+    const [dark, shirt, hat] = crewClothes[w.role] || crewClothes.hand;
+    const away = moving && heading[1] < -0.52;
+    const shadow = "rgba(51,61,44,.24)";
+    ellipse(w.x + 2, w.y + 1, 5, 1.6, shadow);
+    poly(
+      [
+        [w.x - 1, w.y],
+        [w.x + 3, w.y + 1],
+        [w.x + 6, w.y + 3],
+        [w.x + 3, w.y + 3],
+      ],
+      "rgba(59,62,43,.18)",
+    );
+    const step = (back) => {
+      const dir = back ? -1 : 1,
+        foot = dir * stride,
+        spread = (0.65 + Math.abs(heading[0]) * 0.35) * 2.6;
+      const u = dir * 1.25 + foot * spread,
+        v = foot * heading[1] * 1.45 - Math.max(0, -foot) * 0.8;
+      const knee = [(hip[0] + u) / 2 + Math.max(0, -foot) * 1.5, -2.9 + bend];
+      g.stroke(hip[0] + dir, hip[1], ...knee, back ? "#40564e" : "#536d60", 2);
+      g.stroke(...knee, u, v - 1, back ? "#40564e" : "#627967", 2);
+      g.box(u, v, 3, 1, back ? "#4e4c3d" : "#66553e");
+    };
+    step(true);
+    step(false);
+    const elbow = [
+      shoulder[0] + 2 + (working ? hx * 0.17 : stride),
+      shoulder[1] + 3,
+    ];
+    const palm = working
+      ? [hx, hy]
+      : cargo
+        ? [2, -7 + bob]
+        : [1 - stride * 2.8, -6 + bob];
+    // Distant sleeve is partly hidden by the torso, giving the turn a clear silhouette.
+    g.stroke(
+      shoulder[0] - 2,
+      shoulder[1] + 1,
+      -2 + stride * 2,
+      -7 + bob,
+      dark,
+      2,
+    );
+    g.box(-2 + stride * 2, -6 + bob, 2, 2, "#c89a73");
+    g.shape(
+      [
+        [hip[0] - 2, hip[1] + 1],
+        [hip[0] + 2, hip[1] + 1],
+        [shoulder[0] + 3, shoulder[1]],
+        [shoulder[0] - 2, shoulder[1]],
+      ],
+      dark,
+    );
+    g.stroke(shoulder[0] - 1, shoulder[1], hip[0] - 1, hip[1] - 1, shirt, 2);
+    g.box(hip[0] - 1, hip[1] - 2, 3, 3, "#627b6b");
+    g.box(hip[0] + 1, hip[1] - 2, 1, 1, "#ccaf77");
+    const head = [shoulder[0] + 0.7, shoulder[1] - 3];
+    g.box(head[0] - 2, head[1] - 1, 4, 4, "#805b43");
+    g.box(head[0], head[1] - 1, 3, 3, away ? "#947457" : "#dfad80");
+    if (!away) {
+      g.box(head[0] + 2, head[1], 2, 1, "#eed0a0");
+      g.box(head[0] + 2, head[1] - 1, 1, 1, "#665442");
+    }
+    g.box(head[0] - 2, head[1] - 3, 4, 2, hat);
+    g.box(head[0] - 2, head[1] - 2, 5, 1, "#a58155");
+    g.box(head[0] - 3, head[1] - 1, w.role === "carrier" ? 6 : 8, 1, hat);
+    g.box(head[0] - 1, head[1] - 3, 2, 1, "#ead0a0");
+    if (task === "harvest" && !cargo) filledBasket(g, -4, 0, 0, item);
+    if (cargo && task !== "unload")
+      filledBasket(g, -3, -4 + bob, cargo / capacity, w.item);
+    if (task === "unload") {
+      const transfer = motionStep(p, 0.46, 0.88);
+      const fill =
+        Math.max(0, cargo - (job?.units || cargo) * transfer) / capacity;
+      filledBasket(g, hx + 1, hy + 5, fill, w.item, p > 0.53 && p < 0.9);
+      if (transfer > 0 && transfer < 1)
+        cropInHand(g, hx + 3 + transfer * 3, hy + 2 + transfer * 3, w.item);
+    } else if (working) handTool(g, task, p, palm, item, reduced);
+    g.stroke(...shoulder, ...elbow, shirt, 2);
+    g.stroke(...elbow, ...palm, "#c99d73", 2);
+    g.box(...palm, 2, 2, "#edc39a");
+  }
+  function tractorImplement(g, task, p, t, autonomous, reduced, item) {
+    const reach = autonomous ? 14 : 12;
+    if (task === "harvest") {
+      const offset = reduced ? 0 : Math.round(Math.sin(p * tau * 2));
+      g.stroke(6, -3, reach, -4, "#657665", 2);
+      g.stroke(reach - 1, -5, reach + 3, -3, "#b69052", 2);
+      for (let i = 0; i < 4; i++)
+        g.stroke(
+          reach - 3 + i * 2,
+          -4,
+          reach - 3 + i * 2 + offset,
+          -1,
+          "#d7c78a",
+        );
+      if (p > 0.48 && p < 0.85) cropInHand(g, reach - 3, -5, item);
+    } else if (task === "water") {
+      g.stroke(-6, -5, -reach - 1, -5, "#738f84", 2);
+      g.box(-reach - 1, -5, 3, 2, "#a8c0ac");
+      for (let i = 0; i < 4; i++)
+        g.box(
+          -reach + i * 2,
+          -2 + (reduced ? i % 2 : (p * 8 + i) % 3),
+          1,
+          1,
+          "#abd3cf",
+        );
+    } else if (task === "sow" || task === "fertilize") {
+      g.stroke(-6, -4, -reach, -3, "#657462", 2);
+      g.shape(
+        [
+          [-reach - 1, -7],
+          [-7, -7],
+          [-8, -4],
+          [-reach, -4],
+        ],
+        task === "sow" ? "#c7a86e" : "#9a7e57",
+      );
+      for (let i = 0; i < 3; i++) {
+        g.stroke(-reach + i * 2, -4, -reach - 1 + i * 2, -1, "#728374");
+        if (p > 0.2 && p < 0.9)
+          g.box(
+            -reach - 1 + i * 2,
+            (reduced ? 0.6 : (p * 4 + i * 0.3) % 1) * 3 - 2,
+            1,
+            1,
+            task === "sow" ? "#ebc77d" : "#805e42",
+          );
       }
     }
-    const cargo = Math.max(0, Number(worker.cargo) || 0);
-    if (cargo) {
-      const packX = machine ? x - dir * 9 : x - dir * 4,
-        packY = machine ? y - 2 : y - 4;
-      block(packX, packY, 3, 3, 3, "#d7ba82", "#b58e60", "#967953");
-      if (cargo >= 4) rect(packX - 2, packY - 5, 4, 2, "#d1ae71");
+    if (autonomous && task) {
+      g.box(-4, -17, 4, 1, "#486a6c");
+      g.box(-3, -18, 2, 1, "#bbd9c9");
+      g.box(7, -5, 2, 1, "#c2e7d4");
+      if (!reduced)
+        g.box(-4, -16, 1, 1, Math.sin(t * 3) > 0.3 ? "#f0cc74" : "#b6a569");
     }
-    const height = machine ? 21 : 17;
+  }
+  function crewMember(worker, level, t, capacity, job, reduced, item) {
+    const { x, y, state } = worker;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    const next = worker.path?.[0],
+      dx = next ? next[0] - x : worker.dir,
+      dy = next ? next[1] - y : 0;
+    const length = Math.hypot(dx, dy) || 1,
+      heading = [dx / length, dy / length];
+    const dir =
+      Math.abs(heading[0]) > 0.1
+        ? Math.sign(heading[0])
+        : worker.dir < 0
+          ? -1
+          : 1;
+    const progress = clamp01(worker.progress || 0),
+      moving = ["walk", "haul", "return"].includes(state);
+    const phase =
+      ((worker.duration || 0) - (worker.distance || 0)) * 0.48 +
+      worker.id * 1.1;
+    const task =
+      state === "work" ? worker.task : state === "unload" ? "unload" : "";
+    const operator = worker.id === 0 && level >= 2,
+      machine = operator && state !== "idle";
+    const g = localSprite(x, y, dir),
+      cargo = worker.cargo || 0;
+    if (machine) {
+      const mechanicalTime = reduced ? 0 : t;
+      tractor(x, y, dir, mechanicalTime, level >= 3);
+      if (moving && !reduced) {
+        for (const [u, rad] of [
+          [-5, 2],
+          [5, 1],
+        ]) {
+          const a = phase / rad;
+          g.box(u + Math.cos(a) * rad, -1 + Math.sin(a) * rad, 1, 1, "#dfc689");
+        }
+      }
+      tractorImplement(
+        g,
+        task,
+        reduced ? 0.55 : progress,
+        mechanicalTime,
+        level >= 3,
+        reduced,
+        item,
+      );
+      if (cargo) {
+        g.stroke(-6, -2, -10, -2, "#64745c");
+        g.oval(-11, 0, 2, 2, "#4c5a4c");
+        const left =
+          state === "unload"
+            ? Math.max(0, cargo - (job?.units || cargo) * progress)
+            : cargo;
+        filledBasket(
+          g,
+          -10,
+          -2,
+          left / capacity,
+          worker.item,
+          state === "unload" && progress > 0.4,
+        );
+        if (state === "unload" && progress > 0.25 && progress < 0.9)
+          cropInHand(g, -10 + progress * 4, -5 - progress * 2, worker.item);
+      }
+    } else {
+      if (operator) tractor(x - dir * 12, y - 2, dir, 0, level >= 3, true);
+      farmhand(
+        worker,
+        g,
+        heading,
+        phase,
+        progress,
+        task,
+        capacity,
+        job,
+        reduced,
+        item,
+      );
+    }
+    const height = machine ? 22 : 21;
     if (state !== "idle") {
       const status =
         state === "blocked"
@@ -2327,6 +2790,25 @@
             : "#8dc6ac";
       rect(x + 6, y - 6, 3, 4, "#657568");
       rect(x + 7, y - 5, 1, 2, colour);
+      if (job?.state === "service") {
+        // Soft light below the active bay's lamp; stationary while simulation is paused.
+        ellipse(
+          x + 5,
+          y - 1,
+          4,
+          1.5,
+          job.mode === "load"
+            ? "rgba(234,187,99,.22)"
+            : "rgba(151,202,167,.26)",
+        );
+        line(
+          x + 3,
+          y,
+          x + 6,
+          y - 1,
+          job.mode === "load" ? "#cfb27c" : "#acc6a0",
+        );
+      }
     }
   }
   function dockTransfer(job, item, hasCargo) {
@@ -2396,7 +2878,7 @@
         x,
         y,
         r: worker.id === 0 && level >= 2 ? 11 : 5,
-        h: worker.id === 0 && level >= 2 ? 22 : 17,
+        h: worker.id === 0 && level >= 2 ? 25 : 24,
         selected: sameId(opt.focusWorker, worker.id),
         label:
           (window.FarmCrew?.people?.[worker.id] ||
@@ -2404,8 +2886,19 @@
           " · " +
           status,
         paint: () => {
-          crewMember(state, level, t, capacity);
-          if (job) dockTransfer(job, worker.item, worker.cargo > 0);
+          const claim = worker.claim;
+          const item = claim
+            ? crew.plots[claim[0]]?.tiles[claim[1]]?.crop
+            : worker.item;
+          crewMember(
+            state,
+            level,
+            t,
+            capacity,
+            job,
+            !!motionPreference?.matches,
+            item,
+          );
         },
       });
     }
@@ -2577,7 +3070,8 @@
         for (let i = 3; i < length; i += 7) {
           const x = a[0] + ((b[0] - a[0]) * i) / length,
             y = a[1] + ((b[1] - a[1]) * i) / length;
-          rect(x, y, 2, 1, edge.type === "upgrade" ? "#6c9565" : "#718e76");
+          rect(x, y + 1, 3, 1, "rgba(73,86,65,.26)");
+          rect(x, y, 2, 1, edge.type === "upgrade" ? "#b5c991" : "#9eb49b");
         }
       }
     }

@@ -3,12 +3,19 @@ from base64 import b64encode
 import json
 from pathlib import Path
 import re
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 OUT = ROOT / "release"
 OUT.mkdir(exist_ok=True)
+
+# The same game bytes produce identical release and Pages downloads on every host.
+def add_file(archive, source, name):
+    entry = ZipInfo(str(name))
+    entry.compress_type = ZIP_DEFLATED
+    entry.external_attr = 0o100644 << 16
+    archive.writestr(entry, source.read_bytes())
 
 def encoded(file, mime):
     return "data:" + mime + ";base64," + b64encode(file.read_bytes()).decode("ascii")
@@ -19,10 +26,10 @@ def inline_style(match):
     css = re.sub(r'url\(["\']?(fonts/[^)"\']+)["\']?\)', lambda m: 'url("' + encoded(DIST / m[1], "font/ttf") + '")', css)
     return "<style>" + css + "</style>"
 
-html = re.sub(r'<link rel="stylesheet" href="([\w-]+\.css)"\s*/?>', inline_style, html)
+html = re.sub(r'<link rel="stylesheet" href="([\w-]+\.css)(?:\?v=[\d.]+)?"\s*/?>', inline_style, html)
 assets = {p.stem: encoded(p, "image/png") for p in sorted((DIST / "assets").glob("*.png"))}
 html = re.sub(r'((?:src|href)=")assets/([\w-]+)\.png"', lambda m: m[1] + assets[m[2]] + '"', html)
-scripts = re.compile(r'<script defer src="([\w-]+\.js)"></script>')
+scripts = re.compile(r'<script defer src="([\w-]+\.js)(?:\?v=[\d.]+)?"></script>')
 all_scripts = ['window.fieldworkAssets = ' + json.dumps(assets) + ';']
 all_scripts.extend((DIST / name).read_text() for name in scripts.findall(html))
 html = scripts.sub("", html)
@@ -32,7 +39,7 @@ html = html.replace("</body>", '<script type="text/plain" id="font-licenses">' +
 with ZipFile(OUT / "Fieldwork-itch.zip", "w", compression=ZIP_DEFLATED) as archive:
     for file in sorted(DIST.rglob("*")):
         if file.is_file():
-            archive.write(file, file.relative_to(DIST))
+            add_file(archive, file, file.relative_to(DIST).as_posix())
 listing_media = {
     "fieldwork-cover.png": "00-cover-630x500.png",
     "fieldwork-gameplay.jpg": "01-clover-creek-farm.jpg",
@@ -40,12 +47,13 @@ listing_media = {
     "fieldwork-livestock.jpg": "03-livestock-yards.jpg",
     "fieldwork-industry.jpg": "04-clover-railhead.jpg",
     "fieldwork-buyers.jpg": "05-local-buyers.jpg",
+    "fieldwork-crew.gif": "06-field-crew.gif",
 }
 with ZipFile(OUT / "Fieldwork-itch-listing-kit.zip", "w", compression=ZIP_DEFLATED) as archive:
-    archive.write(ROOT / "docs" / "itch-listing.md", "itch-listing.md")
+    add_file(archive, ROOT / "docs" / "itch-listing.md", "itch-listing.md")
     for name in ["Fieldwork-itch.zip", "Fieldwork-offline.html"]:
-        archive.write(OUT / name, "uploads/" + name)
+        add_file(archive, OUT / name, "uploads/" + name)
     for source, target in listing_media.items():
-        archive.write(ROOT / "media" / source, "media/" + target)
+        add_file(archive, ROOT / "media" / source, "media/" + target)
 print("Packaged", *(p.name for p in sorted(OUT.iterdir()) if p.is_file()))
 (OUT / "index.html").write_text((ROOT / "scripts" / "downloads.html").read_text())

@@ -26,22 +26,26 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     # An isolated document exercises embedded assets and storage-denied fallback.
     page.set_content(GAME, wait_until="load")
     button = lambda name: page.get_by_role("button", name=name, exact=True)
+    button("Field guide").click()
+    button("Replay field notes").click()
     assert page.get_by_text("Plant the first acre",exact=True).is_visible()
     button("Next").click()
     button("Skip").click()
-    assert not page.locator("#fieldnotes").is_visible()
+    assert not page.locator("#dialog").is_visible()
     button("Estate view").click()
     assert button("Acre view").is_visible()
     button("Acre view").click()
-    button("Hire & equip").click()
+    page.locator('#control-content [data-control="tab"][data-ref="company"]').click()
+    page.locator('#control-content [data-control="open"][data-ref="crewshop"]').click()
     page.locator(".purchase").filter(has_text="Hire grower").get_by_role("button").click()
     button("Close dialog").click()
-    button("Sow wheat").click()
+    page.locator("#pins [data-facility=field]").click()
+    page.locator("#control-inspector").get_by_role("button",name="Sow wheat",exact=True).click()
     assert page.get_by_role("progressbar",name="Sowing order",exact=True).is_visible()
-    button("4×").click()
+    page.locator('#shift-strip [data-speed="4"]').click()
     page.wait_for_function("Number(document.querySelector('[aria-label=\"Sowing order\"]').getAttribute('aria-valuenow'))>0",timeout=15000)
     button("Pause simulation").click()
-    assert page.locator("#crewdesk").get_by_text("June",exact=True).is_visible()
+    assert "June" in page.locator("#control-fleet").inner_text()
     button("Game settings").click()
     with page.expect_download() as download:
         button("Export save").click()
@@ -53,16 +57,17 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     assert saved["settings"]["paused"]
     button("Start a new farm").click()
     button("Start new farm").click()
-    assert page.get_by_text("$1,250", exact=True).is_visible()
+    assert page.locator("#cash").inner_text() == "$1,250"
     button("Game settings").click()
     page.locator("#save-import").set_input_files(save_file)
     page.get_by_text("Save imported. Welcome back to your farm.", exact=True).wait_for()
     button("Close dialog").click()
     assert page.locator("#cash").inner_text() == "$1,065"
     assert button("Resume simulation").is_visible()
+    page.locator("#pins [data-facility=field]").click()
     assert page.get_by_role("progressbar",name="Sowing order",exact=True).is_visible()
-    assert page.locator("#crewdesk").get_by_text("June",exact=True).is_visible()
-    assert not page.locator("#fieldnotes").is_visible()
+    assert "June" in page.locator("#control-fleet").inner_text()
+    assert not page.locator("#dialog").is_visible()
     for width, height in [(390, 844), (852, 393), (768, 1024), (1024, 768), (1440, 900)]:
         page.set_viewport_size({"width": width, "height": height})
         for view in ["Farmstead", "Industry", "Market", "Ledger"]:
@@ -70,9 +75,15 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, view)
         button("Farmstead").click()
         map_box=page.locator("#world").bounding_box()
-        assert map_box["width"] > map_box["height"] >= 150
-        if width>=750: assert page.locator("#fielddesk").bounding_box()["x"] >= map_box["x"]+map_box["width"]
-    button("Land & roads").click()
+        assert map_box["width"] >= 150 and map_box["height"] >= 150
+        left=page.locator("#control-content").bounding_box()
+        right=page.locator("#control-inspector").bounding_box()
+        if width>865:
+            assert left["x"]+left["width"] <= map_box["x"]+2
+            assert right["x"] >= map_box["x"]+map_box["width"]-2
+        else:
+            assert map_box["y"] < left["y"]
+    page.locator('[data-estate="plan"]').click()
     page.get_by_role("heading",name="Estate survey").wait_for()
     button("Build Barn cut-through · $130").click()
     button("Close this road").click()
@@ -84,7 +95,7 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     button("Extend to 20 tiles · $95").click()
     page.get_by_text("5 × 4 · 20 tiles",exact=True).wait_for()
     button("Traffic").click()
-    button("Flow report").click()
+    page.locator('[data-estate="flow"]').click()
     page.get_by_role("heading",name="Material flow").wait_for()
     button("3 min").click()
     assert page.get_by_role("heading",name="Shift comparison").is_visible()
@@ -134,7 +145,7 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     assert page.locator("#cash").inner_text() == farm_cash
     button("Game settings").click()
     # Saves exported by the tagged releases, including a cart and a partly filled basket.
-    for filename in ["hand-tools-v1.json", "cooperative-v2.json", "cooperative-v4.json", "bakery-in-transit-v3.json"]:
+    for filename in ["hand-tools-v1.json", "cooperative-v2.json", "oat-planting-v5.json", "cooperative-v4.json", "bakery-in-transit-v3.json"]:
         fixture = ROOT / "tests" / "fixtures" / filename
         original = json.loads(fixture.read_text())
         page.locator("#save-import").set_input_files(fixture)
@@ -143,7 +154,7 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
         button("Close dialog").click()
         button("Game settings").click()
     button("Close dialog").click()
-    button("Orders").click()
+    page.locator('[data-estate="orders"]').click()
     page.get_by_role("heading", name="Order journey").wait_for()
     page.get_by_label("Dispatch policy").select_option("minimum")
     page.get_by_label("Minimum load").select_option("3")
@@ -170,8 +181,8 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
         page.set_viewport_size({"width":width,"height":height})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,"Orders")
     button("Farm map").click()
-    button("4×").click()
-    button("Orders").click()
+    page.locator('#shift-strip [data-speed="4"]').click()
+    page.locator('[data-estate="orders"]').click()
     page.get_by_label("Order book").wait_for(timeout=35000)
     page.get_by_label("Order book").select_option("F-0001")
     page.get_by_role("heading",name="Delivery receipt").wait_for()
@@ -193,5 +204,5 @@ with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
     assert page.locator("#cash").inner_text() == "$1,463"
     assert not errors, errors
     assert not external, external
-    print("Offline farm and factory actions, isolated scenarios, four real legacy release imports, order tracking, one-time settlement and responsive layouts passed with networking disabled.")
+    print("Offline farm and factory actions, isolated scenarios, five real legacy release imports, order tracking, one-time settlement and responsive layouts passed with networking disabled.")
     browser.close()

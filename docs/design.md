@@ -6,6 +6,14 @@ The first bakery order teaches the central rule of the economy. A hand cuts one 
 
 The farm has a six-contract campaign ending at the county fair. The industrial charter requires twelve freight contracts, with at least two completed in each of three districts. After the charter, wholesale orders continue and increase in size. An independent established-cooperative scenario starts with an operating first district for players who want to manage an existing business.
 
+## Operating the farm from the main screen
+
+Throughput keeps the plant visible while the player works on an order. Its left control room switches between Orders, Plan, Supply and Company. A clock and shift indicators span the top, a live status strip sits below the floor, and equipment inspections open at the right. Its production view lets the player see when work competes for a line. Fieldwork uses this arrangement for the farm and gives the planner control over the actual acres and workers. [Throughput](https://vayamos.itch.io/throughput) · [Creator’s first-shift walkthrough](https://vayamos.itch.io/throughput/devlog/1766172/update-2-a-first-shift-that-works)
+
+The first shift starts with the bakery’s need for twelve wheat. Starting a routine authorizes Robin to sow and harvest the chosen crop on that acre. Watering, fertilizing and buyer dispatch are separate decisions. A waiting job can show why it is blocked while the farmer, the plot, or the barn is inspected. A worker still has to reach and tend the tiles, bring the basket home and unload it. Shipments still require a cart and a bay. Repeating the instructions gives the player time to watch those steps and decide which one to improve.
+
+Open **Plan** to inspect pending work, move a job in the queue, or change which acre should receive labor first. Turning off a routine stops future instructions. Existing manual field controls are available in the inspector. Orders, supply and staff controls use the same saved simulation as the detailed reports.
+
 ## Research behind the systems
 
 | Source finding | Playable decision |
