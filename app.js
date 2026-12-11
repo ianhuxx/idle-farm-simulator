@@ -519,7 +519,9 @@
         : "market";
     if (name === "industry" && params.length) {
       const [district, view, section, plant] = params;
-      const knownView = ["map", "office", "freight", "flow"].includes(view);
+      if (params.length === 1 && district === "schedule")
+        return industryRoute(works.location().district, "schedule");
+      const knownView = ["map", "office", "freight", "flow", "schedule"].includes(view);
       const validPlant =
         params.length === 4 &&
         section === "plant" &&
@@ -579,7 +581,9 @@
     $("dock-title").textContent =
       key === "facility"
         ? S.facilities[parameters[0]].name
-        : toolsByRoute[key][0];
+        : key === "industry" && parameters[1] === "schedule"
+          ? "Production schedule"
+          : toolsByRoute[key][0];
     $("dock-back").disabled = !dockTrail.length;
     $("dock-home").disabled =
       isFounding() || key === "inspect" || (key === "farm" && !narrow.matches);
@@ -1635,6 +1639,10 @@
         "After twelve units of standing sales or the bakery delivery, commission Clover Railhead in Industry. Its roller mill, depot and powerhouse come with eight wheat. Start two flour batches and dispatch the first freight order. Open Factory facilities to change recipes, build lines and add capacity.",
       ],
       [
+        "Promise a factory delivery",
+        "Open Production schedule and select a buyer. Compare the projected last delivery, deadline and margin before booking. The forecast follows the current farm, production lines and freight yard. Moving a booking earlier changes which work takes priority. Goods already on vehicles keep their destination.",
+      ],
+      [
         "Run an automated company",
         "Hire staff in Head office. Purchasing buys inputs, production schedules batches and dispatch arranges farm pickups. Promote Production to plan intermediate goods and Dispatch to fulfill and book orders. Expand headquarters for more desks. Power shortfalls, freight queues, equipment wear, cash and cold storage all affect flow.",
       ],
@@ -2507,6 +2515,7 @@
     requestAnimationFrame(frame);
   }
   const works = window.FactoryUI.create({
+    goRoute: pageTo,
     state: () => state,
     profile: () => profile,
     put,

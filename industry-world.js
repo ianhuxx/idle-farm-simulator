@@ -1156,6 +1156,158 @@
       line(xx, yy, xx + 3, yy + 2, "#ece2c6");
     }
   }
+  const serviceStand = (id) => {
+    const x = 151 + (id - 1) * 38;
+    return [x, railLineY(x) - 15];
+  };
+  function waitingStand(i) {
+    // The receiving road comes around the western end of the loading dock.
+    const x = 137 - i * 23;
+    return [x, 216 + (137 - x) * 0.49];
+  }
+  function stagedStand(i) {
+    const col = i % 4,
+      row = Math.floor(i / 4),
+      x = 117 + col * 7.1 - row * 1.55;
+    return [x, railLineY(x) - 9.5 - row * 4.6];
+  }
+  function loadRail(x, y) {
+    for (const dx of [-10, 1, 12]) {
+      block(
+        x + dx,
+        y - dx * 0.22,
+        1.7,
+        1.3,
+        2.2,
+        "#a9b2a4",
+        "#75857d",
+        "#647977",
+      );
+      rect(x + dx - 1.2, y - dx * 0.22 - 3, 2, 1.2, "#d8bd7b");
+    }
+  }
+  function bayFloor(id) {
+    const [x, y] = serviceStand(id);
+    // A reverse-loading lane, steel dock leveler and roof-mounted bump bar.
+    poly(
+      [
+        [x - 16, y - 9],
+        [x - 4, y - 15],
+        [x + 14, y - 6],
+        [x + 2, y],
+      ],
+      "#b4b9a5",
+    );
+    line(x - 15, y - 9, x + 3, y + 0.5, "#d6c995", 1.5);
+    line(x - 4, y - 15, x + 14, y - 6, "#d6c995", 1.5);
+    for (let i = 0; i < 5; i++) {
+      const xx = x - 16 + i * 2.1,
+        yy = y - 9.4 - i * 1.05;
+      line(xx, yy, xx + 2.1, yy + 1, "#e4c16b", 1.3);
+      line(xx + 1.1, yy - 0.45, xx + 2.5, yy + 0.25, "#58635a", 0.65);
+    }
+    const ax = x - 11,
+      ay = y - 9;
+    block(ax, ay, 5.5, 8, 1.5, "#94a39b", "#6b807b", "#627775");
+    for (let u = 0; u < 4; u++)
+      line(
+        ax - 4 + u * 2,
+        ay - 3 - u * 0.35,
+        ax - 2 + u * 2,
+        ay - 4.3 - u * 0.35,
+        "#c9cbbb",
+        0.55,
+      );
+    rect(ax - 4.5, ay - 11, 1.3, 9.7, "#607975");
+    rect(ax + 6.5, ay - 14.5, 1.3, 10.3, "#5e7372");
+    block(ax + 0.8, ay - 9, 6, 9, 1.6, "#a5b3a4", "#638079", "#526d6b");
+    rect(ax + 0.7, ay - 11, 4, 2.5, "#455953");
+    for (let j = 0; j < id; j++)
+      rect(ax + 1.2 + j, ay - 10.7, 0.55, 1.45, "#e7d291");
+    rect(ax - 4.7, ay - 6.3, 1.6, 1.2, "#e6be61");
+    rect(ax + 6.5, ay - 10, 1.6, 1.2, "#daba62");
+  }
+  function yardPlatform(region, bays) {
+    const edge = (x) => railLineY(x) - 5.7,
+      left = 80,
+      right = 246,
+      depth = 21;
+    poly(
+      [
+        [left, edge(left)],
+        [right, edge(right)],
+        [right, edge(right) - depth],
+        [left, edge(left) - depth],
+      ],
+      ["#abae98", "#9fa9a2", "#a7b2a8"][region],
+    );
+    line(left, edge(left), right, edge(right), "#73877d", 2);
+    line(left, edge(left) - 1.5, right, edge(right) - 1.5, "#d9c385", 1.4);
+    for (let x = left + 4; x < right; x += 14) {
+      line(x, edge(x) - 3.2, x - 5, edge(x) - 14.2, "#9ba69c", 0.65);
+      rect(x, edge(x) - 1.5, 1, 0.8, "#6f7568");
+    }
+    for (let x = left + 7; x < right; x += 39) loadRail(x, edge(x) - 0.3);
+    // Covered order-marshalling pad with empty pallet skids; actual staged
+    // cargo is drawn by the per-load pass and clears as the load is handled.
+    const pad = [
+      [111, 257],
+      [144, 249.6],
+      [139.5, 234.8],
+      [106.5, 242.2],
+    ];
+    poly(pad, "#a6ae9b");
+    line(...pad[0], ...pad[1], "#d7c69c", 0.8);
+    line(...pad[2], ...pad[3], "#d7c69c", 0.8);
+    for (let i = 0; i < 12; i++) {
+      const [px, py] = stagedStand(i);
+      line(px - 3, py, px + 0.6, py + 1.5, "#768578", 0.75);
+      line(px, py - 1.3, px + 3.7, py + 0.3, "#d5c7a3", 0.8);
+    }
+    for (let i = 1; i <= bays; i++) bayFloor(i);
+    const hx = 100,
+      hy = edge(100) - 6;
+    if (region === 0) {
+      // The grain sampler and its auger feed are stationary hardware.
+      tank(hx, hy, 4.4, 13, "silver");
+      tank(hx + 10, hy - 2, 4.8, 16, "silver");
+      pipe(
+        [
+          [hx, hy - 15],
+          [hx + 8, hy - 18],
+          [hx + 21, hy - 12],
+        ],
+        1.9,
+      );
+      for (let n = 0; n < 4; n++)
+        line(
+          hx + 8,
+          hy - 5 - n * 2.4,
+          hx + 10,
+          hy - 5 - n * 2.4,
+          "#dde0c9",
+          0.55,
+        );
+    } else if (region === 1) {
+      building(hx + 8, hy - 3, 12, 10, 8, "brick", { roof: "saw", door: true });
+      pipe(
+        [
+          [hx + 13, hy - 10],
+          [hx + 21, hy - 14],
+          [hx + 25, hy - 12],
+        ],
+        1.8,
+      );
+    } else {
+      crane(hx + 7, hy - 1, 0.64);
+      block(hx + 16, hy - 1, 3.5, 3, 3, "#a2b1a6", "#738e88", "#657f7d");
+    }
+    // Queue stop light, zebra crossing and physical walkways.
+    for (let i = 0; i < 4; i++)
+      line(128 + i * 2.1, 217 - i, 131 + i * 2.1, 219 - i, "#d7d1af", 1.1);
+    rect(139, 210, 1.5, 6, "#6b8176");
+    rect(138, 207, 3.5, 4.5, "#465951");
+  }
   function freightPlatform(r, capacity) {
     const left = 111, right = 234;
     const edge = (x) => railLineY(x) - 6;
@@ -1401,7 +1553,7 @@
       oval(x - 2 + d, y - 7 - d / 2, 2, 1, "#c3c7ab");
     }
   }
-  function depot(x, y, l) {
+  function depot(x, y, l, liveYard = false) {
     if (l >= 2) building(x - 8, y - 17, 18, 14, 13, "brick", { roof: "gable" });
     block(x + 3, y + 4, 31, 35, 3, "#aaa99a", "#949480", "#859080");
     building(x, y, 26, 23, 14 + Math.min(l - 1, 2) * 3, "timber", {
@@ -1422,15 +1574,21 @@
       "#6d8a84",
     );
     line(x - 30, y - 24, x - 3, y - 11, "#b5bba2", 2);
-    crates(x + 12, y - 1, 3);
-    crates(x + 18, y - 5, 2, true);
+    if(!liveYard){
+      crates(x + 12, y - 1, 3);
+      crates(x + 18, y - 5, 2, true);
+    }else{
+      block(x+12,y-1,5,4.5,1.3,"#95a29a","#6f817d","#5d7270");
+      rect(x+14,y-8,1,6,"#788e86");rect(x+13.1,y-9.5,4,2,"#657c76");
+      rect(x+13.6,y-9.1,2.8,1,"#c2c9aa");
+    }
     if (l >= 2) {
       crane(x + 27, y - 9, 0.68);
-      crates(x - 29, y - 11, 4);
+      if(!liveYard)crates(x - 29, y - 11, 4);
     }
     if (l >= 3) {
       waterTower(x - 25, y - 19, 17, 0.76);
-      crates(x + 29, y - 3, 4, true);
+      if(!liveYard)crates(x + 29, y - 3, 4, true);
     }
     lamp(x + 22, y + 1);
   }
@@ -1620,8 +1778,8 @@
       );
     }
   }
-  function scene(r, levels) {
-    const key = r + ":" + names.map((n) => levels[n]).join(",");
+  function scene(r, levels, yardBays) {
+    const key = [r, names.map((n) => levels[n]).join(","), yardBays].join(":");
     if (caches.has(key)) return caches.get(key);
     const c = surface();
     use(c);
@@ -1632,7 +1790,8 @@
     fringe(r);
     furnishings(r);
     for (const name of names) parcel(name, r, levels[name]);
-    freightPlatform(r, levels.depot);
+    if (yardBays === null) freightPlatform(r, levels.depot);
+    else if (levels.depot) yardPlatform(r, yardBays);
     // Steel communication poles, a small lineside office and loading platforms
     // keep a greenfield depot visibly connected to the surrounding settlement.
     building(115, 223, 12, 10, 9, "cream", { roof: "gable", peak: 4 });
@@ -1655,7 +1814,7 @@
     for (const k of ordered) {
       const { x, y, a, b } = lots[k];
       if (levels[k]) {
-        plants[k](x, y, Math.min(4, levels[k]));
+        plants[k](x, y, Math.min(4, levels[k]), yardBays !== null && k === "depot");
         enamelSign(k, x, y);
       } else vacant(x, y, a, b, r, k);
     }
@@ -2295,6 +2454,536 @@
       }
     }
   }
+  const fraction = (value) => Math.min(1, Math.max(0, Number(value) || 0));
+  function purchaseTrip(load) {
+    return load.kind === "farm" || load.kind === "supplier";
+  }
+  function yardRoute(load) {
+    const western = [
+      [150, 222.5],
+      waitingStand(0),
+      [111, 229.5],
+      [81, 245],
+      [-77, 324],
+    ];
+    return purchaseTrip(load) ? western.slice().reverse() : western;
+  }
+  function handlingUnits(load) {
+    return Math.min(
+      load.qty,
+      Math.max(0, Math.floor(load.handledUnits + 0.00001)),
+    );
+  }
+  function yardPallet(x, y, item, units, total) {
+    if (!units) return;
+    const type = cargoTypes[item] || "packaged",
+      layers = Math.min(
+        4,
+        Math.max(1, Math.ceil((units / Math.max(1, total)) * 4)),
+      );
+    block(x, y, 4.7, 4, 1, "#af8f62", "#886f4d", "#705f48");
+    for (let i = 0; i < 2; i++)
+      line(
+        x - 2 + i * 2,
+        y - 0.3 + i * 0.1,
+        x - 1 + i * 2,
+        y - 0.9 + i * 0.1,
+        "#5c5b4b",
+        0.55,
+      );
+    if (type === "liquid") {
+      const h = 1.5 + layers * 0.75;
+      for (const [dx, dy] of [
+        [-0.9, -1],
+        [1.1, -0.7],
+      ]) {
+        rect(x + dx - 1.3, y + dy - h, 2.7, h, "#91a7a3");
+        oval(x + dx, y + dy - h, 1.55, 0.7, "#c1c9bd");
+        line(
+          x + dx - 1.3,
+          y + dy - 1.1,
+          x + dx + 1.1,
+          y + dy - 1,
+          "#647e7f",
+          0.5,
+        );
+      }
+    } else if (type === "grain" || type === "fibre") {
+      for (let i = 0; i < layers; i++) {
+        const xx = x - 0.4 + (i % 2 ? 1 : -1),
+          yy = y - 1.6 - i * 0.73;
+        oval(xx, yy, 2.9, 1.45, type === "grain" ? "#c3a373" : "#b4b3a2");
+        line(
+          xx - 1.7,
+          yy - 0.5,
+          xx + 0.7,
+          yy - 0.7,
+          type === "grain" ? "#e0c78c" : "#d4d1bd",
+          0.6,
+        );
+      }
+    } else {
+      const h = 1.4 + layers * 0.72,
+        chilled = type === "chilled";
+      block(
+        x,
+        y - 0.7,
+        4,
+        3.6,
+        h,
+        chilled ? "#c4cec4" : "#ceb187",
+        chilled ? "#92aaa3" : "#b78e62",
+        chilled ? "#79988d" : "#99805b",
+      );
+      line(
+        x - 0.7,
+        y - 1.5,
+        x - 0.7,
+        y - h - 1.5,
+        chilled ? "#67929b" : "#e1ce9a",
+        0.65,
+      );
+    }
+  }
+  function yardRig(x, y, dir, load, cargoCount) {
+    const facing = dir >= 0 ? 1 : -1,
+      p = (a, b) => [x + a * facing, y + b],
+      shape = (pts, c) =>
+        poly(
+          pts.map((v) => p(...v)),
+          c,
+        );
+    const cabColors = [
+      ["#b36e43", "#d39261"],
+      ["#527f7a", "#86a799"],
+      ["#8e7150", "#c2a076"],
+      ["#597694", "#96a8ae"],
+    ];
+    const tone =
+      cabColors[
+        ((load.truck || 1) - 1 + Math.max(0, load.origin || 0)) % cabColors.length
+      ];
+    oval(x + 0.9, y + 1.3, 10.5, 2.1, "rgba(50,58,51,.28)");
+    shape(
+      [
+        [-12, -3.6],
+        [3, -0.8],
+        [8, -3.1],
+        [8, -1.35],
+        [3, 1.1],
+        [-12, -1.65],
+      ],
+      "#445951",
+    );
+    function tyre(u, v) {
+      oval(...p(u, v), 1.9, 2.05, "#364342");
+      oval(...p(u + 0.14, v - 0.1), 1.02, 1.04, "#778781");
+      rect(...p(u, v - 0.4), 0.6, 0.6, "#b6b8a2");
+    }
+    tyre(-8.8, -1.8);
+    tyre(-5.8, -1.2);
+    tyre(7.1, 0.15);
+    shape(
+      [
+        [-12, -4.5],
+        [-7, -7.2],
+        [5, -4.2],
+        [0.8, -1.8],
+      ],
+      "#b1a282",
+    );
+    shape(
+      [
+        [-12, -4.4],
+        [0.8, -1.8],
+        [0.8, -0.8],
+        [-12, -3.4],
+      ],
+      "#866d51",
+    );
+    const type = cargoTypes[load.item] || "packaged",
+      full = fraction(cargoCount / Math.max(1, load.qty));
+    if (type === "liquid") {
+      shape(
+        [
+          [-11, -4.9],
+          [-11, -7.9],
+          [-8.5, -10],
+          [-5.5, -10.3],
+          [3, -8.4],
+          [4.2, -6.5],
+          [3.6, -4.8],
+          [1, -3.8],
+        ],
+        "#91a6a7",
+      );
+      line(...p(-9.6, -8.5), ...p(1.9, -6), "#d2d5c0", 1.1);
+      for (const u of [-7.3, -1]) line(...p(u, -9), ...p(u, -5), "#667f80", 0.65);
+      rect(...p(-5, -10.4), 2, 0.7, "#687a75");
+    } else {
+      if (cargoCount) {
+        const slots = Math.ceil(full * 3);
+        for (let i = 0; i < slots; i++) {
+          const [xx, yy] = p(-8 + i * 3.55, -4 + i * 0.65);
+          yardPallet(
+            xx,
+            yy,
+            load.item,
+            Math.max(1, Math.ceil(cargoCount / slots)),
+            Math.max(1, Math.ceil(load.qty / 3)),
+          );
+        }
+      }
+      line(...p(-12, -5.7), ...p(0.2, -3.2), "#a68b64", 1);
+      for (let i = 0; i < 4; i++)
+        line(
+          ...p(-11 + i * 3.5, -4.0 + i * 0.67),
+          ...p(-11 + i * 3.5, -6.2 + i * 0.67),
+          "#6f725e",
+          0.65,
+        );
+    }
+    shape(
+      [
+        [1, -6.8],
+        [5.2, -8.7],
+        [9.6, -6.2],
+        [11.4, -2.3],
+        [7.4, -0.1],
+        [1, -2.8],
+      ],
+      tone[0],
+    );
+    shape(
+      [
+        [1, -6.8],
+        [5.2, -8.8],
+        [9.3, -6.7],
+        [5.5, -4.9],
+      ],
+      tone[1],
+    );
+    shape(
+      [
+        [5.6, -5],
+        [9.2, -6.6],
+        [10.4, -4.5],
+        [6.9, -3.2],
+      ],
+      "#b3c8bd",
+    );
+    shape(
+      [
+        [2.4, -6.2],
+        [4.6, -5.4],
+        [5.4, -3.7],
+        [2.4, -4.7],
+      ],
+      "#819faa",
+    );
+    line(...p(2.3, -3.5), ...p(4.6, -2.8), "#dfb37b", 0.65);
+    rect(...p(10, -2.4), 1.3, 0.8, "#e8d5a1");
+    if (type === "liquid") {
+      line(...p(-9.8, -5.4), ...p(-4.5, -4.2), "#4f6566", 0.85);
+      if (full)
+        line(
+          ...p(-9.8, -5.4),
+          ...p(-9.8 + full * 5.3, -5.4 + full * 1.2),
+          "#d8bc78",
+          0.7,
+        );
+    }
+  }
+  function yardLamp(x, y, busy, blocked) {
+    rect(x - 0.9, y - 5.5, 2, 5.6, "#57675e");
+    rect(x - 1.5, y - 9.5, 3.2, 5, "#3c4944");
+    const lights = blocked
+      ? ["#dc835b", "#856f4f", "#5e7365"]
+      : busy
+        ? ["#806e5d", "#f1c975", "#617361"]
+        : ["#796960", "#877b59", "#a9cd86"];
+    for (let i = 0; i < 3; i++)
+      rect(x - 0.8, y - 8.8 + i * 1.28, 1.6, 0.76, lights[i]);
+  }
+  function yardFleet(yard, levels, selected, quiet, focusBay) {
+    const byId = new Map(yard.loads.map((load) => [load.id, load])),
+      entries = [],
+      paint = [];
+    if (!levels.depot) return entries;
+    const queue = yard.loads
+      .filter(
+        (load) =>
+          load.local &&
+          (load.phase === "wait-load" || load.phase === "wait-unload"),
+      )
+      .sort(
+        (a, b) =>
+          a.queuePosition - b.queuePosition ||
+          a.queuedAt - b.queuedAt ||
+          b.wait - a.wait,
+      );
+    const localsStaged = yard.loads.filter(
+      (load) =>
+        load.local &&
+        ["staged", "legacy-staged", "wait-load"].includes(load.phase) &&
+        !purchaseTrip(load),
+    );
+    const occupied = yard.baySlots.filter((b) => b.loadId != null),
+      forked = yard.forkSlots.filter((f) => f.loadId != null);
+    const blocked =
+      queue.length > 0 &&
+      (occupied.length === yard.bays || forked.length === yard.forklifts);
+    function actor(type, id, x, y, rx, ry, load = null, extra = {}) {
+      const e = { type, id, x, y, rx, ry, load, ...extra };
+      entries.push(e);
+      return e;
+    }
+    function add(y, fn) {
+      paint.push({ y, fn });
+    }
+    function selectedRing(x, y, r) {
+      const corners = [
+        [x - r, y - r * 0.22],
+        [x + 1, y + r * 0.32],
+        [x + r, y - r * 0.1],
+        [x - 1, y - r * 0.58],
+      ];
+      for (let i = 0; i < 4; i++)
+        dashed(corners[i], corners[(i + 1) % 4], 3.4, 2.1, "#f3d381", 0.8);
+    }
+    const railStock = Math.max(1, Math.min(3, levels.depot + 1));
+    train(92, 1, railStock, 0);
+    yardLamp(139.3, 216.1, queue.length > 0, blocked);
+    for (const slot of yard.baySlots) {
+      const [x, y] = serviceStand(slot.id),
+        load = byId.get(slot.loadId);
+      const forkItems = yard.forkSlots.filter(
+        (f) => f.loadId != null && f.loadId === slot.loadId,
+      );
+      const busy = !!load,
+        hold = busy && !load.positioning && !forkItems.length;
+      // Bay plates remain selectable even when a truck fills the berth.
+      actor("bay", slot.id, x - 10.4, y - 14.5, 6.2, 5.5, load, {
+        busy,
+        hold,
+        bay: slot.id,
+      });
+      add(y + 1, () => {
+        if (slot.id === focusBay) selectedRing(x, y, 16);
+        yardLamp(x + 10.6, y - 4.5, busy, hold);
+      });
+      if (!load) continue;
+      const done = handlingUnits(load),
+        unload = slot.mode === "unload";
+      const onTruck = unload ? load.qty - done : done,
+        atDoor = unload ? done : load.qty - done;
+      const rack = [x - 15, y - 4.5],
+        nose = [x, y];
+      actor("truck", load.id, x, y - 4.5, 12, 7, load, {
+        bay: slot.id,
+        done,
+        hold,
+      });
+      add(y - 2, () => yardPallet(...rack, load.item, atDoor, load.qty));
+      add(y, () => {
+        if (load.id === selected) selectedRing(x, y, 14);
+        yardRig(...nose, 1, load, onTruck);
+      });
+      for (const [i, f] of forkItems.entries()) {
+        const trips = Math.max(1, Math.min(6, Math.ceil(load.qty / 3))),
+          p = fraction(load.handledUnits / load.qty);
+        const period = quiet ? 0.4 : (p * trips + i / forkItems.length) % 1;
+        const progress = period < 0.5 ? period * 2 : (1 - period) * 2;
+        const path =
+          i === 0
+            ? mix([rack[0] - 7, rack[1] + 2], [x - 12.8, y + 0.3], progress)
+            : mix([x + 8, y + 4], [x + 2, y + 1], progress);
+        const forkCargo = unload ? period > 0.5 : period < 0.5;
+        add(path[1] + 1, () =>
+          forklift(
+            ...path,
+            (period < 0.5 ? 1 : -1) * (i === 0 ? 1 : -1),
+            Math.sin(progress * Math.PI) * 0.8,
+            forkCargo ? load.item : null,
+          ),
+        );
+      }
+    }
+    for (const [i, l] of queue.entries()) {
+      const [x, y] = waitingStand(i);
+      actor("truck", l.id, x, y - 4.5, 12, 7, l, { waitIndex: i + 1 });
+      add(y, () => {
+        if (l.id === selected) selectedRing(x, y, 14);
+        yardRig(x, y, 1, l, l.phase === "wait-unload" ? l.qty : 0);
+        rect(x + 10.5, y - 1.55, 1, 0.55, "#e9bc66");
+      });
+    }
+    for (const [i, l] of localsStaged.entries()) {
+      const [x, y] = stagedStand(i);
+      if (l.phase !== "wait-load")
+        actor("truck", l.id, x, y - 3.6, 4.6, 4.6, l, { pallet: true });
+      add(y, () => {
+        if (l.id === selected) selectedRing(x, y, 6.3);
+        yardPallet(x, y, l.item, l.qty, l.qty);
+      });
+    }
+    for (const row of yard.loads) {
+      if (row.phase === "travel" || row.phase === "legacy-travel") {
+        const pos = onPath(yardRoute(row), fraction(row.travelProgress)),
+          [x, y, dir] = pos;
+        actor("truck", row.id, x, y - 4.5, 12, 7, row);
+        add(y, () => {
+          if (row.id === selected) selectedRing(x, y, 14);
+          yardRig(x, y, dir, row, row.qty);
+        });
+      } else if (
+        ["staged", "legacy-staged"].includes(row.phase) &&
+        purchaseTrip(row) &&
+        row.id === selected
+      ) {
+        // Collection requests wait offsite. Their selection points to the
+        // dispatch window until a carrier is assigned and enters the map.
+        actor("truck", row.id, 115, 213, 5.4, 5, row, { offsite: true });
+      }
+    }
+    for (const f of yard.forkSlots)
+      if (f.loadId == null) {
+        const x = 229 + (f.id - 1) * 6.2,
+          y = 215.5 - (f.id - 1) * 1.4;
+        add(y, () => forklift(x, y, -1, 0, null));
+      }
+    paint.sort((a, b) => a.y - b.y);
+    for (const a of paint) a.fn();
+    return entries;
+  }
+  function yardBadges(dest, view, dpr, show, selected, focusBay) {
+    const entries = view.yardEntries,
+      painted = [];
+    const badges = entries.filter(
+      (e) =>
+        (e.type === "truck" && e.id === selected) ||
+        ((show || e.id === focusBay) && e.type === "bay") ||
+        (show && e.waitIndex === 1 && !selected),
+    );
+    badges.sort(
+      (a, b) =>
+        Number(b.type === "truck" && b.id === selected) -
+        Number(a.type === "truck" && a.id === selected),
+    );
+    dest.save();
+    dest.setTransform(dpr, 0, 0, dpr, 0, 0);
+    dest.font = "600 10px Arial,sans-serif";
+    dest.textBaseline = "middle";
+    for (const entry of badges) {
+      const { load } = entry,
+        x = (entry.x - view.left) * view.scale,
+        y = (entry.y - view.top) * view.scale;
+      if (x < -5 || x > view.w + 5 || y < -5 || y > view.h + 5) continue;
+      let label, colour;
+      if (entry.type === "bay") {
+        if (load?.id === selected) continue;
+        label =
+          "B" +
+          entry.id +
+          " · " +
+          (entry.hold
+            ? "Lift wait"
+            : load?.positioning
+              ? "Docking"
+              : load
+                ? handlingUnits(load) + "/" + load.qty
+                : "Idle");
+        colour =
+          entry.id === focusBay
+            ? "#f2d487"
+            : entry.hold
+              ? "#dda16c"
+              : load
+                ? "#e5c16e"
+                : "#a8c996";
+      } else {
+        const state = entry.offsite
+          ? "Offsite"
+          : entry.pallet
+            ? "Staged"
+            : entry.waitIndex
+              ? "Queue " + entry.waitIndex
+              : entry.bay
+                ? "B" + entry.bay
+                : "Road";
+        const qty = entry.bay
+          ? handlingUnits(load) + "/" + load.qty
+          : load.qty + "u";
+        label =
+          entry.id === selected
+            ? state +
+              " · " +
+              (Number.isInteger(load.bookingId)
+                ? "Order " + load.bookingId + " · "
+                : "") +
+              load.id +
+              " · " +
+              qty
+            : state + " · " + qty;
+        colour = entry.id === selected ? "#f2d487" : "#dfb275";
+      }
+      const width = dest.measureText(label).width + 10,
+        height = 15;
+      const candidates = [];
+      for (const dy of [0, -17, 15, -32])
+        for (const dx of [0, width * 0.45, -width * 0.45]) {
+          const xx = Math.max(
+            2,
+            Math.min(view.w - width - 2, x - width * 0.5 + dx),
+          );
+          const yy = y - 9 * view.scale - height + dy;
+          if (yy < 2 || yy + height > view.h - 2) continue;
+          const blocked = [
+            { x: 0, y: 0, w: 75, h: 29 },
+            { x: 0, y: view.h - 30, w: 115, h: 30 },
+            ...painted,
+          ].some(
+            (b) =>
+              xx < b.x + b.w + 2 &&
+              xx + width > b.x - 2 &&
+              yy < b.y + b.h + 2 &&
+              yy + height > b.y - 2,
+          );
+          if (blocked) continue;
+          const onActor = entries.some((e) => {
+            const sx = (e.x - view.left) * view.scale,
+              sy = (e.y - view.top) * view.scale;
+            return (
+              sx > xx - 4 &&
+              sx < xx + width + 4 &&
+              sy > yy - 6 &&
+              sy < yy + height + 6
+            );
+          });
+          if (!onActor) candidates.push([xx, yy]);
+        }
+      if (!candidates.length) {
+        if (entry.id !== selected) continue;
+        candidates.push([Math.max(2, view.w - width - 4), 3]);
+      }
+      const [left, top] = candidates[0];
+      dest.strokeStyle = "#758777";
+      dest.lineWidth = 1;
+      dest.beginPath();
+      dest.moveTo(x, y - 1.4 * view.scale);
+      dest.lineTo(left + width / 2, top + height);
+      dest.stroke();
+      dest.fillStyle = "#283a35";
+      dest.fillRect(left, top, width, height);
+      dest.fillStyle = colour;
+      dest.fillRect(left, top, 2, height);
+      dest.fillStyle = "#f3f1dd";
+      dest.fillText(label, left + 5, top + height / 2 + 0.3);
+      entry.labelBox = { x: left, y: top, w: width, h: height };
+      painted.push(entry.labelBox);
+    }
+    dest.restore();
+  }
   function steam(x, y, t, k = 1) {
     for (let i = 0; i < 4; i++) {
       const f = (t * 0.18 + i * 0.24) % 1,
@@ -2384,9 +3073,46 @@
       canvas.height = round(h * dpr);
     }
     const zoom = Math.max(0.68, Math.min(2.4, Number(state.zoom) || 1));
-    const scale = Math.min(Math.max(w / 480, h / 267), w / 325) * zoom,
-      left = 272 - w / scale / 2,
-      top = 141 - h / scale / 2;
+    const yard = state.yard ?? null,
+      selected = state.focusTruck ?? null,
+      focus = !!yard && !!state.yardFocus;
+    const queueCount = yard?.queued || 0;
+    const minX = focus
+      ? Math.max(
+          35,
+          Math.min(104, waitingStand(Math.max(0, queueCount - 1))[0] - 16),
+        )
+      : 0;
+    const maxX = focus ? Math.max(213, serviceStand(yard.bays)[0] + 26) : 0;
+    const scale = focus
+      ? Math.min((w - 8) / (maxX - minX), h / 86) * zoom
+      : Math.min(Math.max(w / 480, h / 267), w / 325) * zoom;
+    let centerX = focus ? (minX + maxX) / 2 : 272,
+      centerY = focus ? 222 : 141;
+    if (focus && selected != null) {
+      const selectedLoad = yard.loads.find((l) => l.id === selected);
+      // A selected truck may travel out along the county road. Keep the active
+      // camera on it only when it would leave the depot's visible floor.
+      const position =
+        selectedLoad &&
+        (["travel", "legacy-travel"].includes(selectedLoad.phase)
+          ? onPath(yardRoute(selectedLoad), fraction(selectedLoad.travelProgress))
+          : selectedLoad.local && selectedLoad.blockedBy === "bay"
+            ? waitingStand(Math.max(0, selectedLoad.queuePosition - 1))
+            : null);
+      if (position) {
+        const [x, y] = position;
+        if (
+          Math.abs(x - centerX) > (w / scale) * 0.36 ||
+          Math.abs(y - centerY) > (h / scale) * 0.33
+        ) {
+          centerX = x;
+          centerY = y - 2;
+        }
+      }
+    }
+    const left = centerX - w / scale / 2,
+      top = centerY - h / scale / 2;
     const received = Number.isFinite(state.time)
       ? state.time
       : performance.now() / 1000;
@@ -2410,14 +3136,28 @@
       received,
       paused,
     });
-    const backing = scene(r, levels);
+    const backing = scene(r, levels, yard ? yard.bays : null);
     if (!frame) frame = surface();
     use(frame);
     ctx.drawImage(backing, -OX, -OY, W, H);
     const shipments = Array.isArray(state.shipments)
       ? state.shipments.filter((trip) => trip && trip.active !== false)
       : [];
-    if (state.routes) traceRoutes(levels, shipments);
+    if (state.routes) {
+      if (!yard || !focus) traceRoutes(levels, yard ? [] : shipments);
+      if (yard) {
+        const moving = yard.loads.find(
+          (l) =>
+            (!selected || l.id === selected) &&
+            ["travel", "legacy-travel"].includes(l.phase),
+        );
+        if (moving) {
+          const path = yardRoute(moving);
+          for (let i = 1; i < path.length; i++)
+            dashed(path[i - 1], path[i], 8, 2.2, "#d4bd78", 1);
+        }
+      }
+    }
     const running = (name) => levels[name] && !!state.running?.[name];
     const worksActive = ["mill", "creamery", "bakery", "packing"].some(running);
     if (levels.power && worksActive) {
@@ -2479,7 +3219,11 @@
       );
     }
     plantSignals(levels, state.plantState, running, t, shipments);
-    drawFreight(levels, shipments);
+    const viewport = cameras.get(canvas);
+    viewport.yardEntries = yard
+      ? yardFleet(yard, levels, selected, motionLimit.matches, state.focusBay)
+      : [];
+    if (!yard) drawFreight(levels, shipments);
     shiftLight(state.climate, levels);
     const dest = canvas.getContext("2d");
     dest.setTransform(1, 0, 0, 1, 0, 0);
@@ -2498,6 +3242,7 @@
       canvas.width,
       canvas.height,
     );
+    if (yard) yardBadges(dest, viewport, dpr, focus, selected, state.focusBay);
   }
   function anchorPosition(key, v) {
     const l = lots[key],
@@ -2535,5 +3280,42 @@
     }
     return result;
   }
-  window.FactoryWorld = { draw, anchors, hit };
+  function yardAnchors(canvas) {
+    const v = cameras.get(canvas),
+      result = { trucks: {}, bays: {} };
+    if (!v) return result;
+    for (const e of v.yardEntries || []) {
+      const xy = { x: (e.x - v.left) * v.scale, y: (e.y - v.top) * v.scale };
+      if (e.type === "truck") result.trucks[e.id] = xy;
+      else result.bays[e.id] = xy;
+    }
+    return result;
+  }
+  function yardHit(canvas, clientX, clientY) {
+    const v = cameras.get(canvas);
+    if (!v) return null;
+    const box = canvas.getBoundingClientRect(),
+      px = clientX - box.left,
+      py = clientY - box.top;
+    const x = px / v.scale + v.left,
+      y = py / v.scale + v.top;
+    let best = 1,
+      result = null,
+      label = null;
+    for (const e of v.yardEntries || []) {
+      const b = e.labelBox,
+        hit = { kind: e.type, id: e.id };
+      if (b && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h)
+        label = hit;
+      const score =
+        ((x - e.x) / Math.max(4.5 / v.scale, e.rx)) ** 2 +
+        ((y - e.y) / Math.max(5 / v.scale, e.ry)) ** 2;
+      if (score < best) {
+        best = score;
+        result = hit;
+      }
+    }
+    return best < 0.09 ? result : label || result;
+  }
+  window.FactoryWorld = { draw, anchors, hit, yardAnchors, yardHit };
 })();

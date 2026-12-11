@@ -41,6 +41,16 @@
       ">" +
       text +
       "</button>";
+    const production = root.FarmProductionUI.create({
+      state,
+      district: () => district,
+      fmt,
+      esc,
+      action,
+      after: ctx.after,
+      repaint: render,
+      put,
+    });
     const plantButton = (k, label, style = "secondary") =>
       '<button class="' +
       style +
@@ -164,6 +174,7 @@
     function localNav() {
       const tabs = [
         ["map", "map", "District map"],
+        ["schedule", "contract", "Dispatch board"],
         ["freight", "haul", "Freight desk"],
         ["office", "ledger", "Head office"],
         ["flow", "activity", "Flow report"],
@@ -298,6 +309,7 @@
                 )
               : "")
           : "") +
+        tab("schedule", "Compare buyer offers", "secondary compact") +
         (!d.booked
           ? action("book", "Book freight order", "", "", "contract-action")
           : detailed
@@ -391,12 +403,24 @@
           )
         : tab("flow", "Inspect production flow", "secondary compact");
     }
-    function mapFrame() {
+    function yardVisible() {
       return (
-        '<section class="map-card works-map-frame"><div class="map-scene works-scene"><canvas id="factory-world" aria-label="Industrial district. Select a plant on the map or in the facility list."></canvas>' +
+        view === "freight" ||
+        (view === "schedule" && production.section() === "yard")
+      );
+    }
+    function mapFrame() {
+      const label = yardVisible()
+        ? "Loading yard. Select a truck or bay on the map or in the Vehicles list."
+        : "Industrial district. Select a plant on the map or in the facility list.";
+      return (
+        '<section class="map-card works-map-frame"><div class="map-scene works-scene"><canvas id="factory-world" aria-label="' +
+        label +
+        '"></canvas>' +
         '<div class="map-top"><span class="map-badge">' +
         icon("map") +
-        "District map</span>" +
+        (yardVisible() ? "Loading yard" : "District map") +
+        "</span>" +
         action("routes", icon("route") + " Routes", "", "", "map-control") +
         '</div><div class="map-bottom"><div class="zoom-controls">' +
         action("zoomout", "−", "", "", "zoom-btn") +
@@ -564,6 +588,10 @@
           ) +
           "</div>";
       }
+      if (d.owned && p.level && k === "depot")
+        detail += production.yardControls();
+      if (d.owned && p.level && I.lines.includes(k))
+        detail += production.lineQueue(k);
       const benefit =
         k === "power"
           ? "Adds three power units."
@@ -942,28 +970,6 @@
         qty = I.loadSize(d),
         source = s.stock[k] || 0,
         available = I.space(s, district);
-      const list = d.freight
-        .map(
-          (t) =>
-            '<div class="load-row"><div class="between"><b>' +
-            I.names[t.item] +
-            " × " +
-            t.qty +
-            '</b><span class="badge">' +
-            (t.active ? "In transit" : "Queued") +
-            "</span></div><small>" +
-            {
-              farm: "Farm pickup",
-              supplier: "Grower shipment",
-              transfer: "To " + (I.regions[t.to]?.name || ""),
-              contract: "Freight contract",
-              sale: "Spot sale",
-            }[t.kind] +
-            "</small>" +
-            gauge(t.time / t.duration, "Freight trip") +
-            "</div>",
-        )
-        .join("");
       const owned = I.regions
         .map((r, i) => [i, r.name])
         .filter(([i]) => i !== district && ind().regions[i].owned);
@@ -1088,12 +1094,7 @@
             .join("") +
           "</div></section>",
         order: () => tender(true) + trace(),
-        board: () =>
-          '<section class="sheet"><div class="sheet-head"><h2>Freight board</h2><span>' +
-          d.freight.length +
-          " loads</span></div>" +
-          (list || line("Vehicles are waiting at the depot.")) +
-          "</section>",
+        board: () => production.yardPanel(),
       };
       return (
         sections(freightSections, freightSection) + parts[freightSection]()
@@ -1227,11 +1228,15 @@
     }
     function go(region = 0, destination = "map", plantKey = null) {
       const index = Number(region);
+      if (index !== district || destination !== view)
+        production.clearForecast();
       district =
         Number.isInteger(index) && index >= 0 && index < I.regions.length
           ? index
           : 0;
-      view = ["map", "freight", "office", "flow"].includes(destination)
+      view = ["map", "schedule", "freight", "office", "flow"].includes(
+        destination,
+      )
         ? destination
         : "map";
       selectedPlant = Object.hasOwn(I.facilities, plantKey) ? plantKey : null;
@@ -1241,16 +1246,25 @@
         ? '<section class="sheet works-focus"><button type="button" class="secondary compact" data-work="closePlant">Back to district</button>' +
           plant(selectedPlant) +
           "</section>"
-        : view === "map"
-          ? map()
-          : view === "office"
-            ? office()
-            : view === "freight"
-              ? freight()
-              : flow();
+        : view === "schedule"
+          ? local().owned
+            ? production.render()
+            : lease()
+          : view === "map"
+            ? map()
+            : view === "office"
+              ? office()
+              : view === "freight"
+                ? freight()
+                : flow();
       put(
         document.getElementById("industry-page"),
-        regionNav() + localNav() + mapFrame() + content,
+        regionNav() +
+          localNav() +
+          (view !== "schedule" || production.section() === "yard"
+            ? mapFrame()
+            : "") +
+          content,
       );
     }
     function draw(time) {
@@ -1269,7 +1283,8 @@
       const machines = d.plants;
       const plantFor = (k) =>
         I.recipes[k]?.plant ||
-        Object.values(I.recipes).find((r) => Object.hasOwn(r.input, k))?.plant ||
+        Object.values(I.recipes).find((r) => Object.hasOwn(r.input, k))
+          ?.plant ||
         "depot";
       const shipments = active.map((t) => ({
         from: t.to === district ? "depot" : plantFor(t.item),
@@ -1288,6 +1303,10 @@
         ),
         running: jobs,
         plantState: machines,
+        yard: I.yard.view(state().industry.regions, district),
+        yardFocus: yardVisible(),
+        focusTruck: production.truck(),
+        focusBay: production.bay(),
         shipments,
         zoom,
         routes,
@@ -1295,6 +1314,7 @@
       });
     }
     function click(b) {
+      if (production.click(b)) return true;
       if (b.dataset.workSection) {
         const key = b.dataset.workSection;
         if (view === "flow" && Object.hasOwn(flowSections, key))
@@ -1355,15 +1375,18 @@
             Math.min(1.45, zoom + (verb === "zoomin" ? 0.15 : -0.15)),
           );
           ctx.after("");
-        } else
+        } else {
+          production.clearForecast();
           ctx.after(
             I.action(state(), district, verb, b.dataset.k, b.dataset.v),
           );
+        }
         return true;
       }
       return false;
     }
     function change(b) {
+      if (production.change(b)) return true;
       if (!b.dataset.workSelect) return false;
       const verb = b.dataset.workSelect;
       b.blur();
@@ -1373,6 +1396,7 @@
       else if (verb === "good") freightGood = b.value;
       else if (verb === "destination") destination = Number(b.value);
       else {
+        production.clearForecast();
         ctx.after(I.action(state(), district, verb, b.dataset.k, b.value));
         return true;
       }
@@ -1380,6 +1404,14 @@
       return true;
     }
     function hit(canvas, x, y) {
+      const hit = root.FactoryWorld?.yardHit?.(canvas, x, y);
+      if (hit) {
+        production.chooseYard(hit.kind, hit.id);
+        freightSection = "board";
+        ctx.goRoute("industry/" + district + "/freight");
+        ctx.after("");
+        return;
+      }
       const k = root.FactoryWorld?.hit(canvas, x, y);
       if (k) ctx.open("plant", k);
     }
@@ -1394,6 +1426,7 @@
       plant,
       reset() {
         go();
+        production.reset();
         freightSection = "cargo";
         flowSection = "lines";
         freightGood = "wheat";

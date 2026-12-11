@@ -5990,6 +5990,342 @@ html.embedded-game #dialog .dialog-shell { max-height: calc(100dvh - 14px); }
     
     
     
+    <style>#industry-page {
+  --pr-surface: #25352c;
+  --pr-inset: #1f2d26;
+  --pr-edge: #506352;
+  --pr-ink: #edf1e2;
+  --pr-dim: #bdc9b5;
+  --pr-accent: #e2c980;
+  --pr-on: #c8dca6;
+}
+#industry-page .pr-board,
+#industry-page .pr-card {
+  min-width: 0;
+  color: var(--pr-ink);
+  background: var(--pr-surface);
+  font: 400 12px/1.42 var(--sans, system-ui, sans-serif);
+}
+.pr-board {
+  container-type: inline-size;
+}
+#industry-page .pr-board :is(h2, h3, h4, p, dl, dd),
+#industry-page .pr-card :is(h3, h4, p, dl, dd) {
+  margin: 0;
+}
+.pr-mast {
+  padding: 9px 10px 7px;
+  border-top: 2px solid #c1a76a;
+}
+.pr-mast small,
+.pr-card header small,
+.pr-choice small,
+.pr-queue li small {
+  display: block;
+  color: var(--pr-dim);
+  font-size: 11px;
+}
+#industry-page .pr-mast h2 {
+  color: var(--pr-ink);
+  font: 650 20px/1.18 var(--serif, Georgia, serif);
+}
+#industry-page .pr-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px 8px;
+  background: #1e2c23;
+  border-block: 1px solid var(--pr-edge);
+}
+#workspace-dock #industry-page .pr-button,
+#industry-page .pr-choice {
+  min-height: 28px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid #627563;
+  box-shadow: none;
+  border-radius: 4px;
+  background: #344b38;
+  color: #edf2e3;
+  white-space: normal;
+  overflow-wrap: normal;
+  font: 600 12px/1.3 var(--sans, system-ui);
+}
+#workspace-dock #industry-page .pr-button:hover:enabled,
+#industry-page .pr-choice:hover:enabled {
+  background: #405742;
+  border-color: #97ad88;
+}
+#workspace-dock #industry-page .pr-primary,
+#workspace-dock #industry-page .pr-button[aria-pressed="true"] {
+  color: #243629;
+  background: var(--pr-on);
+  border-color: #b5cd97;
+}
+#workspace-dock #industry-page .pr-primary:hover:enabled,
+#workspace-dock #industry-page .pr-button[aria-pressed="true"]:hover {
+  color: #1e3223;
+  background: #d4e7ad;
+}
+#workspace-dock #industry-page .pr-button:disabled {
+  opacity: 0.53;
+}
+#workspace-dock #industry-page .pr-tabs .pr-button {
+  font-size: 11px;
+  padding: 3px 2px;
+}
+#industry-page .pr-card,
+#industry-page .pr-list {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--pr-edge);
+}
+#industry-page .pr-list header,
+#industry-page .pr-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 5px;
+}
+#industry-page .pr-list header:not(:first-child) {
+  margin-top: 10px;
+}
+#industry-page .pr-card h3,
+#industry-page .pr-list h3 {
+  font: 650 15px/1.25 var(--sans, system-ui);
+  color: var(--pr-ink);
+}
+#industry-page .pr-tag {
+  display: inline-block;
+  flex: none;
+  border: 1px solid #738365;
+  border-radius: 3px;
+  color: #e0e9cb;
+  padding: 1px 5px;
+  font: 600 10px/1.45 var(--mono, monospace);
+}
+#industry-page .pr-choice {
+  width: 100%;
+  display: flex;
+  gap: 7px;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  padding: 5px 7px;
+  margin: 2px 0;
+  background: #2b3d30;
+  border-color: #435a49;
+}
+#industry-page .pr-choice > span {
+  min-width: 0;
+}
+#industry-page .pr-choice > span:last-child {
+  flex: none;
+  max-width: 44%;
+  text-align: right;
+}
+#industry-page .pr-choice[aria-pressed="true"] {
+  background: #3c5036;
+  border-color: #aaad75;
+  box-shadow: inset 3px 0 #ddc578;
+}
+#industry-page .pr-choice b {
+  color: var(--pr-ink);
+  font-size: 12px;
+}
+#industry-page .pr-choice strong {
+  color: var(--pr-accent);
+  font-variant-numeric: tabular-nums;
+}
+#industry-page .pr-select {
+  display: grid;
+  gap: 3px;
+  margin: 5px 0;
+  color: var(--pr-dim);
+  font-size: 11px;
+  font-weight: 600;
+}
+#industry-page .pr-select select {
+  border: 1px solid #687f68;
+  border-radius: 3px;
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  background: #263a2d;
+  color: var(--pr-ink);
+  padding: 3px 5px;
+}
+#industry-page .pr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 0;
+}
+#industry-page .pr-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 6px 0;
+  gap: 0 10px;
+}
+.pr-metrics > div {
+  min-width: 0;
+  padding: 4px 0;
+  border-top: 1px solid #485a48;
+}
+#industry-page .pr-metrics dt {
+  color: var(--pr-dim);
+  font-size: 11px;
+}
+#industry-page .pr-metrics dd {
+  color: var(--pr-ink);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+#industry-page .pr-note,
+#industry-page .pr-stage p {
+  margin: 4px 0;
+  color: var(--pr-dim);
+  font-size: 11px;
+  line-height: 1.4;
+}
+#industry-page .pr-cause {
+  margin: 5px 0;
+  padding: 5px 7px;
+  border-left: 2px solid var(--pr-accent);
+  background: #3a4232;
+  color: #f2e7c5;
+  font-size: 12px;
+}
+.pr-table {
+  width: 100%;
+  margin: 7px 0;
+  border-collapse: collapse;
+}
+#industry-page .pr-table th,
+#industry-page .pr-table td {
+  color: var(--pr-ink);
+  font-size: 11px;
+  padding: 3px 2px;
+  border-bottom: 1px solid #465847;
+  text-align: right;
+}
+#industry-page .pr-table thead th {
+  font-size: 10px;
+  font-weight: 550;
+  color: var(--pr-dim);
+}
+#industry-page .pr-table th:first-child {
+  text-align: left;
+}
+#industry-page .pr-timeline,
+#industry-page .pr-comparison {
+  margin-top: 9px;
+  border-top: 1px solid var(--pr-edge);
+  padding-top: 6px;
+}
+#industry-page .pr-timeline h4,
+#industry-page .pr-comparison h4 {
+  margin: 0 0 5px;
+  color: var(--pr-ink);
+  font-size: 12px;
+}
+.pr-stage {
+  padding: 4px 0;
+}
+.pr-stage > div:first-child,
+.pr-compare-key,
+.pr-now {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.pr-stage small,
+.pr-compare-key {
+  color: var(--pr-dim);
+  font-size: 10px;
+}
+.pr-track {
+  position: relative;
+  height: 6px;
+  background: #16251c;
+  border-radius: 2px;
+  margin: 3px 0;
+}
+.pr-track i {
+  position: absolute;
+  height: 100%;
+  border-radius: 2px;
+  background: #a7c68f;
+}
+.pr-stage[data-stage="field"] i {
+  background: #a2b376;
+}
+.pr-stage[data-stage="supply"] i {
+  background: #d3b775;
+}
+.pr-stage[data-stage="dock"] i {
+  background: #d49e74;
+}
+.pr-stage[data-stage="delivery"] i {
+  background: #9bbdc8;
+}
+.pr-comparison article,
+.pr-receipt {
+  padding: 4px 0;
+  border-top: 1px solid #4d5e4c;
+}
+.pr-comparison article > div,
+.pr-compare-key {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.pr-queue ol {
+  margin: 4px 0;
+  padding-left: 1.6em;
+}
+.pr-queue li {
+  padding: 4px 0;
+  border-bottom: 1px solid #425343;
+}
+.pr-loads {
+  margin-top: 6px;
+}
+#industry-page .pr-board > .pr-select {
+  padding: 4px 10px;
+}
+@container (max-width:265px) {
+  #industry-page .pr-card,
+  #industry-page .pr-list {
+    padding-inline: 7px;
+  }
+  #workspace-dock #industry-page .pr-button {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+}
+
+.pr-deadline {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--pr-dim);
+  font-size: 11px;
+  padding: 2px 0;
+}
+.pr-deadline strong {
+  color: var(--pr-accent);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+</style>
+    
+    
+    
+    
     
     
     
@@ -8265,11 +8601,39 @@ if (window.self !== window.top) {
     (s.industry?.regions || []).forEach((d, i) => tallyAll(i, d.stock));
     return count;
   }
+  // The farm has one county contract. A district can have multiple buyers
+  // receiving the same product at different historical costs.
+  const bookingKey = (site, id) => site + ":" + id;
+  function deliveryOrders(d) {
+    if (!d?.production) return [];
+    const rows = [...d.production.bookings];
+    if (d.booked && d.production.primaryId)
+      rows.push({ id: d.production.primaryId, delivered: d.delivered });
+    return rows;
+  }
+  function migrateBookingCosts(s) {
+    const a = s.costing;
+    if (
+      !a ||
+      a.bookingPending !== undefined ||
+      !s.industry?.regions.some((d) => d.production)
+    )
+      return;
+    a.bookingPending = {};
+    for (const [i, d] of s.industry.regions.entries()) {
+      const id = d.production?.primaryId;
+      if (d.booked && id && a.pending[i] && Object.keys(a.pending[i]).length) {
+        a.bookingPending[bookingKey(i, id)] = a.pending[i];
+        a.pending[i] = {};
+      }
+    }
+  }
   function open(s, restart = false) {
     if (s.costing && !restart) {
       // Older ledgers already track lifetime sales, but have no production history.
       if (s.costing.enterprise === undefined)
         s.costing.enterprise = { from: s.elapsed, rows: {} };
+      migrateBookingCosts(s);
       return s.costing;
     }
     const balances = physicalStock(s),
@@ -8283,15 +8647,26 @@ if (window.self !== window.top) {
         add(pending[site], key, qty, 0);
     }
     openingDeliveries("farm", s.contract?.delivered);
-    (s.industry?.regions || []).forEach((d, i) =>
-      openingDeliveries(i, d.delivered),
-    );
+    const bookingPending = {};
+    (s.industry?.regions || []).forEach((d, i) => {
+      if (!d.production) return openingDeliveries(i, d.delivered);
+      for (const order of deliveryOrders(d)) {
+        const lots = {};
+        for (const [key, qty] of Object.entries(order.delivered))
+          add(lots, key, qty, 0);
+        if (Object.keys(lots).length)
+          bookingPending[bookingKey(i, order.id)] = lots;
+      }
+    });
     s.costing = {
       version: 1,
       openedAt: s.elapsed,
       openingCash: s.cash,
       stock,
       pending,
+      ...(s.industry?.regions.some((d) => d.production)
+        ? { bookingPending }
+        : {}),
       flows: emptyFlows(),
       assets: [],
       shifts: [],
@@ -8402,12 +8777,19 @@ if (window.self !== window.top) {
     current.revenue += revenue;
     current.cogs += basis;
   }
-  function deliver(s, site, item, qty, basis) {
-    add(open(s).pending[site], item, qty, basis);
+  function deliver(s, site, item, qty, basis, bookingId) {
+    const a = open(s);
+    if (bookingId == null) return add(a.pending[site], item, qty, basis);
+    const key = bookingKey(site, bookingId);
+    a.bookingPending ??= {};
+    add((a.bookingPending[key] ??= {}), item, qty, basis);
   }
-  function settle(s, site, reward, prices) {
-    const a = open(s),
-      delivered = Object.entries(a.pending[site]);
+  function settle(s, site, reward, prices, bookingId, deliveredAt = s.elapsed) {
+    const a = open(s);
+    const key = bookingKey(site, bookingId);
+    const lots = bookingId == null ? a.pending[site] : a.bookingPending?.[key];
+    if (!lots || !Object.keys(lots).length) return;
+    const delivered = Object.entries(lots);
     // Assign bundle consideration in proportion to each product's standalone quote.
     const weights = delivered.map(([item, c]) => c.qty * (prices[item] || 1));
     const totalWeight = sum(weights, (w) => w);
@@ -8425,21 +8807,35 @@ if (window.self !== window.top) {
     const id =
       (farm ? "F-" : "R" + (Number(site) + 1) + "-") +
       String(serial).padStart(4, "0");
+    const sideOrder =
+      !farm && bookingId != null
+        ? s.industry.regions[site].production?.bookings.find(
+            (b) => b.id === bookingId,
+          )
+        : null;
     const label =
+      sideOrder?.name ||
       (farm ? root.FarmSim?.order(s) : root.FactorySim?.info(s, site))?.name ||
       id;
     const cogs = sum(delivered, (entry) => entry[1].basis);
-    a.settlements.unshift({
+    const receipt = {
       id,
       label,
-      at: s.elapsed,
+      ...(bookingId == null ? {} : { bookingId }),
+      at: deliveredAt,
       revenue: reward,
       cogs,
       contribution: reward - cogs,
-    });
+    };
+    // A district can finish a load partway through a step in which the farm
+    // has already recorded another payment. Keep the shared ledger in time order.
+    a.settlements.unshift(receipt);
+    a.settlements.sort((left, right) => right.at - left.at);
     if (a.settlements.length > keepReceipts)
       a.settlements.length = keepReceipts;
-    a.pending[site] = {};
+    if (bookingId == null) a.pending[site] = {};
+    else delete a.bookingPending[key];
+    return receipt;
   }
   function depreciated(asset, at) {
     return asset.paid * Math.min(1, Math.max(0, (at - asset.at) / usefulLife));
@@ -8539,8 +8935,9 @@ if (window.self !== window.top) {
       sum(s.industry?.regions || [], (d) =>
         sum(Object.values(d.plants), (p) => p.job?.costBasis || 0),
       );
-    const deliveredBasis = sum(sites, (i) =>
-      sum(Object.values(a.pending[i]), (v) => v.basis),
+    const deliveredBasis = sum(
+      [...Object.values(a.pending), ...Object.values(a.bookingPending || {})],
+      (lots) => sum(Object.values(lots), (v) => v.basis),
     );
     const contribution = revenue - cogs,
       operating = contribution + f.expense - depreciation - a.loss;
@@ -8661,6 +9058,32 @@ if (window.self !== window.top) {
       )
     )
       return false;
+    migrateBookingCosts(s);
+    const bookingLots = a.bookingPending;
+    const expected = new Map(
+      regions.flatMap((d, i) =>
+        deliveryOrders(d).map((order) => [
+          bookingKey(i, order.id),
+          order.delivered,
+        ]),
+      ),
+    );
+    if (
+      bookingLots !== undefined &&
+      (!dict(bookingLots) ||
+        !Object.entries(bookingLots).every(
+          ([id, lots]) => expected.has(id) && pairs(lots),
+        ))
+    )
+      return false;
+    for (const [id, delivered] of expected) {
+      if (
+        !products.every(
+          (k) => (bookingLots?.[id]?.[k]?.qty || 0) === (delivered[k] || 0),
+        )
+      )
+        return false;
+    }
     if (a.enterprise !== undefined) {
       const e = a.enterprise;
       if (
@@ -8791,9 +9214,12 @@ if (window.self !== window.top) {
         products.every(
           (k) =>
             (a.pending[i][k]?.qty || 0) ===
-            ((i === "farm" ? s.contract : s.industry?.regions[i])?.delivered?.[
-              k
-            ] || 0),
+            ((i === "farm"
+              ? s.contract
+              : regions[i]?.production
+                ? null
+                : regions[i]
+            )?.delivered?.[k] || 0),
         ),
       )
     )
@@ -12424,11 +12850,1104 @@ if (window.self !== window.top) {
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
 
+/* The origin owns each consignment and vehicle until delivery. Transfers use
+   the same receiving bays as suppliers at their destination. The industry
+   ledger reserves stock when booking and settles only returned arrivals. */
+(function (root) {
+  "use strict";
+  const LIMIT = 3;
+  const ALIGN = 0.35; // time to reverse, chock and open a truck
+  const RATE = 4; // units moved per simulation second by one forklift
+  const EPS = 1e-9;
+  const clamp = (n) => Math.max(0, Math.min(1, n));
+  const isInbound = (t) => t.kind === "farm" || t.kind === "supplier";
+  const receiving = (p) => p === "wait-unload" || p === "unloading";
+  const handling = (p) => p === "unloading" || p === "loading";
+  const queued = (p) => p === "wait-unload" || p === "wait-load";
+  const traveling = (p) => p === "travel" || p === "legacy-travel";
+  const staged = (p) => p === "staged" || p === "legacy-staged";
+  const place = (r) => (receiving(r.y.phase) ? r.t.to : r.i);
+  const identifier = (r) => r.i + ":" + r.y.id;
+  const fleet = (d) => (d.owned ? d.plants?.depot?.level || 0 : 0);
+  const ordered = (a, b) =>
+    a.y.queuedAt - b.y.queuedAt || a.i - b.i || a.y.id - b.y.id;
+  const integer = (n, lo, hi) => Number.isSafeInteger(n) && n >= lo && n <= hi;
+  const amount = (n) =>
+    Number.isFinite(n) && n >= 0 && n <= Number.MAX_SAFE_INTEGER;
+  const phases = [
+    "staged",
+    "wait-load",
+    "loading",
+    "travel",
+    "wait-unload",
+    "unloading",
+    "legacy-staged",
+    "legacy-travel",
+  ];
+  const quoteCache = new WeakMap();
+  const equipment = {
+    bay: { field: "bays", name: "Loading bay", prices: [180, 310] },
+    forklift: { field: "forklifts", name: "Forklift", prices: [140, 250] },
+  };
+  function yard() {
+    return {
+      version: 1,
+      bays: 1,
+      forklifts: 1,
+      nextId: 1,
+      clock: 0,
+      waitSeconds: 0,
+      moves: 0,
+    };
+  }
+  function ticket(y, phase, truck = 0) {
+    return {
+      id: y.nextId++,
+      phase,
+      truck,
+      bay: 0,
+      lifts: [],
+      queuedAt: y.clock,
+      wait: 0,
+      align: 0,
+      left: 0,
+    };
+  }
+  function freeSlot(used, count) {
+    for (let n = 1; n <= count; n++) if (!used.has(n)) return n;
+    return 0;
+  }
+  function init(regions) {
+    for (const d of regions) {
+      const y = (d.yard ??= yard());
+      // Legacy contracts already purchased their original door-to-door transit.
+      // Grandfather that one trip, including its queued terms, without revisiting
+      // any loading, physical stock or accounting that was already reserved.
+      let used;
+      for (const t of d.freight)
+        if (!t.yard) {
+          used ??= new Set(d.freight.map((a) => a.yard?.truck).filter(Boolean));
+          const truck = t.active
+            ? freeSlot(used, Math.max(fleet(d), d.freight.length))
+            : 0;
+          if (truck) used.add(truck);
+          t.yard = ticket(
+            y,
+            t.active ? "legacy-travel" : "legacy-staged",
+            truck,
+          );
+        }
+    }
+  }
+  function book(regions, i, t) {
+    init(regions);
+    const d = regions[i];
+    if (t.yard || d.freight.includes(t))
+      throw new Error("Freight already booked");
+    t.yard = ticket(d.yard, "staged");
+    t.active = false;
+    t.time = 0;
+    d.freight.push(t);
+    return t;
+  }
+  function entries(regions) {
+    const rows = [];
+    for (const [i, d] of regions.entries())
+      for (const t of d.freight) rows.push({ i, t, y: t.yard });
+    return rows;
+  }
+  function assignTrucks(regions, rows, now) {
+    for (const [i, d] of regions.entries()) {
+      if (!fleet(d)) continue;
+      const owned = rows.filter((r) => r.i === i);
+      const used = new Set(owned.map((r) => r.y.truck).filter(Boolean));
+      for (const r of owned.filter((r) => staged(r.y.phase)).sort(ordered)) {
+        const truck = freeSlot(used, fleet(d));
+        if (!truck) break;
+        r.y.phase =
+          r.y.phase === "legacy-staged"
+            ? "legacy-travel"
+            : isInbound(r.t)
+              ? "travel"
+              : "wait-load";
+        r.y.queuedAt = now;
+        r.y.truck = truck;
+        r.t.active = true;
+        used.add(truck);
+      }
+    }
+  }
+  function assignBays(regions, rows) {
+    for (const [i, d] of regions.entries()) {
+      if (!fleet(d)) continue;
+      const local = rows.filter((r) => place(r) === i);
+      const used = new Set(local.map((r) => r.y.bay).filter(Boolean));
+      for (const r of local.filter((r) => queued(r.y.phase)).sort(ordered)) {
+        const bay = freeSlot(used, d.yard.bays);
+        if (!bay) break;
+        r.y.phase = receiving(r.y.phase) ? "unloading" : "loading";
+        r.y.bay = bay;
+        r.y.align = ALIGN;
+        r.y.left = r.t.qty;
+        used.add(bay);
+      }
+    }
+  }
+  // First give each workable truck one forklift, oldest first. A second can
+  // work the other half of a large load if another bay does not need it.
+  function crews(regions, rows, keep = false) {
+    const assigned = new Map();
+    for (const [i, d] of regions.entries()) {
+      const teams = rows
+        .filter(
+          (r) => handling(r.y.phase) && place(r) === i && r.y.align <= EPS,
+        )
+        .sort(ordered);
+      let free = d.yard.forklifts;
+      const wanted = new Map();
+      for (let pass = 1; pass <= 2; pass++)
+        for (const r of teams) {
+          if (!free) break;
+          if (pass > Math.ceil(r.t.qty / 4)) continue;
+          wanted.set(r, pass);
+          free--;
+        }
+      // A lift already working the rear of a truck keeps its identity while
+      // another truck departs or the spare lift joins a larger consignment.
+      const used = new Set();
+      for (const r of teams) {
+        const previous = (r.y.lifts || []).slice(0, wanted.get(r) || 0);
+        for (const n of previous) used.add(n);
+        if (previous.length) assigned.set(r, previous);
+      }
+      for (const r of teams) {
+        const team = assigned.get(r) || [];
+        while (team.length < (wanted.get(r) || 0)) {
+          const n = freeSlot(used, d.yard.forklifts);
+          if (!n) break;
+          team.push(n);
+          used.add(n);
+        }
+        if (team.length) assigned.set(r, team);
+        if (keep) r.y.lifts = team;
+      }
+    }
+    return assigned;
+  }
+  function eventIn(r, lifts) {
+    if (traveling(r.y.phase)) return Math.max(0, r.t.duration - r.t.time);
+    if (!handling(r.y.phase)) return Infinity;
+    if (r.y.align > EPS) return r.y.align;
+    return lifts ? Math.max(0, r.y.left) / (lifts * RATE) : Infinity;
+  }
+  function work(regions, r, dt, lifts) {
+    const y = r.y;
+    if (traveling(y.phase)) r.t.time = Math.min(r.t.duration, r.t.time + dt);
+    else if (handling(y.phase) && y.align > EPS)
+      y.align = Math.max(0, y.align - dt);
+    else if (handling(y.phase) && lifts)
+      y.left = Math.max(0, y.left - dt * lifts * RATE);
+    else if (queued(y.phase) || handling(y.phase) || staged(y.phase)) {
+      y.wait += dt;
+      regions[place(r)].yard.waitSeconds += dt;
+    }
+  }
+  function arriveAtGate(r, phase, now) {
+    Object.assign(r.y, {
+      phase,
+      queuedAt: now,
+      bay: 0,
+      lifts: [],
+      align: 0,
+      left: 0,
+    });
+  }
+  function transition(regions, r, now) {
+    const p = r.y.phase;
+    if (traveling(p) && r.t.time >= r.t.duration - EPS) {
+      r.t.time = r.t.duration;
+      if (p === "legacy-travel" || r.t.to < 0) return true;
+      arriveAtGate(r, "wait-unload", now);
+    } else if (handling(p) && r.y.align <= EPS && r.y.left <= EPS) {
+      regions[place(r)].yard.moves++;
+      if (p === "unloading") return true;
+      arriveAtGate(r, "travel", now);
+    }
+    return false;
+  }
+  function simulate(regions, horizon) {
+    const finished = [];
+    let rows = entries(regions).filter((r) => regions[r.i].owned);
+    const start = regions.reduce((max, d) => Math.max(max, d.yard.clock), 0);
+    let elapsed = 0;
+    while (rows.length) {
+      assignTrucks(regions, rows, start + elapsed);
+      assignBays(regions, rows);
+      const teams = crews(regions, rows, true);
+      if (elapsed >= horizon - EPS) break;
+      let step = horizon - elapsed;
+      for (const r of rows)
+        step = Math.min(step, eventIn(r, teams.get(r)?.length || 0));
+      if (!Number.isFinite(step)) break; // unstaffed, no reachable next event
+      for (const r of rows) work(regions, r, step, teams.get(r)?.length || 0);
+      elapsed += step;
+      rows = rows.filter((r) => {
+        if (!transition(regions, r, start + elapsed)) return true;
+        const list = regions[r.i].freight;
+        list.splice(list.indexOf(r.t), 1);
+        finished.push({ i: r.i, t: r.t, after: elapsed });
+        return false;
+      });
+    }
+    if (Number.isFinite(horizon))
+      for (const d of regions) d.yard.clock = start + horizon;
+    return finished;
+  }
+  function advance(regions, seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0)
+      throw new RangeError("Invalid freight time step");
+    init(regions);
+    return simulate(regions, seconds);
+  }
+  function schedule(regions) {
+    // The same event solver runs to exhaustion. Only the live freight, depot
+    // levels and yard resources are copied; a forecast cannot touch accounts.
+    const refs = [];
+    const snapshot = JSON.stringify(
+      regions.map((d) => [
+        d.owned,
+        d.plants.depot.level,
+        d.yard?.bays,
+        d.yard?.forklifts,
+        d.yard?.clock,
+        d.freight.map((t) => {
+          refs.push(t);
+          const a = t.yard;
+          return [
+            t.kind,
+            t.to,
+            t.qty,
+            t.time,
+            t.duration,
+            t.active,
+            a?.id,
+            a?.phase,
+            a?.truck,
+            a?.bay,
+            a?.align,
+            a?.left,
+            a?.queuedAt,
+          ];
+        }),
+      ]),
+    );
+    if (!refs.length) return [];
+    const cached = quoteCache.get(regions);
+    if (
+      cached?.snapshot === snapshot &&
+      refs.every((t, n) => t === cached.refs[n])
+    )
+      return cached.quotes.map((entry) => ({ ...entry }));
+    const originals = new Map();
+    const copies = regions.map((d) => ({
+      owned: d.owned,
+      plants: { depot: { level: d.plants.depot.level } },
+      yard: d.yard ? { ...d.yard } : undefined,
+      freight: d.freight.map((t) => {
+        const copy = { ...t, yard: t.yard ? { ...t.yard } : undefined };
+        originals.set(copy, t);
+        return copy;
+      }),
+    }));
+    init(copies);
+    const quotes = simulate(copies, Infinity).map(({ i, t, after }) => ({
+      i,
+      t: originals.get(t),
+      eta: after,
+    }));
+    quoteCache.set(regions, { snapshot, refs, quotes });
+    return quotes.map((entry) => ({ ...entry }));
+  }
+  function upgrade(regions, i, key, cash, debit) {
+    const d = regions[i],
+      u = Object.hasOwn(equipment, key) ? equipment[key] : null;
+    if (!u) return "Choose a loading bay or forklift.";
+    if (!d || !fleet(d) || typeof debit !== "function")
+      return "Open a freight depot first.";
+    init(regions);
+    const level = d.yard[u.field],
+      price = u.prices[level - 1];
+    if (!price) return "The district already has three " + u.field + ".";
+    if (cash < price)
+      return (
+        "Need $" +
+        Math.ceil(price - cash) +
+        " more for another " +
+        u.name.toLowerCase() +
+        "."
+      );
+    if (debit(price, "District " + u.name.toLowerCase()) === false)
+      return "The purchase could not be completed.";
+    d.yard[u.field]++;
+    return u.name + " added to the freight yard.";
+  }
+  function progress(r) {
+    if (traveling(r.y.phase)) return clamp(r.t.time / r.t.duration);
+    if (!handling(r.y.phase)) return 0;
+    const total = ALIGN + r.t.qty / RATE;
+    return clamp(1 - (r.y.align + r.y.left / RATE) / total);
+  }
+  function view(regions, i) {
+    init(regions);
+    const d = regions[i],
+      y = d.yard,
+      rows = entries(regions),
+      teams = crews(regions, rows);
+    const baySlots = Array.from({ length: y.bays }, (_, j) => ({
+      id: j + 1,
+      loadId: null,
+      mode: null,
+      progress: 0,
+    }));
+    const forkSlots = Array.from({ length: y.forklifts }, (_, j) => ({
+      id: j + 1,
+      loadId: null,
+      bay: 0,
+      progress: 0,
+    }));
+    let stagedUnits = 0,
+      reservedInbound = 0,
+      waiting = 0;
+    const waitingFor = { fleet: 0, bay: 0, forklift: 0 };
+    const loads = [];
+    for (const r of rows) {
+      const { t } = r,
+        p = r.y.phase;
+      if (t.to === i) reservedInbound += t.qty;
+      const local = place(r) === i;
+      if (r.i !== i && !local) continue;
+      const unloading = receiving(p),
+        mode = unloading ? "unload" : queued(p) || handling(p) ? "load" : null;
+      const id = identifier(r),
+        fraction = progress(r),
+        forklifts = teams.get(r) || [];
+      const blockedBy = staged(p)
+        ? "fleet"
+        : queued(p)
+          ? "bay"
+          : handling(p) && r.y.align <= EPS && !forklifts.length
+            ? "forklift"
+            : null;
+      const queuePosition = blockedBy
+        ? 1 +
+          rows.filter(
+            (other) =>
+              place(other) === place(r) &&
+              ordered(other, r) < 0 &&
+              (blockedBy === "fleet"
+                ? staged(other.y.phase)
+                : blockedBy === "bay"
+                  ? queued(other.y.phase)
+                  : handling(other.y.phase) &&
+                    other.y.align <= EPS &&
+                    !teams.has(other)),
+          ).length
+        : 0;
+      if (local && blockedBy) waitingFor[blockedBy]++;
+      if (local && queued(p)) waiting++;
+      if (
+        r.i === i &&
+        !isInbound(t) &&
+        (staged(p) || p === "wait-load" || p === "loading")
+      )
+        stagedUnits += t.qty;
+      if (local && r.y.bay) {
+        Object.assign(baySlots[r.y.bay - 1], {
+          loadId: id,
+          mode,
+          progress: fraction,
+        });
+        for (const n of forklifts)
+          Object.assign(forkSlots[n - 1], {
+            loadId: id,
+            bay: r.y.bay,
+            progress: fraction,
+          });
+      }
+      loads.push({
+        id,
+        origin: r.i,
+        to: t.to,
+        kind: t.kind,
+        item: t.item,
+        qty: t.qty,
+        phase: p,
+        mode,
+        bay: r.y.bay,
+        truck: r.y.truck,
+        forklifts,
+        progress: fraction,
+        travelProgress: clamp(t.time / t.duration),
+        local,
+        wait: r.y.wait,
+        legacy: p.startsWith("legacy-"),
+        blockedBy,
+        queuePosition,
+        queuedAt: r.y.queuedAt,
+        bookingId: t.bookingId ?? null,
+        positioning: handling(p) && r.y.align > EPS,
+        handledUnits: handling(p) ? clamp(1 - r.y.left / t.qty) * t.qty : 0,
+      });
+    }
+    const upgrades = Object.entries(equipment).map(([key, u]) => ({
+      key,
+      name: u.name,
+      level: y[u.field],
+      max: LIMIT,
+      cost: u.prices[y[u.field] - 1] ?? null,
+    }));
+    return {
+      bays: y.bays,
+      forklifts: y.forklifts,
+      fleet: fleet(d),
+      baySlots,
+      forkSlots,
+      loads,
+      queued: waiting,
+      stagedUnits,
+      reservedInbound,
+      waitSeconds: y.waitSeconds,
+      moves: y.moves,
+      waitingFor,
+      upgrades,
+    };
+  }
+  function verify(regions) {
+    if (!Array.isArray(regions)) return false;
+    const occupied = regions.map(() => new Set());
+    const liftOccupancy = regions.map(() => new Set());
+    for (const [i, d] of regions.entries()) {
+      if (!d || !Array.isArray(d.freight)) return false;
+      const y = d.yard;
+      if (y === undefined) {
+        if (d.freight.some((t) => t?.yard !== undefined)) return false;
+        continue;
+      }
+      if (
+        !y ||
+        y.version !== 1 ||
+        !integer(y.bays, 1, LIMIT) ||
+        !integer(y.forklifts, 1, LIMIT) ||
+        !integer(y.nextId, 1, Number.MAX_SAFE_INTEGER) ||
+        !amount(y.clock) ||
+        !amount(y.waitSeconds) ||
+        !integer(y.moves, 0, Number.MAX_SAFE_INTEGER)
+      )
+        return false;
+      const ids = new Set(),
+        trucks = new Set();
+      for (const t of d.freight) {
+        if (!t) return false;
+        const a = t.yard;
+        if (a === undefined) continue;
+        if (
+          !a ||
+          !phases.includes(a.phase) ||
+          !integer(a.id, 1, y.nextId - 1) ||
+          ids.has(a.id) ||
+          !amount(a.wait) ||
+          !amount(a.queuedAt) ||
+          a.queuedAt > y.clock + EPS ||
+          !amount(a.align) ||
+          a.align > ALIGN + EPS ||
+          !amount(a.left) ||
+          a.left > t.qty + EPS ||
+          !integer(a.bay, 0, LIMIT) ||
+          !integer(
+            a.truck,
+            0,
+            Math.max(
+              fleet(d),
+              a.phase === "legacy-travel" ? d.freight.length : 0,
+            ),
+          )
+        )
+          return false;
+        ids.add(a.id);
+        if (
+          t.active !== !!a.truck ||
+          staged(a.phase) !== !a.truck ||
+          !!a.bay !== handling(a.phase)
+        )
+          return false;
+        if (a.truck && trucks.has(a.truck)) return false;
+        if (a.truck) trucks.add(a.truck);
+        if (!a.bay && (a.align !== 0 || a.left !== 0)) return false;
+        if (
+          a.lifts !== undefined &&
+          (!Array.isArray(a.lifts) ||
+            a.lifts.length > Math.min(2, Math.ceil(t.qty / 4)) ||
+            (a.lifts.length && (!a.bay || a.align > EPS)))
+        )
+          return false;
+        if (!a.phase.startsWith("legacy-")) {
+          if (isInbound(t) && t.to !== i) return false;
+          if ((t.kind === "sale" || t.kind === "contract") && t.to !== -1)
+            return false;
+          if (t.kind === "transfer" && (t.to === i || !regions[t.to]?.owned))
+            return false;
+          if (!amount(t.time) || t.time > t.duration + EPS) return false;
+          if (
+            (a.phase === "staged" ||
+              a.phase === "wait-load" ||
+              a.phase === "loading") &&
+            t.time !== 0
+          )
+            return false;
+          if (
+            isInbound(t) &&
+            (a.phase === "wait-load" || a.phase === "loading")
+          )
+            return false;
+          if (
+            receiving(a.phase) &&
+            (t.to < 0 ||
+              !regions[t.to]?.owned ||
+              Math.abs(t.duration - t.time) > EPS)
+          )
+            return false;
+        }
+        if (a.bay) {
+          const local = receiving(a.phase) ? t.to : i,
+            localYard = regions[local]?.yard;
+          if (
+            !localYard ||
+            a.bay > localYard.bays ||
+            occupied[local].has(a.bay)
+          )
+            return false;
+          occupied[local].add(a.bay);
+          for (const n of a.lifts || []) {
+            if (
+              !integer(n, 1, localYard.forklifts) ||
+              liftOccupancy[local].has(n)
+            )
+              return false;
+            liftOccupancy[local].add(n);
+          }
+        }
+      }
+    }
+    return true;
+  }
+  const api = { init, book, advance, schedule, upgrade, view, verify };
+  root.FarmFreightYard = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* District bookings own their promised cargo; production queues own future work.
+   Only regional freight arrivals recognize a delivery or payment. */
+(function (root) {
+  "use strict";
+  const limit = 3;
+  const queueLimit = 8;
+  const offers = [
+    {
+      offerId: "mill-rush",
+      buyer: "Willow bakehouse",
+      name: "Rush flour sacks",
+      goods: { flour: 4 },
+      reward: 174,
+      due: 86,
+    },
+    {
+      offerId: "bakers-cart",
+      buyer: "Station sandwich counter",
+      name: "Morning baker’s cart",
+      goods: { bread: 4, flour: 2 },
+      reward: 326,
+      due: 145,
+    },
+    {
+      offerId: "oat-club",
+      buyer: "North Valley breakfast club",
+      name: "Rolled oat delivery",
+      goods: { oatmeal: 6 },
+      reward: 272,
+      due: 125,
+    },
+  ];
+  const modes = ["balanced", "grow", "buy"];
+  const I = () => root.FactorySim;
+  const indexMap = (keys, fn) =>
+    Object.fromEntries(keys.map((key) => [key, fn(key)]));
+  function init(s, i) {
+    const d = s.industry.regions[i];
+    if (d.production === undefined) {
+      d.production = {
+        version: 1,
+        nextId: 1,
+        nextBatchId: 1,
+        primaryId: null,
+        primaryBasis: 0,
+        sideFills: 0,
+        priority: [],
+        bookings: [],
+        receipts: [],
+        queues: indexMap(I().lines, () => []),
+        procurement: "balanced",
+      };
+    }
+    const p = d.production;
+    if (!d.booked && p.primaryId !== null) {
+      p.priority = p.priority.filter((id) => id !== p.primaryId);
+      p.primaryId = null;
+      p.primaryBasis = 0;
+    }
+    if (d.booked && p.primaryId === null) {
+      p.primaryId = p.nextId++;
+      p.primaryBasis = Object.values(s.costing?.pending?.[i] || {}).reduce(
+        (sum, v) => sum + (v.basis || 0),
+        0,
+      );
+      p.priority.push(p.primaryId);
+    }
+    if (d.booked)
+      for (const load of d.freight)
+        if (load.kind === "contract" && load.bookingId === undefined)
+          load.bookingId = p.primaryId;
+    return p;
+  }
+  function active(s, i) {
+    const d = s.industry.regions[i],
+      p = init(s, i);
+    const records = new Map(p.bookings.map((b) => [b.id, b]));
+    if (d.booked) {
+      const b = I().info(s, i);
+      records.set(p.primaryId, {
+        ...b,
+        id: p.primaryId,
+        offerId: "county",
+        primary: true,
+        started: d.started,
+        dueAt: d.started + b.due,
+        delivered: d.delivered,
+        basis: p.primaryBasis,
+      });
+    }
+    return p.priority.map((id) => records.get(id)).filter(Boolean);
+  }
+  function outbound(d, b) {
+    const amounts = {};
+    for (const t of d.freight)
+      if (t.kind === "contract" && t.bookingId === b.id)
+        amounts[t.item] = (amounts[t.item] || 0) + t.qty;
+    return amounts;
+  }
+  function need(s, i, id, k) {
+    const b = active(s, i).find((b) => b.id === id);
+    if (!b) return 0;
+    return Math.max(
+      0,
+      (b.goods[k] || 0) -
+        (b.delivered[k] || 0) -
+        (outbound(s.industry.regions[i], b)[k] || 0),
+    );
+  }
+  function terms(s, i, o) {
+    const d = s.industry.regions[i];
+    const reason = !d.owned
+      ? "Commission the district first."
+      : active(s, i).length >= limit
+        ? "Three buyers are already booked."
+        : d.production.bookings.some((b) => b.offerId === o.offerId)
+          ? "Already booked."
+          : "";
+    return {
+      ...o,
+      goods: { ...o.goods },
+      reward: Math.round(o.reward * (i === 2 ? 1.18 : 1)),
+      available: !reason,
+      reason,
+    };
+  }
+  function view(s, i) {
+    const d = s.industry.regions[i],
+      p = init(s, i);
+    return {
+      limit,
+      procurement: p.procurement,
+      active: active(s, i).map((b, index) => ({
+        ...b,
+        primary: !!b.primary,
+        priority: index + 1,
+        outbound: outbound(d, b),
+      })),
+      offers: offers.map((o) => terms(s, i, o)),
+      receipts: p.receipts,
+      lines: indexMap(I().lines, (k) => ({
+        queue: p.queues[k],
+        active: d.plants[k].job,
+        limit: queueLimit,
+      })),
+    };
+  }
+  function action(s, i, verb, k, value) {
+    const d = s.industry.regions[i],
+      p = init(s, i);
+    if (verb === "acceptOffer") {
+      const template = offers.find((o) => o.offerId === k);
+      if (!template) return "Choose a current offer.";
+      const o = terms(s, i, template);
+      if (!o.available) return o.reason;
+      const id = p.nextId++;
+      p.bookings.push({
+        id,
+        offerId: k,
+        buyer: o.buyer,
+        name: o.name,
+        goods: o.goods,
+        reward: o.reward,
+        started: s.elapsed,
+        dueAt: s.elapsed + o.due,
+        delivered: {},
+        basis: 0,
+      });
+      p.priority.push(id);
+      return "Booked " + o.name + ".";
+    }
+    if (verb === "orderPriority") {
+      const id = Number(k),
+        at = p.priority.indexOf(id);
+      if (at < 0) return "Choose an active buyer.";
+      const to =
+        value === "up"
+          ? at - 1
+          : value === "down"
+            ? at + 1
+            : value === "first"
+              ? 0
+              : -1;
+      if (to < 0 || to >= p.priority.length)
+        return "No further change in priority.";
+      p.priority.splice(at, 1);
+      p.priority.splice(to, 0, id);
+      return "Buyer priority updated.";
+    }
+    if (verb === "procurement") {
+      if (!modes.includes(value)) return "Choose a procurement policy.";
+      p.procurement = value;
+      return "Procurement policy updated.";
+    }
+    if (!["batchAdd", "batchMove", "batchCancel"].includes(verb)) return null;
+    if (!I().lines.includes(k) || !d.plants[k].level)
+      return "Build this line before scheduling batches.";
+    const q = p.queues[k];
+    if (verb === "batchAdd") {
+      if (I().recipes[value]?.plant !== k)
+        return "Choose a recipe for this line.";
+      if (q.length >= queueLimit)
+        return "Eight batches already await this line.";
+      q.push({
+        id: p.nextBatchId++,
+        recipe: value,
+        runs: 1,
+        source: "manual",
+        bookingId: null,
+      });
+      return "Batch added to the line queue.";
+    }
+    const at = q.findIndex(
+      (b) => b.id === Number(verb === "batchCancel" ? value : value?.id),
+    );
+    if (at < 0) return "That batch is no longer queued.";
+    if (verb === "batchCancel") {
+      q.splice(at, 1);
+      return "Queued batch removed.";
+    }
+    const to =
+      value.direction === "up"
+        ? at - 1
+        : value.direction === "down"
+          ? at + 1
+          : -1;
+    if (to < 0 || to >= q.length) return "The batch cannot move farther.";
+    [q[at], q[to]] = [q[to], q[at]];
+    // An explicit sequence takes precedence over the office's next replan.
+    for (const row of q.slice(0, Math.max(at, to) + 1)) row.source = "manual";
+    return "Batch priority updated.";
+  }
+  function finish(s, i, b, paid, at = s.elapsed) {
+    const p = s.industry.regions[i].production;
+    p.receipts.unshift({
+      ...b,
+      goods: { ...b.goods },
+      delivered: { ...b.delivered },
+      paid,
+      settledAt: at,
+    });
+    if (p.receipts.length > 30) p.receipts.pop();
+    p.priority = p.priority.filter((id) => id !== b.id);
+    if (b.primary) {
+      p.primaryId = null;
+      p.primaryBasis = 0;
+    } else {
+      p.sideFills++;
+      p.bookings = p.bookings.filter((row) => row.id !== b.id);
+    }
+    for (const q of Object.values(p.queues)) {
+      for (let j = q.length - 1; j >= 0; j--)
+        if (q[j].bookingId === b.id) {
+          if (q[j].source === "planner") q.splice(j, 1);
+          else q[j].bookingId = null;
+        }
+    }
+  }
+  function planQueues(s, i, rowsByBooking) {
+    const d = s.industry.regions[i],
+      p = d.production;
+    for (const k of I().lines) {
+      const prev = p.queues[k],
+        next = prev.filter((q) => q.source === "manual"),
+        old = prev.filter((q) => q.source === "planner");
+      // A manually queued recipe already contributes future output to matching demand.
+      const prepaid = {};
+      for (const job of next)
+        prepaid[job.recipe] = (prepaid[job.recipe] || 0) + job.runs;
+      if (d.plants[k].level && d.plants[k].auto)
+        for (const { id, rows } of rowsByBooking) {
+          // Top-level orders are expanded down to ingredients in coverage. Reverse
+          // that order so one packing line can make vegetable boxes before using
+          // them in a larder box, even when its queue has only eight places.
+          const dependenciesFirst = Object.values(rows).reverse();
+          for (const row of dependenciesFirst)
+            for (const [recipe, runs] of Object.entries(row.batches)) {
+              if (I().recipes[recipe].plant !== k) continue;
+              const supplied = Math.min(prepaid[recipe] || 0, runs);
+              prepaid[recipe] = (prepaid[recipe] || 0) - supplied;
+              let count = runs - supplied;
+              while (count > 0 && next.length < queueLimit) {
+                const n = Math.min(count, d.plants[k].level);
+                const index = old.findIndex(
+                  (q) => q.recipe === recipe && q.bookingId === id,
+                );
+                const entry =
+                  index >= 0
+                    ? old.splice(index, 1)[0]
+                    : {
+                        id: p.nextBatchId++,
+                        recipe,
+                        source: "planner",
+                        bookingId: id,
+                      };
+                entry.runs = n;
+                next.push(entry);
+                count -= n;
+              }
+            }
+        }
+      p.queues[k] = next;
+    }
+  }
+  function runQueue(s, i, k, start) {
+    const d = s.industry.regions[i],
+      p = d.plants[k],
+      q = d.production.queues[k],
+      next = q[0];
+    if (!next || p.job || p.service) return false;
+    if (
+      next.source === "planner" &&
+      (!p.auto || !s.industry.offices.planning || !d.policies.planning)
+    )
+      return false;
+    p.recipe = next.recipe;
+    start(s, i, k, next.runs, next.bookingId);
+    if (!p.job) return false;
+    p.job.queueId = next.id;
+    p.job.bookingId = next.bookingId;
+    // A line may start a smaller run when only part of its inputs are available.
+    next.runs -= p.job.runs;
+    if (!next.runs) q.shift();
+    return true;
+  }
+  function verify(d, lib, i) {
+    const p = d.production;
+    if (p === undefined) return true;
+    const nat = (n) => Number.isSafeInteger(n) && n >= 0,
+      positive = (n) => nat(n) && n > 0,
+      money = (n) => Number.isFinite(n) && n >= 0;
+    const dict = (o) => o && typeof o === "object" && !Array.isArray(o);
+    const quantities = (o) =>
+      dict(o) &&
+      Object.entries(o).every(([k, v]) => lib.goods.includes(k) && nat(v));
+    const booking = (b, closed = false) =>
+      dict(b) &&
+      positive(b.id) &&
+      b.id < p.nextId &&
+      typeof b.name === "string" &&
+      b.name.length <= 100 &&
+      typeof b.buyer === "string" &&
+      b.buyer.length <= 100 &&
+      quantities(b.goods) &&
+      Object.values(b.goods).some((n) => n > 0) &&
+      quantities(b.delivered) &&
+      Object.entries(b.delivered).every(([k, v]) => v <= (b.goods[k] || 0)) &&
+      money(b.reward) &&
+      money(b.started) &&
+      money(b.dueAt) &&
+      b.dueAt >= b.started &&
+      money(b.basis) &&
+      (!closed ||
+        (money(b.paid) && money(b.settledAt) && b.settledAt >= b.started));
+    if (
+      !dict(p) ||
+      p.version !== 1 ||
+      !positive(p.nextId) ||
+      !positive(p.nextBatchId) ||
+      !money(p.primaryBasis) ||
+      !nat(d.orders) ||
+      !nat(p.sideFills) ||
+      p.sideFills +
+        Object.values(d.outletFills || {}).reduce((a, b) => a + b, 0) >
+        d.orders ||
+      !modes.includes(p.procurement) ||
+      !Array.isArray(p.bookings) ||
+      !Array.isArray(p.priority) ||
+      !Array.isArray(p.receipts) ||
+      p.receipts.length > 30 ||
+      !dict(p.queues)
+    )
+      return false;
+    if (
+      d.booked
+        ? !positive(p.primaryId) || p.primaryId >= p.nextId
+        : p.primaryId !== null
+    )
+      return false;
+    if (
+      !p.bookings.every((b) => {
+        if (!booking(b) || b.primary) return false;
+        const template = offers.find((o) => o.offerId === b.offerId);
+        return (
+          template &&
+          b.reward === Math.round(template.reward * (i === 2 ? 1.18 : 1)) &&
+          Math.abs(b.dueAt - b.started - template.due) < 1e-7 &&
+          Object.keys(b.goods).length === Object.keys(template.goods).length &&
+          Object.entries(template.goods).every(
+            ([key, qty]) => b.goods[key] === qty,
+          )
+        );
+      }) ||
+      !p.receipts.every((b) => booking(b, true))
+    )
+      return false;
+    if (new Set(p.bookings.map((b) => b.offerId)).size !== p.bookings.length)
+      return false;
+    const ids = p.bookings.map((b) => b.id);
+    if (d.booked) ids.push(p.primaryId);
+    if (
+      ids.length > limit ||
+      p.priority.length !== ids.length ||
+      new Set(p.priority).size !== ids.length ||
+      !ids.every((id) => p.priority.includes(id)) ||
+      new Set([...ids, ...p.receipts.map((b) => b.id)]).size !==
+        ids.length + p.receipts.length
+    )
+      return false;
+    const jobs = new Set();
+    if (
+      !lib.lines.every(
+        (k) =>
+          Array.isArray(p.queues[k]) &&
+          p.queues[k].length <= queueLimit &&
+          p.queues[k].every((q) => {
+            if (
+              !q ||
+              !positive(q.id) ||
+              q.id >= p.nextBatchId ||
+              jobs.has(q.id) ||
+              lib.recipes[q.recipe]?.plant !== k ||
+              !positive(q.runs) ||
+              q.runs > 4 ||
+              !["manual", "planner"].includes(q.source) ||
+              (q.bookingId !== null && !ids.includes(q.bookingId))
+            )
+              return false;
+            jobs.add(q.id);
+            return true;
+          }),
+      )
+    )
+      return false;
+    if (!Array.isArray(d.freight)) return false;
+    for (const k of lib.lines) {
+      const j = d.plants[k]?.job;
+      if (
+        j?.queueId !== undefined &&
+        (!positive(j.queueId) || j.queueId >= p.nextBatchId)
+      )
+        return false;
+      if (
+        j?.bookingId != null &&
+        (!positive(j.bookingId) || j.bookingId >= p.nextId)
+      )
+        return false;
+    }
+    if (
+      !d.freight.every(
+        (t) => t && (t.kind !== "contract" || ids.includes(t.bookingId)),
+      )
+    )
+      return false;
+    // Reject overpromises on import: a missing or duplicated load must never
+    // pay twice, or reassign an already reserved crate to another customer.
+    const agreements = [...p.bookings];
+    if (d.booked) {
+      if (
+        d.bookedOutlet !== undefined &&
+        !Object.hasOwn(lib.outlets, d.bookedOutlet)
+      )
+        return false;
+      agreements.push({
+        id: p.primaryId,
+        goods: lib.buyerTerms(d, i).goods,
+        delivered: d.delivered,
+      });
+    }
+    return agreements.every((b) => {
+      if (!quantities(b.delivered)) return false;
+      const committed = { ...b.delivered };
+      for (const t of d.freight)
+        if (t.kind === "contract" && t.bookingId === b.id)
+          committed[t.item] = (committed[t.item] || 0) + t.qty;
+      return Object.entries(committed).every(
+        ([key, qty]) => qty <= (b.goods[key] || 0),
+      );
+    });
+  }
+  const api = {
+    limit,
+    init,
+    view,
+    active,
+    need,
+    action,
+    finish,
+    planQueues,
+    runQueue,
+    verify,
+  };
+  root.FarmProductionOrders = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
 /* Regional food processing, procurement, power and freight simulation. */
 (function (root) {
   "use strict";
   const S = root.FarmSim,
-    K = root.FarmCosting || require("./costing.js");
+    K = root.FarmCosting || require("./costing.js"),
+    P = root.FarmProductionOrders || require("./production-orders.js"),
+    Y = root.FarmFreightYard || require("./freight-yard.js");
   const regions = [
     {
       name: "Clover Railhead",
@@ -12935,7 +14454,8 @@ if (window.self !== window.top) {
   const hydrated = new WeakSet();
   function init(s) {
     const ind = (s.industry ??= fresh());
-    for (const d of ind.regions) {
+    Y.init(ind.regions);
+    for (const [i, d] of ind.regions.entries()) {
       if (!hydrated.has(d)) {
         for (const k of goods) if (!Object.hasOwn(d.stock, k)) d.stock[k] = 0;
         hydrated.add(d);
@@ -12945,6 +14465,7 @@ if (window.self !== window.top) {
       d.outletFills ??= outletLedger();
       d.cashFloor ??= 0;
       d.decisions ??= [];
+      P.init(s, i);
     }
     return ind;
   }
@@ -13005,12 +14526,15 @@ if (window.self !== window.top) {
     return "Grower rates locked through day " + (day + 2) + ".";
   }
   function info(s, i, outlet) {
-    const d = s.industry.regions[i];
-    outlet ??= d.booked ? d.bookedOutlet : d.outlet;
+    return buyerTerms(s.industry.regions[i], i, outlet);
+  }
+  function buyerTerms(d, i, outlet) {
+    outlet ??= (d.booked ? d.bookedOutlet : d.outlet) || "standard";
+    const fills = d.outletFills || outletLedger();
     const n =
       outlet === "standard"
-        ? d.orders - sum(d.outletFills)
-        : d.outletFills[outlet];
+        ? d.orders - sum(fills) - (d.production?.sideFills || 0)
+        : fills[outlet];
     const sequence =
       outlet === "standard"
         ? n < 6
@@ -13042,17 +14566,9 @@ if (window.self !== window.top) {
       due: 240 + factor * 90,
     };
   }
-  function need(s, i, k) {
-    const d = s.industry.regions[i],
-      book = info(s, i);
-    return Math.max(
-      0,
-      (book.goods[k] || 0) -
-        (d.delivered[k] || 0) -
-        d.freight
-          .filter((t) => t.kind === "contract" && t.item === k)
-          .reduce((a, t) => a + t.qty, 0),
-    );
+  function need(s, i, k, bookingId) {
+    const primary = s.industry.regions[i].production?.primaryId;
+    return P.need(s, i, bookingId ?? primary, k);
   }
   function capacity(d) {
     return 48 + 32 * d.plants.depot.level;
@@ -13108,7 +14624,7 @@ if (window.self !== window.top) {
     return d.plants.depot.level;
   }
   const freeFreight = (d) => d.freight.length < Math.max(3, fleet(d) * 3);
-  function send(s, i, kind, item, amount, to = -1) {
+  function send(s, i, kind, item, amount, to = -1, bookingId = null) {
     const d = s.industry.regions[i];
     if (!d.owned || !Object.hasOwn(names, item) || !freeFreight(d)) return 0;
     let qty = Math.floor(Math.min(amount, loadSize(d)));
@@ -13124,7 +14640,11 @@ if (window.self !== window.top) {
         costBasis = K.take(s, "farm", item, qty);
         s.stock[item] -= qty;
       } else {
-        if (!raw.includes(item)) return 0;
+        if (
+          !raw.includes(item) &&
+          !(item === "flour" && d.production.procurement === "buy")
+        )
+          return 0;
         unit = supplier(s, i, item);
         qty = Math.min(qty, Math.floor(s.cash / unit));
         if (qty <= 0) return 0;
@@ -13134,8 +14654,8 @@ if (window.self !== window.top) {
     } else {
       qty = Math.min(qty, d.stock[item]);
       if (kind === "contract") {
-        if (!d.booked) return 0;
-        qty = Math.min(qty, need(s, i, item));
+        bookingId ??= d.production.primaryId;
+        qty = Math.min(qty, need(s, i, item, bookingId));
       } else if (kind === "transfer") {
         if (to === i || !s.industry.regions[to]?.owned) return 0;
         qty = Math.min(qty, space(s, to));
@@ -13154,7 +14674,8 @@ if (window.self !== window.top) {
             ? 22
             : 18) /
       (1 + 0.17 * (d.plants.depot.level - 1));
-    d.freight.push({
+    Y.book(s.industry.regions, i, {
+      ...(kind === "contract" ? { bookingId } : {}),
       kind,
       item,
       qty,
@@ -13169,44 +14690,74 @@ if (window.self !== window.top) {
   }
   function book(s, i) {
     const d = s.industry.regions[i];
-    if (!d.owned || d.booked) return;
+    if (!d.owned || d.booked || P.active(s, i).length >= P.limit) return false;
     d.bookedOutlet = d.outlet;
     d.booked = true;
     d.delivered = {};
     d.started = s.elapsed;
+    P.init(s, i);
     event(s, d, "Booked " + info(s, i).name + ".");
+    return true;
   }
-  function dispatch(s, i) {
+  function dispatch(s, i, bookingId) {
     let count = 0;
-    for (const [k] of Object.entries(info(s, i).goods))
-      count += send(s, i, "contract", k, need(s, i, k));
+    const buyers = P.active(s, i);
+    const allocations = buyers.length > 1 ? allocatedCoverage(s, i) : null;
+    for (const b of buyers) {
+      if (bookingId !== undefined && bookingId !== b.id) continue;
+      for (const k of Object.keys(b.goods)) {
+        let allowed = allocations
+          ? allocations.find((r) => r.id === b.id)?.rows[k]?.stock || 0
+          : Infinity;
+        let qty;
+        do {
+          qty = send(
+            s,
+            i,
+            "contract",
+            k,
+            Math.min(allowed, P.need(s, i, b.id, k)),
+            -1,
+            b.id,
+          );
+          count += qty;
+          allowed -= qty;
+        } while (qty && allowed > 0 && buyers.length > 1);
+      }
+    }
     return count;
   }
-  function completeTender(s, i) {
-    const d = s.industry.regions[i],
-      b = info(s, i);
-    if (!Object.entries(b.goods).every(([k, v]) => (d.delivered[k] || 0) >= v))
+  function completeTender(s, i, b, at) {
+    const d = s.industry.regions[i];
+    if (!Object.entries(b.goods).every(([k, v]) => (b.delivered[k] || 0) >= v))
       return;
     const reward =
       b.reward +
-      (s.elapsed - d.started <= b.due ? Math.round(b.reward * 0.12) : 0) +
+      (at <= b.dueAt ? Math.round(b.reward * 0.12) : 0) +
       (s.industry.offices.quality ? Math.round(b.reward * 0.06) : 0);
-    K.settle(
+    const receipt = K.settle(
       s,
       i,
       reward,
       Object.fromEntries(Object.keys(b.goods).map((k) => [k, gross(s, i, k)])),
+      b.id,
+      at,
     );
+    if (!receipt) return;
+    b.basis = receipt.cogs;
     account(s, reward, b.name + " · " + regions[i].name, "sales");
-    if (d.bookedOutlet !== "standard") d.outletFills[d.bookedOutlet]++;
+    P.finish(s, i, b, reward, at);
+    if (b.primary) {
+      if (d.bookedOutlet !== "standard") d.outletFills[d.bookedOutlet]++;
+      d.booked = false;
+      d.delivered = {};
+    }
     d.orders++;
-    d.booked = false;
-    d.delivered = {};
     s.industry.freightOrders++;
     event(s, d, b.name + " delivered · $" + reward + ".");
     event(s, null, regions[i].name + " completed " + b.name + ".");
   }
-  function arrive(s, i, t) {
+  function arrive(s, i, t, at = s.elapsed) {
     const d = s.industry.regions[i];
     if (t.to >= 0) {
       K.put(s, t.to, t.item, t.qty, t.costBasis || 0);
@@ -13251,9 +14802,13 @@ if (window.self !== window.top) {
         "Sold " + t.qty + " " + names[t.item] + " for $" + t.qty * t.unit + ".",
       );
     } else {
-      K.deliver(s, i, t.item, t.qty, t.costBasis || 0);
-      d.delivered[t.item] = (d.delivered[t.item] || 0) + t.qty;
-      completeTender(s, i);
+      const b = P.active(s, i).find((b) => b.id === t.bookingId);
+      if (!b) throw new Error("Unresolved freight booking " + t.bookingId);
+      K.deliver(s, i, t.item, t.qty, t.costBasis || 0, b.id);
+      b.delivered[t.item] = (b.delivered[t.item] || 0) + t.qty;
+      b.basis += t.costBasis || 0;
+      if (b.primary) d.production.primaryBasis = b.basis;
+      completeTender(s, i, b, at);
     }
   }
   function quote(d, k) {
@@ -13289,7 +14844,7 @@ if (window.self !== window.top) {
       meta.name + " is open. Start the mill with your first wheat delivery."
     );
   }
-  function start(s, i, k, requestedRuns = Infinity) {
+  function start(s, i, k, requestedRuns = Infinity, bookingId = null) {
     const d = s.industry.regions[i],
       p = d.plants[k];
     if (!p || !lines.includes(k) || !p.level)
@@ -13297,18 +14852,27 @@ if (window.self !== window.top) {
     if (p.job) return "A batch is already in progress.";
     if (p.service > 0) return "Service is in progress.";
     const r = recipes[p.recipe];
+    const protectedInputs = {};
+    if (bookingId !== null && d.production.priority[0] !== bookingId) {
+      for (const earlier of allocatedCoverage(s, i)) {
+        if (earlier.id === bookingId) break;
+        for (const key of Object.keys(r.input))
+          protectedInputs[key] =
+            (protectedInputs[key] || 0) + (earlier.rows[key]?.stock || 0);
+      }
+    }
+    const usable = (key) =>
+      Math.max(0, d.stock[key] - (protectedInputs[key] || 0));
     let runs = Math.min(
       p.level,
       requestedRuns,
-      ...Object.entries(r.input).map(([key, n]) =>
-        Math.floor(d.stock[key] / n),
-      ),
+      ...Object.entries(r.input).map(([key, n]) => Math.floor(usable(key) / n)),
     );
     if (!runs)
       return (
         "Waiting for " +
         Object.entries(r.input)
-          .filter(([key, n]) => d.stock[key] < n)
+          .filter(([key, n]) => usable(key) < n)
           .map(([key, n]) => n + " " + names[key])
           .join(", ") +
         "."
@@ -13493,24 +15057,9 @@ if (window.self !== window.top) {
       event(s, d, lost + " units spoiled above cold-room capacity.");
     }
   }
-  // Forecast booked freight from the active fleet and FIFO queue. Additional
-  // bookings never jump ahead of those already waiting.
-  function scheduledFreight(d) {
-    const slots = Array.from({ length: fleet(d) }, () => 0),
-      loads = [];
-    if (!slots.length) return loads;
-    const active = d.freight.filter((t) => t.active);
-    for (const [index, t] of active.entries()) {
-      const eta = Math.max(0, t.duration - t.time);
-      slots[index % slots.length] = Math.max(eta, slots[index % slots.length]);
-      loads.push({ t, eta });
-    }
-    for (const t of d.freight.filter((t) => !t.active)) {
-      const slot = slots.indexOf(Math.min(...slots));
-      slots[slot] += Math.max(0, t.duration - t.time);
-      loads.push({ t, eta: slots[slot] });
-    }
-    return loads;
+  function scheduledFreight(s, d) {
+    const i = s.industry.regions.indexOf(d);
+    return Y.schedule(s.industry.regions).filter((entry) => entry.i === i);
   }
   function batchRate(s, i, k) {
     const ind = s.industry,
@@ -13535,7 +15084,7 @@ if (window.self !== window.top) {
   function nextMaterial(s, i, item) {
     const events = [];
     for (const d of s.industry.regions)
-      for (const { t, eta } of scheduledFreight(d)) {
+      for (const { t, eta } of scheduledFreight(s, d)) {
         if (t.item === item && t.to === i)
           events.push({ label: names[item] + " arrival", seconds: eta });
       }
@@ -13580,7 +15129,7 @@ if (window.self !== window.top) {
     (byOutput[r.out] ??= []).push(key);
   // Allocate interchangeable recipes against distinct ingredients first. Shared
   // butter may still be in production while duck eggs are already in the depot.
-  function batchPlan(s, i, item, qty, required) {
+  function batchPlan(item, qty, required, stocks, incoming) {
     const choices = byOutput[item] || [];
     const batches = {};
     if (!qty || !choices.length) return batches;
@@ -13590,8 +15139,7 @@ if (window.self !== window.top) {
       qty -= runs * recipes[key].qty;
     };
     if (choices.length > 1) {
-      const d = s.industry.regions[i],
-        reserved = {};
+      const reserved = {};
       for (const onHand of [true, false]) {
         for (const key of choices) {
           if (qty <= 0) break;
@@ -13607,8 +15155,7 @@ if (window.self !== window.top) {
             onHand || !unique.length ? Object.entries(r.input) : unique;
           const possible = Math.min(
             ...factors.map(([part, n]) => {
-              const available =
-                d.stock[part] + (onHand ? 0 : stockInMotion(s, i, part));
+              const available = stocks[part] + (onHand ? 0 : incoming[part]);
               return Math.floor(
                 Math.max(
                   0,
@@ -13627,66 +15174,138 @@ if (window.self !== window.top) {
     if (qty > 0) take(choices[0], Math.ceil(qty / recipes[choices[0]].qty));
     return batches;
   }
-  function coverage(s, i) {
+  // Allocate every physical stock lot, inbound shipment, and running batch once,
+  // honoring buyer priority even when separate recipes share an intermediate.
+  function allocatedCoverage(s, i) {
     const d = s.industry.regions[i],
-      order = info(s, i),
-      rows = {};
-    const required = d.booked ? { ...order.goods } : {},
-      parents = {};
-    for (const item of planningOrder) {
-      const total = required[item] || 0;
-      if (!total) continue;
-      const delivered = Math.min(total, d.delivered[item] || 0);
-      const outbound = Math.min(
-        total - delivered,
-        d.freight.reduce(
-          (n, t) => n + (t.kind === "contract" && t.item === item ? t.qty : 0),
+      stock = { ...d.stock },
+      wip = blank(),
+      inbound = blank(),
+      surplus = blank(),
+      result = [];
+    for (const k of lines) {
+      const p = d.plants[k];
+      if (p.job) wip[recipes[p.job.recipe].out] += batchQty(p);
+    }
+    for (const other of s.industry.regions)
+      for (const t of other.freight) if (t.to === i) inbound[t.item] += t.qty;
+    function take(pool, item, n) {
+      const qty = Math.min(n, pool[item] || 0);
+      pool[item] -= qty;
+      return qty;
+    }
+    for (const order of P.active(s, i)) {
+      const required = { ...order.goods },
+        parents = {},
+        rows = {};
+      for (const item of planningOrder) {
+        if (rows[item]) continue;
+        const total = required[item] || 0;
+        if (!total) continue;
+        const delivered = Math.min(total, order.delivered[item] || 0);
+        const outbound = Math.min(
+          total - delivered,
+          d.freight.reduce(
+            (n, t) =>
+              n +
+              (t.kind === "contract" &&
+              t.bookingId === order.id &&
+              t.item === item
+                ? t.qty
+                : 0),
+            0,
+          ),
+        );
+        let remaining = total - delivered - outbound;
+        const available = take(stock, item, remaining);
+        remaining -= available;
+        const running = take(wip, item, remaining);
+        remaining -= running;
+        const arriving = take(inbound, item, remaining);
+        remaining -= arriving;
+        const purchased =
+          item === "flour" && d.production.procurement === "buy";
+        const planned = take(surplus, item, remaining);
+        const batches = purchased
+          ? {}
+          : batchPlan(item, remaining - planned, required, stock, inbound);
+        const future = Object.entries(batches).reduce(
+          (qty, [recipe, runs]) => qty + recipes[recipe].qty * runs,
           0,
-        ),
-      );
-      let remaining = total - delivered - outbound;
-      const stock = Math.min(remaining, d.stock[item]);
-      remaining -= stock;
-      const wip = Math.min(
-        remaining,
-        lines.reduce((n, k) => {
-          const p = d.plants[k];
-          return (
-            n + (p.job && recipes[p.job.recipe].out === item ? batchQty(p) : 0)
-          );
-        }, 0),
-      );
-      remaining -= wip;
-      const inbound = Math.min(remaining, stockInMotion(s, i, item));
-      remaining -= inbound;
-      const batches = batchPlan(s, i, item, remaining, required);
-      const recipe = Object.keys(batches)[0] || byOutput[item]?.[0];
-      const row = (rows[item] = {
-        item,
-        total,
-        ordered: order.goods[item] || 0,
-        delivered,
-        outbound,
-        stock,
-        wip,
-        inbound,
-        shortage: remaining,
-        recipe: recipe || null,
-        batches,
-        parents: parents[item] || {},
-        inputs: {},
-      });
-      for (const [key, runs] of Object.entries(batches)) {
-        for (const [part, qty] of Object.entries(recipes[key].input)) {
-          const amount = qty * runs;
-          required[part] = (required[part] || 0) + amount;
-          const usedBy = (parents[part] ??= {});
-          usedBy[item] = (usedBy[item] || 0) + amount;
-          row.inputs[part] = (row.inputs[part] || 0) + amount;
+        );
+        surplus[item] += Math.max(0, future - (remaining - planned));
+        const recipe = purchased
+          ? null
+          : Object.keys(batches)[0] || byOutput[item]?.[0];
+        const row = (rows[item] = {
+          item,
+          total,
+          ordered: order.goods[item] || 0,
+          delivered,
+          outbound,
+          planned,
+          stock: available,
+          wip: running,
+          inbound: arriving,
+          shortage: remaining,
+          recipe: recipe || null,
+          batches,
+          parents: parents[item] || {},
+          inputs: {},
+        });
+        for (const [key, runs] of Object.entries(batches)) {
+          for (const [part, qty] of Object.entries(recipes[key].input)) {
+            const amount = qty * runs;
+            required[part] = (required[part] || 0) + amount;
+            const usedBy = (parents[part] ??= {});
+            usedBy[item] = (usedBy[item] || 0) + amount;
+            row.inputs[part] = (row.inputs[part] || 0) + amount;
+          }
         }
       }
+      result.push({ id: order.id, rows });
     }
-    return rows;
+    return result;
+  }
+  function coverage(s, i, bookingId) {
+    const list = allocatedCoverage(s, i);
+    if (bookingId !== undefined)
+      return list.find((b) => b.id === Number(bookingId))?.rows || {};
+    return combineCoverage(list);
+  }
+  function combineCoverage(list) {
+    if (list.length <= 1) return list[0]?.rows || {};
+    const all = {};
+    for (const { rows } of list)
+      for (const [item, row] of Object.entries(rows)) {
+        if (!all[item]) {
+          all[item] = {
+            ...row,
+            batches: { ...row.batches },
+            parents: { ...row.parents },
+            inputs: { ...row.inputs },
+          };
+          continue;
+        }
+        const target = all[item];
+        for (const k of [
+          "total",
+          "ordered",
+          "delivered",
+          "outbound",
+          "stock",
+          "wip",
+          "inbound",
+          "shortage",
+          "planned",
+        ])
+          target[k] += row[k];
+        for (const k of ["batches", "parents", "inputs"])
+          for (const [good, n] of Object.entries(row[k]))
+            target[k][good] = (target[k][good] || 0) + n;
+        target.recipe ??= row.recipe;
+      }
+    return all;
   }
   function demands(rows) {
     return Object.fromEntries(
@@ -13728,7 +15347,9 @@ if (window.self !== window.top) {
               };
           }
           if (entry.waitFor === "freight") {
-            const load = scheduledFreight(d).sort((a, b) => a.eta - b.eta)[0];
+            const load = scheduledFreight(s, d).sort(
+              (a, b) => a.eta - b.eta,
+            )[0];
             if (load) hint = { label: "Next freight slot", seconds: load.eta };
           }
           delete entry.waitFor;
@@ -13773,8 +15394,7 @@ if (window.self !== window.top) {
     const active = (key) => office[key] && policy[key];
     if (active("dispatch")) {
       if (office.dispatch === 2) {
-        if (!d.booked) {
-          book(s, i);
+        if (!d.booked && book(s, i)) {
           notes(
             "dispatch",
             "acted",
@@ -13828,12 +15448,19 @@ if (window.self !== window.top) {
         "No operating line below 60% condition needs service.",
         "office",
       );
-    const rows = coverage(s, i),
+    const allocations = allocatedCoverage(s, i);
+    const hasBuyers = allocations.length > 0;
+    if (hasBuyers && office.planning === 2 && active("planning"))
+      P.planQueues(s, i, allocations);
+    const rows = combineCoverage(allocations),
       needs = demands(rows);
     for (const k of lines) {
       const p = d.plants[k];
       const required = Object.values(rows).filter(
-        (row) => row.shortage && row.recipe && recipes[row.recipe].plant === k,
+        (row) =>
+          Object.keys(row.batches).length &&
+          row.recipe &&
+          recipes[row.recipe].plant === k,
       );
       if (!p.level) {
         if (active("planning") && required.length)
@@ -13863,6 +15490,53 @@ if (window.self !== window.top) {
           );
         continue;
       }
+      if (d.production.queues[k].length) {
+        const head = d.production.queues[k][0],
+          alreadyWorking = !!p.job;
+        const started = P.runQueue(s, i, k, start);
+        if (active("planning")) {
+          const missing = Object.entries(recipes[head.recipe].input).find(
+            ([item, n]) => d.stock[item] < n,
+          )?.[0];
+          if (started)
+            notes(
+              "planning",
+              "acted",
+              "Started the next " + recipes[head.recipe].name + " batch.",
+              k,
+            );
+          else if (alreadyWorking || p.service)
+            notes(
+              "planning",
+              "wait",
+              facilities[k].name + " is finishing its current work.",
+              k,
+              "",
+              "line",
+            );
+          else if (missing)
+            notes(
+              "planning",
+              "wait",
+              "Queued " +
+                recipes[head.recipe].name +
+                " is waiting for " +
+                names[missing] +
+                ".",
+              "freight",
+              missing,
+              "item",
+            );
+          else
+            notes(
+              "planning",
+              "wait",
+              "Queued batch waiting for line capacity, assigned materials or cash.",
+              k,
+            );
+        }
+        continue;
+      }
       if (!active("planning")) continue;
       if (p.job || p.service) {
         if (required.length)
@@ -13889,24 +15563,9 @@ if (window.self !== window.top) {
           );
         continue;
       }
-      let plannedRuns = Infinity;
-      if (office.planning === 2 && required.length) {
-        const row =
-          required.find((row) =>
-            Object.entries(recipes[row.recipe].input).every(
-              ([key, n]) => d.stock[key] >= n,
-            ),
-          ) || required[0];
-        p.recipe = row.recipe;
-        plannedRuns = row.batches[p.recipe];
-      } else if (
-        !(
-          (office.planning === 1 || !d.booked) &&
-          d.stock[recipes[p.recipe].out] < p.target
-        )
-      )
-        continue;
-      const result = start(s, i, k, plannedRuns);
+      if (office.planning === 2 && hasBuyers) continue;
+      if (d.stock[recipes[p.recipe].out] >= p.target) continue;
+      const result = start(s, i, k);
       const missing = Object.entries(recipes[p.recipe].input).find(
         ([key, n]) => d.stock[key] < n,
       );
@@ -13920,10 +15579,18 @@ if (window.self !== window.top) {
       );
     }
     if (active("dispatch") || active("supply")) {
-      const wanted = raw
+      const purchaseList =
+        d.production.procurement === "buy" ? [...raw, "flour"] : raw;
+      const rank = new Map();
+      for (const [priority, buyer] of allocations.entries()) {
+        for (const row of Object.values(buyer.rows)) {
+          if (row.shortage && !rank.has(row.item)) rank.set(row.item, priority);
+        }
+      }
+      const wanted = purchaseList
         .map((k) => {
-          let goal = d.booked && office.planning === 2 ? needs[k] || 0 : 0;
-          if (office.planning < 2 || !d.booked) {
+          let goal = hasBuyers && office.planning === 2 ? needs[k] || 0 : 0;
+          if (office.planning < 2 || !hasBuyers) {
             for (const p of Object.values(d.plants)) {
               if (
                 p.level &&
@@ -13938,7 +15605,11 @@ if (window.self !== window.top) {
           return [k, goal];
         })
         .filter(([, n]) => n > 0)
-        .sort((a, b) => b[1] - a[1]);
+        .sort(
+          (a, b) =>
+            (rank.get(a[0]) ?? Infinity) - (rank.get(b[0]) ?? Infinity) ||
+            b[1] - a[1],
+        );
       if (active("supply"))
         notes(
           "supply",
@@ -13948,7 +15619,10 @@ if (window.self !== window.top) {
         );
       for (const [k, n] of wanted) {
         let missing = n;
-        if (active("dispatch")) {
+        if (
+          active("dispatch") &&
+          !(d.production.procurement === "buy" && k === "flour")
+        ) {
           const stock = Math.max(0, (s.stock[k] || 0) - d.reserve);
           const qty = send(s, i, "farm", k, Math.min(n, stock));
           if (qty)
@@ -13983,7 +15657,11 @@ if (window.self !== window.top) {
             );
           missing -= qty;
         }
-        if (missing > 0 && active("supply")) {
+        if (
+          missing > 0 &&
+          active("supply") &&
+          d.production.procurement !== "grow"
+        ) {
           const price = supplier(s, i, k),
             available = Math.max(0, s.cash - d.cashFloor);
           const qty = send(
@@ -14030,6 +15708,22 @@ if (window.self !== window.top) {
               "freight",
               k,
             );
+        }
+        if (
+          missing > 0 &&
+          active("supply") &&
+          d.production.procurement === "grow"
+        ) {
+          notes(
+            "supply",
+            "wait",
+            "Farm sourcing is waiting for " +
+              names[k] +
+              " above the farm reserve.",
+            "freight",
+            k,
+            "item",
+          );
         }
         if (!freeFreight(d)) break;
       }
@@ -14081,21 +15775,11 @@ if (window.self !== window.top) {
   function tick(s, dt) {
     const ind = init(s);
     bill(s);
+    for (const { i, t, after } of Y.advance(ind.regions, dt))
+      arrive(s, i, t, s.elapsed - dt + after);
     for (const [i, d] of ind.regions.entries()) {
       if (!d.owned) continue;
       spoil(s, d, i);
-      const occupied = d.freight.filter((t) => t.active).length;
-      let free = fleet(d) - occupied;
-      for (const t of d.freight) {
-        if (!t.active && free > 0) {
-          t.active = true;
-          free--;
-        }
-        if (t.active) t.time += dt;
-      }
-      const arrived = d.freight.filter((t) => t.time >= t.duration);
-      d.freight = d.freight.filter((t) => t.time < t.duration);
-      for (const t of arrived) arrive(s, i, t);
       for (const k of lines) {
         const p = d.plants[k];
         if (p.service > 0) {
@@ -14158,6 +15842,26 @@ if (window.self !== window.top) {
     if (verb === "borrow" || verb === "repay")
       return capital(s, verb === "repay");
     if (!d.owned) return "Commission the district to start operations.";
+    const managed = P.action(s, i, verb, k, value);
+    if (managed !== null) {
+      if (
+        ["acceptOffer", "procurement", "orderPriority"].includes(verb) &&
+        ind.offices.planning === 2 &&
+        d.policies.planning
+      )
+        P.planQueues(s, i, allocatedCoverage(s, i));
+      return managed;
+    }
+    if (verb === "yardUpgrade")
+      return Y.upgrade(ind.regions, i, k, s.cash, (price, label) =>
+        cost(s, price, label, "capital"),
+      );
+    if (verb === "dispatchOrder") {
+      const n = dispatch(s, i, Number(k));
+      return n
+        ? n + " units booked for this buyer."
+        : "No requested stock or available freight slots.";
+    }
     if (verb === "build") return build(s, i, k);
     if (verb === "grower") return lockRates(s, i);
     if (verb === "outlet" && Object.hasOwn(outlets, value)) {
@@ -14165,11 +15869,19 @@ if (window.self !== window.top) {
       return "Next buyer market: " + outlets[value].name + ".";
     }
     if (verb === "cold") return refrigerate(s, i);
-    if (verb === "start") return start(s, i, k);
+    if (verb === "start") {
+      if (d.production.queues[k]?.length)
+        return P.runQueue(s, i, k, start)
+          ? "Started the next queued batch."
+          : "Queued batch waiting for its line, materials or cash.";
+      return start(s, i, k);
+    }
     if (verb === "service") return service(s, i, k);
     if (verb === "book") {
-      book(s, i);
-      return "Freight order booked.";
+      if (d.booked) return "The regular freight order is already booked.";
+      return book(s, i)
+        ? "Freight order booked."
+        : "Three buyers are already booked.";
     }
     if (verb === "dispatch") {
       const n = dispatch(s, i);
@@ -14329,125 +16041,131 @@ if (window.self !== window.top) {
       !log(ind.log)
     )
       return false;
-    return ind.regions.every(
-      (d) =>
-        d &&
-        typeof d.owned === "boolean" &&
-        typeof d.booked === "boolean" &&
-        d.stock &&
-        typeof d.stock === "object" &&
-        !Array.isArray(d.stock) &&
-        Object.entries(d.stock).every(
-          ([k, v]) => goods.includes(k) && integer(v),
-        ) &&
-        (d.outlet === undefined || Object.hasOwn(outlets, d.outlet)) &&
-        (d.bookedOutlet === undefined ||
-          Object.hasOwn(outlets, d.bookedOutlet)) &&
-        (d.outletFills === undefined ||
-          (record(d.outletFills, specialtyOutlets, (n) => integer(n)) &&
-            sum(d.outletFills) <= d.orders)) &&
-        record(
-          d.plants,
-          Object.keys(facilities),
-          (p, k) =>
-            p &&
-            integer(p.level, 4) &&
-            (lines.includes(k)
-              ? recipes[p.recipe]?.plant === k
-              : p.recipe === null) &&
-            typeof p.auto === "boolean" &&
-            [p.condition, p.target, p.service, p.produced, p.busy].every(
-              number,
-            ) &&
-            (!p.job ||
-              (recipes[p.job.recipe]?.plant === k &&
-                integer(p.job.runs, 4) &&
-                p.job.runs > 0 &&
-                (p.job.costBasis === undefined || number(p.job.costBasis)) &&
-                number(p.job.progress))),
-        ) &&
-        (d.cashFloor === undefined ||
-          [0, 50, 100, 250, 500, 1000].includes(d.cashFloor)) &&
-        (d.decisions === undefined ||
-          (Array.isArray(d.decisions) &&
-            d.decisions.length <= 24 &&
-            d.decisions.every(
-              (e) =>
-                e &&
-                Object.hasOwn(d.policies || {}, e.policy) &&
-                Object.hasOwn(outcomePriority, e.kind) &&
-                ["freight", "office", ...Object.keys(facilities)].includes(
-                  e.target,
-                ) &&
-                (e.good === "" || goods.includes(e.good)) &&
-                typeof e.msg === "string" &&
-                e.msg.length <= 360 &&
-                (e.eta === undefined ||
-                  (e.eta &&
-                    number(e.eta.at) &&
-                    typeof e.eta.label === "string" &&
-                    e.eta.label.length < 80)) &&
-                number(e.at) &&
-                integer(e.count, 99999) &&
-                e.count > 0,
-            ))) &&
-        integer(d.cold, 4) &&
-        ["balanced", ...lines].includes(d.priority) &&
-        [
-          d.orders,
-          d.started,
-          d.shipped,
-          d.spoiled,
-          d.output,
-          d.batches,
-          d.sampleAt,
-          d.sampleOutput,
-          d.sampleShip,
-          d.clock,
-          d.reserve,
-          d.depotDay,
-        ].every(number) &&
-        d.grower &&
-        integer(d.grower.until) &&
-        d.grower.prices &&
-        Object.entries(d.grower.prices).every(
-          ([k, v]) => raw.includes(k) && integer(v, 1000),
-        ) &&
-        record(
-          d.policies,
-          ["supply", "planning", "dispatch", "engineering", "sales"],
-          (v) => typeof v === "boolean",
-        ) &&
-        d.delivered &&
-        Object.entries(d.delivered).every(
-          ([k, v]) => goods.includes(k) && integer(v),
-        ) &&
-        log(d.board) &&
-        Array.isArray(d.history) &&
-        d.history.length <= 12 &&
-        d.history.every((h) => h && number(h.out) && number(h.ship)) &&
-        Array.isArray(d.freight) &&
-        d.freight.length <= 12 &&
-        d.freight.every(
-          (t) =>
-            t &&
-            ["farm", "supplier", "sale", "contract", "transfer"].includes(
-              t.kind,
-            ) &&
-            goods.includes(t.item) &&
-            integer(t.qty, 20) &&
-            t.qty > 0 &&
-            [-1, 0, 1, 2].includes(t.to) &&
-            (t.costBasis === undefined || number(t.costBasis)) &&
-            number(t.unit) &&
-            number(t.duration) &&
-            t.duration > 0 &&
-            number(t.time) &&
-            typeof t.active === "boolean",
-        ),
+    return (
+      Y.verify(ind.regions) &&
+      ind.regions.every(
+        (d, i) =>
+          d &&
+          typeof d.owned === "boolean" &&
+          typeof d.booked === "boolean" &&
+          d.stock &&
+          typeof d.stock === "object" &&
+          !Array.isArray(d.stock) &&
+          Object.entries(d.stock).every(
+            ([k, v]) => goods.includes(k) && integer(v),
+          ) &&
+          (d.outlet === undefined || Object.hasOwn(outlets, d.outlet)) &&
+          (d.bookedOutlet === undefined ||
+            Object.hasOwn(outlets, d.bookedOutlet)) &&
+          (d.outletFills === undefined ||
+            (record(d.outletFills, specialtyOutlets, (n) => integer(n)) &&
+              sum(d.outletFills) <= d.orders)) &&
+          record(
+            d.plants,
+            Object.keys(facilities),
+            (p, k) =>
+              p &&
+              integer(p.level, 4) &&
+              (lines.includes(k)
+                ? recipes[p.recipe]?.plant === k
+                : p.recipe === null) &&
+              typeof p.auto === "boolean" &&
+              [p.condition, p.target, p.service, p.produced, p.busy].every(
+                number,
+              ) &&
+              (!p.job ||
+                (recipes[p.job.recipe]?.plant === k &&
+                  integer(p.job.runs, 4) &&
+                  p.job.runs > 0 &&
+                  (p.job.costBasis === undefined || number(p.job.costBasis)) &&
+                  number(p.job.progress))),
+          ) &&
+          (d.cashFloor === undefined ||
+            [0, 50, 100, 250, 500, 1000].includes(d.cashFloor)) &&
+          (d.decisions === undefined ||
+            (Array.isArray(d.decisions) &&
+              d.decisions.length <= 24 &&
+              d.decisions.every(
+                (e) =>
+                  e &&
+                  Object.hasOwn(d.policies || {}, e.policy) &&
+                  Object.hasOwn(outcomePriority, e.kind) &&
+                  ["freight", "office", ...Object.keys(facilities)].includes(
+                    e.target,
+                  ) &&
+                  (e.good === "" || goods.includes(e.good)) &&
+                  typeof e.msg === "string" &&
+                  e.msg.length <= 360 &&
+                  (e.eta === undefined ||
+                    (e.eta &&
+                      number(e.eta.at) &&
+                      typeof e.eta.label === "string" &&
+                      e.eta.label.length < 80)) &&
+                  number(e.at) &&
+                  integer(e.count, 99999) &&
+                  e.count > 0,
+              ))) &&
+          integer(d.cold, 4) &&
+          ["balanced", ...lines].includes(d.priority) &&
+          [
+            d.orders,
+            d.started,
+            d.shipped,
+            d.spoiled,
+            d.output,
+            d.batches,
+            d.sampleAt,
+            d.sampleOutput,
+            d.sampleShip,
+            d.clock,
+            d.reserve,
+            d.depotDay,
+          ].every(number) &&
+          d.grower &&
+          integer(d.grower.until) &&
+          d.grower.prices &&
+          Object.entries(d.grower.prices).every(
+            ([k, v]) => raw.includes(k) && integer(v, 1000),
+          ) &&
+          record(
+            d.policies,
+            ["supply", "planning", "dispatch", "engineering", "sales"],
+            (v) => typeof v === "boolean",
+          ) &&
+          d.delivered &&
+          Object.entries(d.delivered).every(
+            ([k, v]) => goods.includes(k) && integer(v),
+          ) &&
+          log(d.board) &&
+          Array.isArray(d.history) &&
+          d.history.length <= 12 &&
+          d.history.every((h) => h && number(h.out) && number(h.ship)) &&
+          Array.isArray(d.freight) &&
+          d.freight.length <= 12 &&
+          d.freight.every(
+            (t) =>
+              t &&
+              ["farm", "supplier", "sale", "contract", "transfer"].includes(
+                t.kind,
+              ) &&
+              goods.includes(t.item) &&
+              integer(t.qty, 20) &&
+              t.qty > 0 &&
+              [-1, 0, 1, 2].includes(t.to) &&
+              (t.costBasis === undefined || number(t.costBasis)) &&
+              number(t.unit) &&
+              number(t.duration) &&
+              t.duration > 0 &&
+              number(t.time) &&
+              typeof t.active === "boolean",
+          ) &&
+          P.verify(d, api, i),
+      )
     );
   }
   const api = {
+    production: P,
+    yard: Y,
     regions,
     goods,
     raw,
@@ -14464,6 +16182,7 @@ if (window.self !== window.top) {
     openShift,
     verify,
     info,
+    buyerTerms,
     need,
     space,
     capacity,
@@ -15647,6 +17366,158 @@ if (window.self !== window.top) {
       line(xx, yy, xx + 3, yy + 2, "#ece2c6");
     }
   }
+  const serviceStand = (id) => {
+    const x = 151 + (id - 1) * 38;
+    return [x, railLineY(x) - 15];
+  };
+  function waitingStand(i) {
+    // The receiving road comes around the western end of the loading dock.
+    const x = 137 - i * 23;
+    return [x, 216 + (137 - x) * 0.49];
+  }
+  function stagedStand(i) {
+    const col = i % 4,
+      row = Math.floor(i / 4),
+      x = 117 + col * 7.1 - row * 1.55;
+    return [x, railLineY(x) - 9.5 - row * 4.6];
+  }
+  function loadRail(x, y) {
+    for (const dx of [-10, 1, 12]) {
+      block(
+        x + dx,
+        y - dx * 0.22,
+        1.7,
+        1.3,
+        2.2,
+        "#a9b2a4",
+        "#75857d",
+        "#647977",
+      );
+      rect(x + dx - 1.2, y - dx * 0.22 - 3, 2, 1.2, "#d8bd7b");
+    }
+  }
+  function bayFloor(id) {
+    const [x, y] = serviceStand(id);
+    // A reverse-loading lane, steel dock leveler and roof-mounted bump bar.
+    poly(
+      [
+        [x - 16, y - 9],
+        [x - 4, y - 15],
+        [x + 14, y - 6],
+        [x + 2, y],
+      ],
+      "#b4b9a5",
+    );
+    line(x - 15, y - 9, x + 3, y + 0.5, "#d6c995", 1.5);
+    line(x - 4, y - 15, x + 14, y - 6, "#d6c995", 1.5);
+    for (let i = 0; i < 5; i++) {
+      const xx = x - 16 + i * 2.1,
+        yy = y - 9.4 - i * 1.05;
+      line(xx, yy, xx + 2.1, yy + 1, "#e4c16b", 1.3);
+      line(xx + 1.1, yy - 0.45, xx + 2.5, yy + 0.25, "#58635a", 0.65);
+    }
+    const ax = x - 11,
+      ay = y - 9;
+    block(ax, ay, 5.5, 8, 1.5, "#94a39b", "#6b807b", "#627775");
+    for (let u = 0; u < 4; u++)
+      line(
+        ax - 4 + u * 2,
+        ay - 3 - u * 0.35,
+        ax - 2 + u * 2,
+        ay - 4.3 - u * 0.35,
+        "#c9cbbb",
+        0.55,
+      );
+    rect(ax - 4.5, ay - 11, 1.3, 9.7, "#607975");
+    rect(ax + 6.5, ay - 14.5, 1.3, 10.3, "#5e7372");
+    block(ax + 0.8, ay - 9, 6, 9, 1.6, "#a5b3a4", "#638079", "#526d6b");
+    rect(ax + 0.7, ay - 11, 4, 2.5, "#455953");
+    for (let j = 0; j < id; j++)
+      rect(ax + 1.2 + j, ay - 10.7, 0.55, 1.45, "#e7d291");
+    rect(ax - 4.7, ay - 6.3, 1.6, 1.2, "#e6be61");
+    rect(ax + 6.5, ay - 10, 1.6, 1.2, "#daba62");
+  }
+  function yardPlatform(region, bays) {
+    const edge = (x) => railLineY(x) - 5.7,
+      left = 80,
+      right = 246,
+      depth = 21;
+    poly(
+      [
+        [left, edge(left)],
+        [right, edge(right)],
+        [right, edge(right) - depth],
+        [left, edge(left) - depth],
+      ],
+      ["#abae98", "#9fa9a2", "#a7b2a8"][region],
+    );
+    line(left, edge(left), right, edge(right), "#73877d", 2);
+    line(left, edge(left) - 1.5, right, edge(right) - 1.5, "#d9c385", 1.4);
+    for (let x = left + 4; x < right; x += 14) {
+      line(x, edge(x) - 3.2, x - 5, edge(x) - 14.2, "#9ba69c", 0.65);
+      rect(x, edge(x) - 1.5, 1, 0.8, "#6f7568");
+    }
+    for (let x = left + 7; x < right; x += 39) loadRail(x, edge(x) - 0.3);
+    // Covered order-marshalling pad with empty pallet skids; actual staged
+    // cargo is drawn by the per-load pass and clears as the load is handled.
+    const pad = [
+      [111, 257],
+      [144, 249.6],
+      [139.5, 234.8],
+      [106.5, 242.2],
+    ];
+    poly(pad, "#a6ae9b");
+    line(...pad[0], ...pad[1], "#d7c69c", 0.8);
+    line(...pad[2], ...pad[3], "#d7c69c", 0.8);
+    for (let i = 0; i < 12; i++) {
+      const [px, py] = stagedStand(i);
+      line(px - 3, py, px + 0.6, py + 1.5, "#768578", 0.75);
+      line(px, py - 1.3, px + 3.7, py + 0.3, "#d5c7a3", 0.8);
+    }
+    for (let i = 1; i <= bays; i++) bayFloor(i);
+    const hx = 100,
+      hy = edge(100) - 6;
+    if (region === 0) {
+      // The grain sampler and its auger feed are stationary hardware.
+      tank(hx, hy, 4.4, 13, "silver");
+      tank(hx + 10, hy - 2, 4.8, 16, "silver");
+      pipe(
+        [
+          [hx, hy - 15],
+          [hx + 8, hy - 18],
+          [hx + 21, hy - 12],
+        ],
+        1.9,
+      );
+      for (let n = 0; n < 4; n++)
+        line(
+          hx + 8,
+          hy - 5 - n * 2.4,
+          hx + 10,
+          hy - 5 - n * 2.4,
+          "#dde0c9",
+          0.55,
+        );
+    } else if (region === 1) {
+      building(hx + 8, hy - 3, 12, 10, 8, "brick", { roof: "saw", door: true });
+      pipe(
+        [
+          [hx + 13, hy - 10],
+          [hx + 21, hy - 14],
+          [hx + 25, hy - 12],
+        ],
+        1.8,
+      );
+    } else {
+      crane(hx + 7, hy - 1, 0.64);
+      block(hx + 16, hy - 1, 3.5, 3, 3, "#a2b1a6", "#738e88", "#657f7d");
+    }
+    // Queue stop light, zebra crossing and physical walkways.
+    for (let i = 0; i < 4; i++)
+      line(128 + i * 2.1, 217 - i, 131 + i * 2.1, 219 - i, "#d7d1af", 1.1);
+    rect(139, 210, 1.5, 6, "#6b8176");
+    rect(138, 207, 3.5, 4.5, "#465951");
+  }
   function freightPlatform(r, capacity) {
     const left = 111, right = 234;
     const edge = (x) => railLineY(x) - 6;
@@ -15892,7 +17763,7 @@ if (window.self !== window.top) {
       oval(x - 2 + d, y - 7 - d / 2, 2, 1, "#c3c7ab");
     }
   }
-  function depot(x, y, l) {
+  function depot(x, y, l, liveYard = false) {
     if (l >= 2) building(x - 8, y - 17, 18, 14, 13, "brick", { roof: "gable" });
     block(x + 3, y + 4, 31, 35, 3, "#aaa99a", "#949480", "#859080");
     building(x, y, 26, 23, 14 + Math.min(l - 1, 2) * 3, "timber", {
@@ -15913,15 +17784,21 @@ if (window.self !== window.top) {
       "#6d8a84",
     );
     line(x - 30, y - 24, x - 3, y - 11, "#b5bba2", 2);
-    crates(x + 12, y - 1, 3);
-    crates(x + 18, y - 5, 2, true);
+    if(!liveYard){
+      crates(x + 12, y - 1, 3);
+      crates(x + 18, y - 5, 2, true);
+    }else{
+      block(x+12,y-1,5,4.5,1.3,"#95a29a","#6f817d","#5d7270");
+      rect(x+14,y-8,1,6,"#788e86");rect(x+13.1,y-9.5,4,2,"#657c76");
+      rect(x+13.6,y-9.1,2.8,1,"#c2c9aa");
+    }
     if (l >= 2) {
       crane(x + 27, y - 9, 0.68);
-      crates(x - 29, y - 11, 4);
+      if(!liveYard)crates(x - 29, y - 11, 4);
     }
     if (l >= 3) {
       waterTower(x - 25, y - 19, 17, 0.76);
-      crates(x + 29, y - 3, 4, true);
+      if(!liveYard)crates(x + 29, y - 3, 4, true);
     }
     lamp(x + 22, y + 1);
   }
@@ -16111,8 +17988,8 @@ if (window.self !== window.top) {
       );
     }
   }
-  function scene(r, levels) {
-    const key = r + ":" + names.map((n) => levels[n]).join(",");
+  function scene(r, levels, yardBays) {
+    const key = [r, names.map((n) => levels[n]).join(","), yardBays].join(":");
     if (caches.has(key)) return caches.get(key);
     const c = surface();
     use(c);
@@ -16123,7 +18000,8 @@ if (window.self !== window.top) {
     fringe(r);
     furnishings(r);
     for (const name of names) parcel(name, r, levels[name]);
-    freightPlatform(r, levels.depot);
+    if (yardBays === null) freightPlatform(r, levels.depot);
+    else if (levels.depot) yardPlatform(r, yardBays);
     // Steel communication poles, a small lineside office and loading platforms
     // keep a greenfield depot visibly connected to the surrounding settlement.
     building(115, 223, 12, 10, 9, "cream", { roof: "gable", peak: 4 });
@@ -16146,7 +18024,7 @@ if (window.self !== window.top) {
     for (const k of ordered) {
       const { x, y, a, b } = lots[k];
       if (levels[k]) {
-        plants[k](x, y, Math.min(4, levels[k]));
+        plants[k](x, y, Math.min(4, levels[k]), yardBays !== null && k === "depot");
         enamelSign(k, x, y);
       } else vacant(x, y, a, b, r, k);
     }
@@ -16786,6 +18664,536 @@ if (window.self !== window.top) {
       }
     }
   }
+  const fraction = (value) => Math.min(1, Math.max(0, Number(value) || 0));
+  function purchaseTrip(load) {
+    return load.kind === "farm" || load.kind === "supplier";
+  }
+  function yardRoute(load) {
+    const western = [
+      [150, 222.5],
+      waitingStand(0),
+      [111, 229.5],
+      [81, 245],
+      [-77, 324],
+    ];
+    return purchaseTrip(load) ? western.slice().reverse() : western;
+  }
+  function handlingUnits(load) {
+    return Math.min(
+      load.qty,
+      Math.max(0, Math.floor(load.handledUnits + 0.00001)),
+    );
+  }
+  function yardPallet(x, y, item, units, total) {
+    if (!units) return;
+    const type = cargoTypes[item] || "packaged",
+      layers = Math.min(
+        4,
+        Math.max(1, Math.ceil((units / Math.max(1, total)) * 4)),
+      );
+    block(x, y, 4.7, 4, 1, "#af8f62", "#886f4d", "#705f48");
+    for (let i = 0; i < 2; i++)
+      line(
+        x - 2 + i * 2,
+        y - 0.3 + i * 0.1,
+        x - 1 + i * 2,
+        y - 0.9 + i * 0.1,
+        "#5c5b4b",
+        0.55,
+      );
+    if (type === "liquid") {
+      const h = 1.5 + layers * 0.75;
+      for (const [dx, dy] of [
+        [-0.9, -1],
+        [1.1, -0.7],
+      ]) {
+        rect(x + dx - 1.3, y + dy - h, 2.7, h, "#91a7a3");
+        oval(x + dx, y + dy - h, 1.55, 0.7, "#c1c9bd");
+        line(
+          x + dx - 1.3,
+          y + dy - 1.1,
+          x + dx + 1.1,
+          y + dy - 1,
+          "#647e7f",
+          0.5,
+        );
+      }
+    } else if (type === "grain" || type === "fibre") {
+      for (let i = 0; i < layers; i++) {
+        const xx = x - 0.4 + (i % 2 ? 1 : -1),
+          yy = y - 1.6 - i * 0.73;
+        oval(xx, yy, 2.9, 1.45, type === "grain" ? "#c3a373" : "#b4b3a2");
+        line(
+          xx - 1.7,
+          yy - 0.5,
+          xx + 0.7,
+          yy - 0.7,
+          type === "grain" ? "#e0c78c" : "#d4d1bd",
+          0.6,
+        );
+      }
+    } else {
+      const h = 1.4 + layers * 0.72,
+        chilled = type === "chilled";
+      block(
+        x,
+        y - 0.7,
+        4,
+        3.6,
+        h,
+        chilled ? "#c4cec4" : "#ceb187",
+        chilled ? "#92aaa3" : "#b78e62",
+        chilled ? "#79988d" : "#99805b",
+      );
+      line(
+        x - 0.7,
+        y - 1.5,
+        x - 0.7,
+        y - h - 1.5,
+        chilled ? "#67929b" : "#e1ce9a",
+        0.65,
+      );
+    }
+  }
+  function yardRig(x, y, dir, load, cargoCount) {
+    const facing = dir >= 0 ? 1 : -1,
+      p = (a, b) => [x + a * facing, y + b],
+      shape = (pts, c) =>
+        poly(
+          pts.map((v) => p(...v)),
+          c,
+        );
+    const cabColors = [
+      ["#b36e43", "#d39261"],
+      ["#527f7a", "#86a799"],
+      ["#8e7150", "#c2a076"],
+      ["#597694", "#96a8ae"],
+    ];
+    const tone =
+      cabColors[
+        ((load.truck || 1) - 1 + Math.max(0, load.origin || 0)) % cabColors.length
+      ];
+    oval(x + 0.9, y + 1.3, 10.5, 2.1, "rgba(50,58,51,.28)");
+    shape(
+      [
+        [-12, -3.6],
+        [3, -0.8],
+        [8, -3.1],
+        [8, -1.35],
+        [3, 1.1],
+        [-12, -1.65],
+      ],
+      "#445951",
+    );
+    function tyre(u, v) {
+      oval(...p(u, v), 1.9, 2.05, "#364342");
+      oval(...p(u + 0.14, v - 0.1), 1.02, 1.04, "#778781");
+      rect(...p(u, v - 0.4), 0.6, 0.6, "#b6b8a2");
+    }
+    tyre(-8.8, -1.8);
+    tyre(-5.8, -1.2);
+    tyre(7.1, 0.15);
+    shape(
+      [
+        [-12, -4.5],
+        [-7, -7.2],
+        [5, -4.2],
+        [0.8, -1.8],
+      ],
+      "#b1a282",
+    );
+    shape(
+      [
+        [-12, -4.4],
+        [0.8, -1.8],
+        [0.8, -0.8],
+        [-12, -3.4],
+      ],
+      "#866d51",
+    );
+    const type = cargoTypes[load.item] || "packaged",
+      full = fraction(cargoCount / Math.max(1, load.qty));
+    if (type === "liquid") {
+      shape(
+        [
+          [-11, -4.9],
+          [-11, -7.9],
+          [-8.5, -10],
+          [-5.5, -10.3],
+          [3, -8.4],
+          [4.2, -6.5],
+          [3.6, -4.8],
+          [1, -3.8],
+        ],
+        "#91a6a7",
+      );
+      line(...p(-9.6, -8.5), ...p(1.9, -6), "#d2d5c0", 1.1);
+      for (const u of [-7.3, -1]) line(...p(u, -9), ...p(u, -5), "#667f80", 0.65);
+      rect(...p(-5, -10.4), 2, 0.7, "#687a75");
+    } else {
+      if (cargoCount) {
+        const slots = Math.ceil(full * 3);
+        for (let i = 0; i < slots; i++) {
+          const [xx, yy] = p(-8 + i * 3.55, -4 + i * 0.65);
+          yardPallet(
+            xx,
+            yy,
+            load.item,
+            Math.max(1, Math.ceil(cargoCount / slots)),
+            Math.max(1, Math.ceil(load.qty / 3)),
+          );
+        }
+      }
+      line(...p(-12, -5.7), ...p(0.2, -3.2), "#a68b64", 1);
+      for (let i = 0; i < 4; i++)
+        line(
+          ...p(-11 + i * 3.5, -4.0 + i * 0.67),
+          ...p(-11 + i * 3.5, -6.2 + i * 0.67),
+          "#6f725e",
+          0.65,
+        );
+    }
+    shape(
+      [
+        [1, -6.8],
+        [5.2, -8.7],
+        [9.6, -6.2],
+        [11.4, -2.3],
+        [7.4, -0.1],
+        [1, -2.8],
+      ],
+      tone[0],
+    );
+    shape(
+      [
+        [1, -6.8],
+        [5.2, -8.8],
+        [9.3, -6.7],
+        [5.5, -4.9],
+      ],
+      tone[1],
+    );
+    shape(
+      [
+        [5.6, -5],
+        [9.2, -6.6],
+        [10.4, -4.5],
+        [6.9, -3.2],
+      ],
+      "#b3c8bd",
+    );
+    shape(
+      [
+        [2.4, -6.2],
+        [4.6, -5.4],
+        [5.4, -3.7],
+        [2.4, -4.7],
+      ],
+      "#819faa",
+    );
+    line(...p(2.3, -3.5), ...p(4.6, -2.8), "#dfb37b", 0.65);
+    rect(...p(10, -2.4), 1.3, 0.8, "#e8d5a1");
+    if (type === "liquid") {
+      line(...p(-9.8, -5.4), ...p(-4.5, -4.2), "#4f6566", 0.85);
+      if (full)
+        line(
+          ...p(-9.8, -5.4),
+          ...p(-9.8 + full * 5.3, -5.4 + full * 1.2),
+          "#d8bc78",
+          0.7,
+        );
+    }
+  }
+  function yardLamp(x, y, busy, blocked) {
+    rect(x - 0.9, y - 5.5, 2, 5.6, "#57675e");
+    rect(x - 1.5, y - 9.5, 3.2, 5, "#3c4944");
+    const lights = blocked
+      ? ["#dc835b", "#856f4f", "#5e7365"]
+      : busy
+        ? ["#806e5d", "#f1c975", "#617361"]
+        : ["#796960", "#877b59", "#a9cd86"];
+    for (let i = 0; i < 3; i++)
+      rect(x - 0.8, y - 8.8 + i * 1.28, 1.6, 0.76, lights[i]);
+  }
+  function yardFleet(yard, levels, selected, quiet, focusBay) {
+    const byId = new Map(yard.loads.map((load) => [load.id, load])),
+      entries = [],
+      paint = [];
+    if (!levels.depot) return entries;
+    const queue = yard.loads
+      .filter(
+        (load) =>
+          load.local &&
+          (load.phase === "wait-load" || load.phase === "wait-unload"),
+      )
+      .sort(
+        (a, b) =>
+          a.queuePosition - b.queuePosition ||
+          a.queuedAt - b.queuedAt ||
+          b.wait - a.wait,
+      );
+    const localsStaged = yard.loads.filter(
+      (load) =>
+        load.local &&
+        ["staged", "legacy-staged", "wait-load"].includes(load.phase) &&
+        !purchaseTrip(load),
+    );
+    const occupied = yard.baySlots.filter((b) => b.loadId != null),
+      forked = yard.forkSlots.filter((f) => f.loadId != null);
+    const blocked =
+      queue.length > 0 &&
+      (occupied.length === yard.bays || forked.length === yard.forklifts);
+    function actor(type, id, x, y, rx, ry, load = null, extra = {}) {
+      const e = { type, id, x, y, rx, ry, load, ...extra };
+      entries.push(e);
+      return e;
+    }
+    function add(y, fn) {
+      paint.push({ y, fn });
+    }
+    function selectedRing(x, y, r) {
+      const corners = [
+        [x - r, y - r * 0.22],
+        [x + 1, y + r * 0.32],
+        [x + r, y - r * 0.1],
+        [x - 1, y - r * 0.58],
+      ];
+      for (let i = 0; i < 4; i++)
+        dashed(corners[i], corners[(i + 1) % 4], 3.4, 2.1, "#f3d381", 0.8);
+    }
+    const railStock = Math.max(1, Math.min(3, levels.depot + 1));
+    train(92, 1, railStock, 0);
+    yardLamp(139.3, 216.1, queue.length > 0, blocked);
+    for (const slot of yard.baySlots) {
+      const [x, y] = serviceStand(slot.id),
+        load = byId.get(slot.loadId);
+      const forkItems = yard.forkSlots.filter(
+        (f) => f.loadId != null && f.loadId === slot.loadId,
+      );
+      const busy = !!load,
+        hold = busy && !load.positioning && !forkItems.length;
+      // Bay plates remain selectable even when a truck fills the berth.
+      actor("bay", slot.id, x - 10.4, y - 14.5, 6.2, 5.5, load, {
+        busy,
+        hold,
+        bay: slot.id,
+      });
+      add(y + 1, () => {
+        if (slot.id === focusBay) selectedRing(x, y, 16);
+        yardLamp(x + 10.6, y - 4.5, busy, hold);
+      });
+      if (!load) continue;
+      const done = handlingUnits(load),
+        unload = slot.mode === "unload";
+      const onTruck = unload ? load.qty - done : done,
+        atDoor = unload ? done : load.qty - done;
+      const rack = [x - 15, y - 4.5],
+        nose = [x, y];
+      actor("truck", load.id, x, y - 4.5, 12, 7, load, {
+        bay: slot.id,
+        done,
+        hold,
+      });
+      add(y - 2, () => yardPallet(...rack, load.item, atDoor, load.qty));
+      add(y, () => {
+        if (load.id === selected) selectedRing(x, y, 14);
+        yardRig(...nose, 1, load, onTruck);
+      });
+      for (const [i, f] of forkItems.entries()) {
+        const trips = Math.max(1, Math.min(6, Math.ceil(load.qty / 3))),
+          p = fraction(load.handledUnits / load.qty);
+        const period = quiet ? 0.4 : (p * trips + i / forkItems.length) % 1;
+        const progress = period < 0.5 ? period * 2 : (1 - period) * 2;
+        const path =
+          i === 0
+            ? mix([rack[0] - 7, rack[1] + 2], [x - 12.8, y + 0.3], progress)
+            : mix([x + 8, y + 4], [x + 2, y + 1], progress);
+        const forkCargo = unload ? period > 0.5 : period < 0.5;
+        add(path[1] + 1, () =>
+          forklift(
+            ...path,
+            (period < 0.5 ? 1 : -1) * (i === 0 ? 1 : -1),
+            Math.sin(progress * Math.PI) * 0.8,
+            forkCargo ? load.item : null,
+          ),
+        );
+      }
+    }
+    for (const [i, l] of queue.entries()) {
+      const [x, y] = waitingStand(i);
+      actor("truck", l.id, x, y - 4.5, 12, 7, l, { waitIndex: i + 1 });
+      add(y, () => {
+        if (l.id === selected) selectedRing(x, y, 14);
+        yardRig(x, y, 1, l, l.phase === "wait-unload" ? l.qty : 0);
+        rect(x + 10.5, y - 1.55, 1, 0.55, "#e9bc66");
+      });
+    }
+    for (const [i, l] of localsStaged.entries()) {
+      const [x, y] = stagedStand(i);
+      if (l.phase !== "wait-load")
+        actor("truck", l.id, x, y - 3.6, 4.6, 4.6, l, { pallet: true });
+      add(y, () => {
+        if (l.id === selected) selectedRing(x, y, 6.3);
+        yardPallet(x, y, l.item, l.qty, l.qty);
+      });
+    }
+    for (const row of yard.loads) {
+      if (row.phase === "travel" || row.phase === "legacy-travel") {
+        const pos = onPath(yardRoute(row), fraction(row.travelProgress)),
+          [x, y, dir] = pos;
+        actor("truck", row.id, x, y - 4.5, 12, 7, row);
+        add(y, () => {
+          if (row.id === selected) selectedRing(x, y, 14);
+          yardRig(x, y, dir, row, row.qty);
+        });
+      } else if (
+        ["staged", "legacy-staged"].includes(row.phase) &&
+        purchaseTrip(row) &&
+        row.id === selected
+      ) {
+        // Collection requests wait offsite. Their selection points to the
+        // dispatch window until a carrier is assigned and enters the map.
+        actor("truck", row.id, 115, 213, 5.4, 5, row, { offsite: true });
+      }
+    }
+    for (const f of yard.forkSlots)
+      if (f.loadId == null) {
+        const x = 229 + (f.id - 1) * 6.2,
+          y = 215.5 - (f.id - 1) * 1.4;
+        add(y, () => forklift(x, y, -1, 0, null));
+      }
+    paint.sort((a, b) => a.y - b.y);
+    for (const a of paint) a.fn();
+    return entries;
+  }
+  function yardBadges(dest, view, dpr, show, selected, focusBay) {
+    const entries = view.yardEntries,
+      painted = [];
+    const badges = entries.filter(
+      (e) =>
+        (e.type === "truck" && e.id === selected) ||
+        ((show || e.id === focusBay) && e.type === "bay") ||
+        (show && e.waitIndex === 1 && !selected),
+    );
+    badges.sort(
+      (a, b) =>
+        Number(b.type === "truck" && b.id === selected) -
+        Number(a.type === "truck" && a.id === selected),
+    );
+    dest.save();
+    dest.setTransform(dpr, 0, 0, dpr, 0, 0);
+    dest.font = "600 10px Arial,sans-serif";
+    dest.textBaseline = "middle";
+    for (const entry of badges) {
+      const { load } = entry,
+        x = (entry.x - view.left) * view.scale,
+        y = (entry.y - view.top) * view.scale;
+      if (x < -5 || x > view.w + 5 || y < -5 || y > view.h + 5) continue;
+      let label, colour;
+      if (entry.type === "bay") {
+        if (load?.id === selected) continue;
+        label =
+          "B" +
+          entry.id +
+          " · " +
+          (entry.hold
+            ? "Lift wait"
+            : load?.positioning
+              ? "Docking"
+              : load
+                ? handlingUnits(load) + "/" + load.qty
+                : "Idle");
+        colour =
+          entry.id === focusBay
+            ? "#f2d487"
+            : entry.hold
+              ? "#dda16c"
+              : load
+                ? "#e5c16e"
+                : "#a8c996";
+      } else {
+        const state = entry.offsite
+          ? "Offsite"
+          : entry.pallet
+            ? "Staged"
+            : entry.waitIndex
+              ? "Queue " + entry.waitIndex
+              : entry.bay
+                ? "B" + entry.bay
+                : "Road";
+        const qty = entry.bay
+          ? handlingUnits(load) + "/" + load.qty
+          : load.qty + "u";
+        label =
+          entry.id === selected
+            ? state +
+              " · " +
+              (Number.isInteger(load.bookingId)
+                ? "Order " + load.bookingId + " · "
+                : "") +
+              load.id +
+              " · " +
+              qty
+            : state + " · " + qty;
+        colour = entry.id === selected ? "#f2d487" : "#dfb275";
+      }
+      const width = dest.measureText(label).width + 10,
+        height = 15;
+      const candidates = [];
+      for (const dy of [0, -17, 15, -32])
+        for (const dx of [0, width * 0.45, -width * 0.45]) {
+          const xx = Math.max(
+            2,
+            Math.min(view.w - width - 2, x - width * 0.5 + dx),
+          );
+          const yy = y - 9 * view.scale - height + dy;
+          if (yy < 2 || yy + height > view.h - 2) continue;
+          const blocked = [
+            { x: 0, y: 0, w: 75, h: 29 },
+            { x: 0, y: view.h - 30, w: 115, h: 30 },
+            ...painted,
+          ].some(
+            (b) =>
+              xx < b.x + b.w + 2 &&
+              xx + width > b.x - 2 &&
+              yy < b.y + b.h + 2 &&
+              yy + height > b.y - 2,
+          );
+          if (blocked) continue;
+          const onActor = entries.some((e) => {
+            const sx = (e.x - view.left) * view.scale,
+              sy = (e.y - view.top) * view.scale;
+            return (
+              sx > xx - 4 &&
+              sx < xx + width + 4 &&
+              sy > yy - 6 &&
+              sy < yy + height + 6
+            );
+          });
+          if (!onActor) candidates.push([xx, yy]);
+        }
+      if (!candidates.length) {
+        if (entry.id !== selected) continue;
+        candidates.push([Math.max(2, view.w - width - 4), 3]);
+      }
+      const [left, top] = candidates[0];
+      dest.strokeStyle = "#758777";
+      dest.lineWidth = 1;
+      dest.beginPath();
+      dest.moveTo(x, y - 1.4 * view.scale);
+      dest.lineTo(left + width / 2, top + height);
+      dest.stroke();
+      dest.fillStyle = "#283a35";
+      dest.fillRect(left, top, width, height);
+      dest.fillStyle = colour;
+      dest.fillRect(left, top, 2, height);
+      dest.fillStyle = "#f3f1dd";
+      dest.fillText(label, left + 5, top + height / 2 + 0.3);
+      entry.labelBox = { x: left, y: top, w: width, h: height };
+      painted.push(entry.labelBox);
+    }
+    dest.restore();
+  }
   function steam(x, y, t, k = 1) {
     for (let i = 0; i < 4; i++) {
       const f = (t * 0.18 + i * 0.24) % 1,
@@ -16875,9 +19283,46 @@ if (window.self !== window.top) {
       canvas.height = round(h * dpr);
     }
     const zoom = Math.max(0.68, Math.min(2.4, Number(state.zoom) || 1));
-    const scale = Math.min(Math.max(w / 480, h / 267), w / 325) * zoom,
-      left = 272 - w / scale / 2,
-      top = 141 - h / scale / 2;
+    const yard = state.yard ?? null,
+      selected = state.focusTruck ?? null,
+      focus = !!yard && !!state.yardFocus;
+    const queueCount = yard?.queued || 0;
+    const minX = focus
+      ? Math.max(
+          35,
+          Math.min(104, waitingStand(Math.max(0, queueCount - 1))[0] - 16),
+        )
+      : 0;
+    const maxX = focus ? Math.max(213, serviceStand(yard.bays)[0] + 26) : 0;
+    const scale = focus
+      ? Math.min((w - 8) / (maxX - minX), h / 86) * zoom
+      : Math.min(Math.max(w / 480, h / 267), w / 325) * zoom;
+    let centerX = focus ? (minX + maxX) / 2 : 272,
+      centerY = focus ? 222 : 141;
+    if (focus && selected != null) {
+      const selectedLoad = yard.loads.find((l) => l.id === selected);
+      // A selected truck may travel out along the county road. Keep the active
+      // camera on it only when it would leave the depot's visible floor.
+      const position =
+        selectedLoad &&
+        (["travel", "legacy-travel"].includes(selectedLoad.phase)
+          ? onPath(yardRoute(selectedLoad), fraction(selectedLoad.travelProgress))
+          : selectedLoad.local && selectedLoad.blockedBy === "bay"
+            ? waitingStand(Math.max(0, selectedLoad.queuePosition - 1))
+            : null);
+      if (position) {
+        const [x, y] = position;
+        if (
+          Math.abs(x - centerX) > (w / scale) * 0.36 ||
+          Math.abs(y - centerY) > (h / scale) * 0.33
+        ) {
+          centerX = x;
+          centerY = y - 2;
+        }
+      }
+    }
+    const left = centerX - w / scale / 2,
+      top = centerY - h / scale / 2;
     const received = Number.isFinite(state.time)
       ? state.time
       : performance.now() / 1000;
@@ -16901,14 +19346,28 @@ if (window.self !== window.top) {
       received,
       paused,
     });
-    const backing = scene(r, levels);
+    const backing = scene(r, levels, yard ? yard.bays : null);
     if (!frame) frame = surface();
     use(frame);
     ctx.drawImage(backing, -OX, -OY, W, H);
     const shipments = Array.isArray(state.shipments)
       ? state.shipments.filter((trip) => trip && trip.active !== false)
       : [];
-    if (state.routes) traceRoutes(levels, shipments);
+    if (state.routes) {
+      if (!yard || !focus) traceRoutes(levels, yard ? [] : shipments);
+      if (yard) {
+        const moving = yard.loads.find(
+          (l) =>
+            (!selected || l.id === selected) &&
+            ["travel", "legacy-travel"].includes(l.phase),
+        );
+        if (moving) {
+          const path = yardRoute(moving);
+          for (let i = 1; i < path.length; i++)
+            dashed(path[i - 1], path[i], 8, 2.2, "#d4bd78", 1);
+        }
+      }
+    }
     const running = (name) => levels[name] && !!state.running?.[name];
     const worksActive = ["mill", "creamery", "bakery", "packing"].some(running);
     if (levels.power && worksActive) {
@@ -16970,7 +19429,11 @@ if (window.self !== window.top) {
       );
     }
     plantSignals(levels, state.plantState, running, t, shipments);
-    drawFreight(levels, shipments);
+    const viewport = cameras.get(canvas);
+    viewport.yardEntries = yard
+      ? yardFleet(yard, levels, selected, motionLimit.matches, state.focusBay)
+      : [];
+    if (!yard) drawFreight(levels, shipments);
     shiftLight(state.climate, levels);
     const dest = canvas.getContext("2d");
     dest.setTransform(1, 0, 0, 1, 0, 0);
@@ -16989,6 +19452,7 @@ if (window.self !== window.top) {
       canvas.width,
       canvas.height,
     );
+    if (yard) yardBadges(dest, viewport, dpr, focus, selected, state.focusBay);
   }
   function anchorPosition(key, v) {
     const l = lots[key],
@@ -17026,8 +19490,1559 @@ if (window.self !== window.top) {
     }
     return result;
   }
-  window.FactoryWorld = { draw, anchors, hit };
+  function yardAnchors(canvas) {
+    const v = cameras.get(canvas),
+      result = { trucks: {}, bays: {} };
+    if (!v) return result;
+    for (const e of v.yardEntries || []) {
+      const xy = { x: (e.x - v.left) * v.scale, y: (e.y - v.top) * v.scale };
+      if (e.type === "truck") result.trucks[e.id] = xy;
+      else result.bays[e.id] = xy;
+    }
+    return result;
+  }
+  function yardHit(canvas, clientX, clientY) {
+    const v = cameras.get(canvas);
+    if (!v) return null;
+    const box = canvas.getBoundingClientRect(),
+      px = clientX - box.left,
+      py = clientY - box.top;
+    const x = px / v.scale + v.left,
+      y = py / v.scale + v.top;
+    let best = 1,
+      result = null,
+      label = null;
+    for (const e of v.yardEntries || []) {
+      const b = e.labelBox,
+        hit = { kind: e.type, id: e.id };
+      if (b && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h)
+        label = hit;
+      const score =
+        ((x - e.x) / Math.max(4.5 / v.scale, e.rx)) ** 2 +
+        ((y - e.y) / Math.max(5 / v.scale, e.ry)) ** 2;
+      if (score < best) {
+        best = score;
+        result = hit;
+      }
+    }
+    return best < 0.09 ? result : label || result;
+  }
+  window.FactoryWorld = { draw, anchors, hit, yardAnchors, yardHit };
 })();
+
+/* A forecast owns a copy of the entire farm. Every projected purchase, batch,
+   shipment and receipt takes the same simulation path as a played shift. */
+(function (root) {
+  "use strict";
+
+  const stepSeconds = 0.25;
+  const maxHorizon = 900;
+  const sources = ["balanced", "grow", "buy"];
+  const stepsPerSlice = 16;
+  const maxStepsPerSlice = 64;
+  const sliceMs = 5;
+  const phases = [
+    ["field", "Related fieldwork"],
+    ["supply", "Inbound supplies"],
+    ["production", "Production"],
+    ["dock", "Depot handling"],
+    ["delivery", "Buyer deliveries"],
+  ];
+  const handling = new Set([
+    "wait-load",
+    "loading",
+    "wait-unload",
+    "unloading",
+  ]);
+  const clock = () =>
+    typeof performance !== "undefined" ? performance.now() : Date.now();
+  const clone = (s) =>
+    typeof structuredClone === "function"
+      ? structuredClone(s)
+      : JSON.parse(JSON.stringify(s));
+
+  function missing(rows) {
+    return Object.values(rows)
+      .filter((r) => r.shortage > 0)
+      .sort(
+        (a, b) =>
+          Number(!!a.recipe) - Number(!!b.recipe) ||
+          b.shortage - a.shortage ||
+          a.item.localeCompare(b.item),
+      )
+      .map((r) => ({ item: r.item, qty: r.shortage }));
+  }
+
+  // Timelines describe observed production and supply for the order's bill
+  // of materials. Shared field/supply work may also serve another customer.
+  function timeline(S, I, sim, district, target, materials) {
+    const wanted = new Set([
+      ...Object.keys(target.goods),
+      ...Object.keys(materials),
+    ]);
+    const windows = phases.map(([key, label]) => ({
+      key,
+      label,
+      first: null,
+      last: null,
+      details: new Set(),
+      activeSeconds: 0,
+    }));
+    const fieldSamples = [];
+    const farmPicked = Object.create(null);
+    const cutoffForCrop = Object.create(null);
+    const openingStock = { ...sim.stock };
+    const encountered = new WeakSet();
+    const started = sim.elapsed;
+    let previous = null;
+    function mark(index, at, label) {
+      const item = windows[index];
+      item.first ??= at;
+      item.last = at;
+      if (label && item.details.size < 6) item.details.add(label);
+    }
+    function closeInterval(at) {
+      if (previous !== null) {
+        for (const w of windows)
+          if (w.last === previous) w.activeSeconds += at - previous;
+      }
+      previous = at;
+    }
+    function observe(at) {
+      closeInterval(at);
+      const d = sim.industry.regions[district];
+      const delivered = target.primary
+        ? d.delivered
+        : d.production.bookings.find((b) => b.id === target.id)?.delivered;
+      const outbound = Object.create(null);
+      for (const t of d.freight)
+        if (t.kind === "contract" && t.bookingId === target.id) {
+          outbound[t.item] = (outbound[t.item] || 0) + t.qty;
+        }
+      const stillNeedsGoods = Object.entries(target.goods).some(
+        ([k, qty]) => qty > (delivered?.[k] || 0) + (outbound[k] || 0),
+      );
+      if (stillNeedsGoods) {
+        const cropsThisStep = new Map();
+        for (const plot of sim.crew.plots) {
+          const order = plot.order;
+          if (order && wanted.has(order.crop))
+            cropsThisStep.set(order.crop, S.crew.tasks[order.task]);
+          else
+            for (const tile of plot.tiles) {
+              if (tile.phase === "growing" && wanted.has(tile.crop))
+                cropsThisStep.set(tile.crop, "Growing");
+            }
+        }
+        for (const [crop, task] of cropsThisStep)
+          fieldSamples.push({ at, crop, task });
+        for (const k of I.lines) {
+          const job = d.plants[k].job,
+            recipe = job && I.recipes[job.recipe];
+          if (
+            !recipe ||
+            !wanted.has(recipe.out) ||
+            (job.bookingId != null && job.bookingId !== target.id)
+          )
+            continue;
+          mark(2, at, I.facilities[k].name + " · " + I.names[recipe.out]);
+        }
+      }
+      for (const origin of sim.industry.regions) {
+        for (const trip of origin.freight) {
+          const buyer =
+            origin === d &&
+            trip.kind === "contract" &&
+            trip.bookingId === target.id;
+          const inbound =
+            stillNeedsGoods &&
+            trip.to === district &&
+            wanted.has(trip.item) &&
+            ["farm", "supplier", "transfer"].includes(trip.kind);
+          if (!buyer && !inbound) continue;
+          const item = I.names[trip.item],
+            phase = trip.yard?.phase;
+          if (inbound) {
+            const source = {
+              farm: "Farm pickup",
+              supplier: "Supplier",
+              transfer: "District transfer",
+            }[trip.kind];
+            mark(1, at, source + " · " + item);
+            if (trip.kind === "farm" && !encountered.has(trip)) {
+              encountered.add(trip);
+              if (at > started) {
+                farmPicked[trip.item] = (farmPicked[trip.item] || 0) + trip.qty;
+                if (farmPicked[trip.item] > (openingStock[trip.item] || 0))
+                  cutoffForCrop[trip.item] = at;
+              }
+            }
+          }
+          if (handling.has(phase))
+            mark(
+              3,
+              at,
+              (phase.startsWith("wait")
+                ? "Waiting for bay"
+                : phase === "loading"
+                  ? "Loading"
+                  : "Unloading") +
+                " · " +
+                item,
+            );
+          if (buyer) mark(4, at, "Outbound · " + item);
+        }
+      }
+    }
+    function report(cutoff, settled, unfilled = []) {
+      closeInterval(cutoff);
+      // Only show crop work through a real pickup of newly harvested material.
+      // Unfinished farm-sourcing runs can still show the field they are waiting on.
+      if (
+        !settled &&
+        sim.industry.regions[district].production.procurement === "grow"
+      ) {
+        for (const row of unfilled) cutoffForCrop[row.item] = cutoff;
+      }
+      let lastFieldSample = null;
+      for (const sample of fieldSamples) {
+        if (sample.at > (cutoffForCrop[sample.crop] ?? -Infinity)) continue;
+        mark(0, sample.at, sample.task + " · " + I.names[sample.crop]);
+        if (lastFieldSample !== sample.at) {
+          windows[0].activeSeconds += Math.min(stepSeconds, cutoff - sample.at);
+          lastFieldSample = sample.at;
+        }
+      }
+      return windows.map((w) => ({
+        key: w.key,
+        label: w.label,
+        startAt: w.first,
+        endAt:
+          w.first === null || (!settled && w.last === cutoff)
+            ? null
+            : Math.min(cutoff, w.last + stepSeconds),
+        detail: Array.from(w.details).join(", "),
+        activeSeconds: w.activeSeconds,
+      }));
+    }
+    return { observe, report };
+  }
+
+  function stalled(I, sim, i, booking, rows, source) {
+    const d = sim.industry.regions[i],
+      office = sim.industry.offices;
+    const stillToDispatch = Object.keys(booking.goods).some((k) => {
+      const row = rows[k];
+      return !row || row.delivered + row.outbound < booking.goods[k];
+    });
+    if (stillToDispatch && (!d.policies.dispatch || office.dispatch < 2)) {
+      return {
+        status: "blocked",
+        blocker: !d.policies.dispatch
+          ? "Buyer dispatch is paused. Enable Dispatch or book the available cargo manually."
+          : "Automatic buyer dispatch requires a level-two Dispatch office. Dispatch this order manually or upgrade the office.",
+      };
+    }
+    const shortages = missing(rows);
+    // Identical waits are deduplicated in the office log. An old timestamp can
+    // still be its current decision; only a newer entry from that office supersedes it.
+    const latest = new Map();
+    for (const entry of d.decisions || []) {
+      if (!latest.has(entry.policy)) latest.set(entry.policy, entry);
+    }
+    const preferred =
+      source === "grow"
+        ? ["dispatch", "planning"]
+        : ["supply", "planning", "dispatch"];
+    const decision = preferred
+      .map((policy) => latest.get(policy))
+      .find(
+        (entry) =>
+          entry?.kind === "wait" &&
+          shortages.some((row) => row.item === entry.good),
+      );
+    if (decision) return { status: "horizon", blocker: decision.msg };
+    const ingredient = shortages[0];
+    if (ingredient) {
+      const row = rows[ingredient.item],
+        name = I.names[ingredient.item];
+      if (row.recipe) {
+        const k = I.recipes[row.recipe].plant,
+          plant = d.plants[k];
+        if (!plant.level)
+          return {
+            status: "horizon",
+            blocker:
+              I.facilities[k].name +
+              " is unbuilt. " +
+              ingredient.qty +
+              " " +
+              name +
+              " remain uncovered.",
+          };
+        if (!d.policies.planning || !office.planning || !plant.auto) {
+          return {
+            status: "horizon",
+            blocker:
+              "Automatic production is inactive for " +
+              I.facilities[k].name +
+              ". Missing " +
+              name +
+              ".",
+          };
+        }
+      }
+      const prefix =
+        source === "grow"
+          ? "Farm sourcing could not supply "
+          : "Still short of ";
+      return {
+        status: "horizon",
+        blocker:
+          prefix + ingredient.qty + " " + name + " by the end of the replay.",
+      };
+    }
+    return {
+      status: "horizon",
+      blocker:
+        "Goods are allocated, but the final delivery has not arrived within the replay window.",
+    };
+  }
+
+  function create(state, district, options = {}) {
+    const S = root.FarmSim || require("./sim.js");
+    const I = root.FactorySim || require("./industry.js");
+    const sim = clone(state);
+    I.init(sim);
+    const asOf = sim.elapsed;
+    const result = {
+      orderId: options.orderId ?? null,
+      offerId: options.offerId ?? null,
+      name: "",
+      source: null,
+      asOf,
+      horizon: 0,
+      deadline: null,
+      finishAt: null,
+      slack: null,
+      revenue: null,
+      cost: null,
+      margin: null,
+      status: null,
+      blocker: null,
+      stages: [],
+      initialMissing: [],
+      missing: [],
+    };
+    let target, stageTracker, startCount, limit, remainingSteps;
+    const region = sim.industry.regions[district];
+
+    const finish = (status, blocker) => {
+      result.status = status;
+      result.blocker = blocker || null;
+    };
+    function prepare() {
+      if (!region?.owned)
+        return finish("blocked", "Lease the district before booking freight.");
+      if (options.source !== undefined && !sources.includes(options.source))
+        return finish("blocked", "Choose a valid sourcing policy.");
+      if (options.source)
+        I.action(sim, district, "procurement", "", options.source);
+      let board = I.production.view(sim, district);
+      result.source = board.procurement;
+      if (options.offerId != null) {
+        const county = options.offerId === "county";
+        const offer = county
+          ? I.info(sim, district)
+          : board.offers.find((o) => o.offerId === options.offerId);
+        if (!offer)
+          return finish("blocked", "This offer is no longer available.");
+        result.name = offer.name;
+        if (county && (region.booked || board.active.length >= board.limit)) {
+          return finish(
+            "blocked",
+            region.booked
+              ? "The county order is already booked."
+              : "The booking board is full.",
+          );
+        }
+        if (!county && !offer.available)
+          return finish(
+            "blocked",
+            offer.reason || "This offer cannot be accepted.",
+          );
+        const previous = new Set(board.active.map((o) => o.id));
+        const message = county
+          ? I.action(sim, district, "book")
+          : I.action(sim, district, "acceptOffer", offer.offerId);
+        board = I.production.view(sim, district);
+        target = board.active.find(
+          (o) => o.offerId === options.offerId && !previous.has(o.id),
+        );
+        if (!target)
+          return finish(
+            "blocked",
+            message || "The order could not be accepted.",
+          );
+      } else {
+        target = board.active.find((o) => o.id === options.orderId);
+        if (!target)
+          return finish("blocked", "This booking is no longer active.");
+      }
+      result.orderId = target.id;
+      result.offerId = target.offerId;
+      result.name = target.name;
+      result.deadline = target.dueAt;
+      const promote =
+        options.priority === "first" ? target.id : options.promoteId;
+      if (promote != null) {
+        if (!board.active.some((o) => o.id === promote))
+          return finish(
+            "blocked",
+            "The booking to prioritize is no longer active.",
+          );
+        I.action(sim, district, "orderPriority", String(promote), "first");
+      }
+      const rows = I.coverage(sim, district, target.id);
+      result.initialMissing = missing(rows);
+      stageTracker = timeline(S, I, sim, district, target, rows);
+      startCount = region.orders;
+      const requested = Number.isFinite(options.horizon)
+        ? options.horizon
+        : Math.max(300, target.dueAt - asOf + 180);
+      const steps = Math.max(
+        1,
+        Math.min(maxHorizon / stepSeconds, Math.ceil(requested / stepSeconds)),
+      );
+      remainingSteps = steps;
+      result.horizon = steps * stepSeconds;
+      limit = asOf + result.horizon;
+      stageTracker.observe(asOf);
+    }
+    function step() {
+      remainingSteps--;
+      const dt = Math.min(stepSeconds, limit - sim.elapsed);
+      S.tick(sim, dt);
+      I.tick(sim, dt);
+      if (region.orders !== startCount) {
+        startCount = region.orders;
+        const receipt = I.production
+          .view(sim, district)
+          .receipts.find((r) => r.id === target.id);
+        if (receipt) {
+          result.finishAt = receipt.settledAt;
+          result.slack = target.dueAt - receipt.settledAt;
+          result.cost = receipt.basis;
+          result.revenue = receipt.paid;
+          result.margin = receipt.paid - receipt.basis;
+          result.stages = stageTracker.report(receipt.settledAt, true);
+          const delivery = result.stages.find((s) => s.key === "delivery");
+          delivery.startAt ??= receipt.settledAt;
+          delivery.endAt = receipt.settledAt;
+          finish(result.slack < 0 ? "late" : "on-time");
+          return;
+        }
+      }
+      stageTracker.observe(sim.elapsed);
+      if (
+        remainingSteps === 0 ||
+        sim.elapsed + 1e-8 >= limit ||
+        sim.estate?.status === "pending"
+      ) {
+        const rows = I.coverage(sim, district, target.id);
+        result.missing = missing(rows);
+        result.stages = stageTracker.report(sim.elapsed, false, result.missing);
+        const reason = stalled(I, sim, district, target, rows, result.source);
+        finish(reason.status, reason.blocker);
+      }
+    }
+    prepare();
+    function advance(maxSteps = stepsPerSlice) {
+      const budget = Math.min(
+        maxStepsPerSlice,
+        Math.max(1, Math.floor(maxSteps) || 1),
+      );
+      const started = clock();
+      for (let i = 0; !result.status && i < budget; i++) {
+        step();
+        if (clock() - started >= sliceMs) break;
+      }
+      return Boolean(result.status);
+    }
+    return { advance, result: () => (result.status ? result : null) };
+  }
+
+  function run(state, district, options) {
+    const job = create(state, district, options);
+    while (!job.advance(maxStepsPerSlice)) {
+      /* synchronous headless comparison */
+    }
+    return job.result();
+  }
+
+  const api = { create, run };
+  root.FarmOrderForecast = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* Industrial bookings, production queues, loading yard and scoped planning forecasts. */
+(function (root) {
+  "use strict";
+
+  const I = root.FactorySim;
+  const sources = {
+    balanced: "Balanced",
+    grow: "Grow on farm",
+    buy: "Buy supplies",
+  };
+  const sections = {
+    orders: "Orders",
+    lines: "Batches",
+    yard: "Loading",
+    history: "Receipts",
+  };
+  const phases = {
+    staged: "Staged",
+    "wait-load": "Waiting to load",
+    loading: "Loading",
+    travel: "On the road",
+    "wait-unload": "Waiting to unload",
+    unloading: "Unloading",
+    "legacy-travel": "On the road",
+    "legacy-staged": "Staged",
+  };
+  const duration = (value) => {
+    const n = Math.ceil(Math.abs(value));
+    return (n >= 60 ? Math.floor(n / 60) + "m " : "") + (n % 60) + "s";
+  };
+  const finite = (value) => typeof value === "number" && Number.isFinite(value);
+
+  function create(ctx) {
+    const { state, district, esc, fmt, action, after, repaint } = ctx;
+    let section, selection, source, compare, work, lastRegion;
+    let plantKey, truckId, bayId, recipes;
+    let timer = 0;
+    function clearForecast() {
+      clearTimeout(timer);
+      timer = 0;
+      work = null;
+    }
+    function reset() {
+      clearForecast();
+      section = "orders";
+      selection = null;
+      source = null;
+      compare = false;
+      plantKey = "";
+      truckId = null;
+      bayId = null;
+      recipes = {};
+      lastRegion = district();
+    }
+    reset();
+    function board() {
+      const s = state(),
+        i = district(),
+        b = I.production.view(s, i);
+      if (!s.industry.regions[i].booked) {
+        const county = I.info(s, i, s.industry.regions[i].outlet);
+        b.offers = [
+          {
+            ...county,
+            offerId: "county",
+            available: b.active.length < b.limit,
+            reason:
+              b.active.length === b.limit
+                ? "Three buyers are already booked."
+                : "",
+          },
+          ...b.offers,
+        ];
+      }
+      return b;
+    }
+    const yard = () => I.yard.view(state().industry.regions, district());
+    const region = () => state().industry.regions[district()];
+    const money = (n) => (finite(n) ? (n < 0 ? "−" + fmt(-n) : fmt(n)) : "—");
+    const name = (key) => I.names[key] || key;
+    const goods = (record) =>
+      Object.entries(record || {})
+        .filter(([, n]) => n)
+        .map(([k, n]) => n + " " + name(k))
+        .join(" · ");
+    const note = (str) => '<p class="pr-note">' + esc(str) + "</p>";
+    const metric = (k, v) =>
+      "<div><dt>" + esc(k) + "</dt><dd>" + esc(String(v)) + "</dd></div>";
+    const badge = (text) => '<span class="pr-tag">' + esc(text) + "</span>";
+    const button = (attrs, label, options = {}) =>
+      '<button type="button" class="pr-button' +
+      (options.primary ? " pr-primary" : "") +
+      '" ' +
+      attrs +
+      (options.disabled ? " disabled" : "") +
+      ">" +
+      esc(label) +
+      "</button>";
+    const select = (attr, label, current, options) =>
+      '<label class="pr-select"><span>' +
+      esc(label) +
+      "</span><select " +
+      attr +
+      ">" +
+      options
+        .map(
+          ([id, title]) =>
+            '<option value="' +
+            esc(id) +
+            '"' +
+            (id === current ? " selected" : "") +
+            ">" +
+            esc(title) +
+            "</option>",
+        )
+        .join("") +
+      "</select></label>";
+    function remaining(t, now) {
+      if (!finite(t)) return "—";
+      return duration(t - now) + (t < now ? " overdue" : " left");
+    }
+
+    function jump(place) {
+      const dock = document.getElementById("industry-page");
+      const node = dock?.querySelector("[data-board-" + place + "]");
+      if (!node) return;
+      node.focus({ preventScroll: true });
+      dock.scrollTop +=
+        node.getBoundingClientRect().top - dock.getBoundingClientRect().top - 5;
+    }
+    function resolve(b) {
+      const find = () =>
+        selection?.type === "offer"
+          ? b.offers.find((o) => o.offerId === selection.id)
+          : b.active.find((o) => o.id === selection?.id);
+      let row = find();
+      if (!row) {
+        row = b.active[0] || b.offers.find((o) => o.available) || b.offers[0];
+        selection = row
+          ? row.id != null
+            ? { type: "order", id: row.id }
+            : { type: "offer", id: row.offerId }
+          : null;
+      }
+      return row;
+    }
+    function forecastOptions(b, order) {
+      const booked = selection.type === "order";
+      const target = booked
+        ? { orderId: order.id }
+        : { offerId: order.offerId };
+      const policy = source || b.procurement;
+      const list = [
+        {
+          key: "selected",
+          label: sources[policy],
+          options: { ...target, source: policy },
+        },
+      ];
+      if (!compare) return list;
+      if (booked && b.active.length > 1 && order.priority > 1) {
+        for (const peer of b.active) {
+          if (peer.id !== order.id)
+            list.push({
+              key: "base-" + peer.id,
+              label: peer.name,
+              options: { orderId: peer.id, source: policy },
+            });
+          list.push({
+            key: "first-" + peer.id,
+            label: peer.name,
+            options: { orderId: peer.id, source: policy, promoteId: order.id },
+          });
+        }
+      } else
+        for (const [id, label] of Object.entries(sources)) {
+          if (id !== policy)
+            list.push({
+              key: "source-" + id,
+              label,
+              options: { ...target, source: id },
+            });
+        }
+      return list;
+    }
+    function requestForecast(b, order) {
+      if (!root.FarmOrderForecast) return null;
+      const specs = forecastOptions(b, order);
+      const signature = JSON.stringify([
+        district(),
+        selection,
+        source || b.procurement,
+        compare,
+        b.active.map((o) => o.id),
+      ]);
+      if (work?.signature !== signature || work.owner !== state()) {
+        clearForecast();
+        work = {
+          owner: state(),
+          snapshot: structuredClone(state()),
+          signature,
+          specs,
+          index: 0,
+          job: null,
+          reports: {},
+        };
+      }
+      if (work.index < work.specs.length && !timer)
+        timer = setTimeout(pump, 10);
+      return work;
+    }
+    function pump() {
+      timer = 0;
+      const w = work,
+        node = document.querySelector("[data-board-forecast]");
+      if (
+        !w ||
+        !node ||
+        node.closest("[hidden]") ||
+        section !== "orders" ||
+        document.hidden
+      )
+        return;
+      const spec = w.specs[w.index];
+      if (!spec) return;
+      w.job ||= root.FarmOrderForecast.create(
+        w.snapshot,
+        district(),
+        spec.options,
+      );
+      const started = performance.now();
+      let done;
+      do {
+        done = w.job.advance(4);
+      } while (!done && performance.now() - started < 7);
+      if (done) {
+        w.reports[spec.key] = w.job.result();
+        w.index++;
+        w.job = null;
+        const picker = document.activeElement?.closest("[data-board-source]");
+        if (picker && node.contains(picker)) {
+          // Keep an open native picker and its keyboard focus intact while the
+          // replay finishes. The report can update independently of its menu.
+          const b = board(),
+            order = resolve(b);
+          const template = document.createElement("template");
+          template.innerHTML = forecast(b, order);
+          const next = template.content.firstElementChild;
+          ctx.put(
+            node.querySelector("header"),
+            next.querySelector("header").innerHTML,
+          );
+          ctx.put(
+            node.querySelector("[data-board-output]"),
+            next.querySelector("[data-board-output]").innerHTML,
+          );
+          node.setAttribute("aria-busy", next.getAttribute("aria-busy"));
+        } else repaint();
+      }
+      if (work === w && w.index < w.specs.length && !timer)
+        timer = setTimeout(pump, 8);
+    }
+
+    function stages(r) {
+      const started = r.asOf;
+      const end = Math.max(
+        1,
+        ...r.stages
+          .flatMap((v) => [v.startAt, v.endAt])
+          .filter(finite)
+          .map((t) => t - started),
+        finite(r.finishAt) ? r.finishAt - started : 0,
+      );
+      return (
+        '<section class="pr-timeline"><h4>Production timeline</h4>' +
+        r.stages
+          .map((v) => {
+            const active = finite(v.startAt);
+            const left = active
+              ? Math.min(99, Math.max(0, ((v.startAt - started) / end) * 100))
+              : 0;
+            const right = finite(v.endAt)
+              ? Math.min(
+                  100,
+                  Math.max(left + 1, ((v.endAt - started) / end) * 100),
+                )
+              : 100;
+            const stamp = active
+              ? "+" +
+                duration(Math.max(0, v.startAt - started)) +
+                (finite(v.endAt)
+                  ? " to +" + duration(Math.max(0, v.endAt - started))
+                  : " onward")
+              : "No work observed";
+            return (
+              '<div class="pr-stage" data-stage="' +
+              esc(v.key) +
+              '"><div><b>' +
+              esc(v.label) +
+              "</b><small>" +
+              esc(stamp) +
+              '</small></div><div class="pr-track" aria-hidden="true">' +
+              (active
+                ? '<i style="left:' +
+                  left +
+                  "%;width:" +
+                  Math.max(1, right - left) +
+                  '%"></i>'
+                : "") +
+              "</div>" +
+              (v.detail ? "<p>" + esc(v.detail) + "</p>" : "") +
+              "</div>"
+            );
+          })
+          .join("") +
+        "</section>"
+      );
+    }
+    const resultName = {
+      "on-time": "On time",
+      late: "Late",
+      blocked: "Blocked",
+      horizon: "Beyond forecast window",
+    };
+    function resultLine(r) {
+      if (!r) return "Calculating…";
+      if (!finite(r.finishAt)) return resultName[r.status] || "Unresolved";
+      return (
+        duration(Math.max(0, r.finishAt - r.asOf)) +
+        " · " +
+        (r.slack >= 0
+          ? duration(r.slack) + " early"
+          : duration(r.slack) + " late")
+      );
+    }
+    function comparison(b, order, w) {
+      if (!compare || !w || w.specs.length < 2) return "";
+      if (
+        selection.type === "order" &&
+        b.active.length > 1 &&
+        order.priority > 1
+      ) {
+        return (
+          '<div class="pr-comparison"><h4>If ' +
+          esc(order.name) +
+          ' moves first</h4><div class="pr-compare-key"><span>Current sequence</span><span>Promoted sequence</span></div>' +
+          b.active
+            .map((o) => {
+              const left =
+                  w.reports[o.id === order.id ? "selected" : "base-" + o.id],
+                right = w.reports["first-" + o.id];
+              return (
+                '<article data-board-impact="' +
+                esc(o.id) +
+                '"><b>' +
+                esc(o.name) +
+                "</b><div><span>" +
+                esc(resultLine(left)) +
+                "</span><span>" +
+                esc(resultLine(right)) +
+                "</span></div></article>"
+              );
+            })
+            .join("") +
+          "</div>"
+        );
+      }
+      return (
+        '<div class="pr-comparison"><h4>Sourcing alternatives</h4>' +
+        w.specs
+          .map((spec) => {
+            const report = w.reports[spec.key];
+            return (
+              '<article data-source-plan="' +
+              esc(spec.options.source) +
+              '"><b>' +
+              esc(spec.label) +
+              "</b><div><span>" +
+              esc(resultLine(report)) +
+              "</span><span>" +
+              (report && finite(report.margin)
+                ? esc(money(report.margin)) + " margin"
+                : "—") +
+              "</span></div></article>"
+            );
+          })
+          .join("") +
+        "</div>"
+      );
+    }
+    function forecast(b, order) {
+      const w = requestForecast(b, order),
+        r = w?.reports.selected;
+      const busy = !!w && w.index < w.specs.length;
+      const policy = source || b.procurement;
+      const canCompare =
+        selection.type === "order" && b.active.length > 1 && order.priority > 1;
+      return (
+        '<section class="pr-card pr-forecast" data-board-forecast tabindex="-1" aria-busy="' +
+        busy +
+        '"><header><div><h3>Fulfillment forecast</h3><small>' +
+        esc(order.name + " · " + order.buyer) +
+        "</small></div>" +
+        (r ? badge(resultName[r.status] || r.status) : "") +
+        "</header>" +
+        select(
+          "data-board-source",
+          "Forecast sourcing",
+          policy,
+          Object.entries(sources),
+        ) +
+        "<div data-board-output>" +
+        (policy !== b.procurement
+          ? note(
+              "Live district policy · " +
+                sources[b.procurement] +
+                ". Apply the selected policy to change purchasing.",
+            )
+          : "") +
+        (r
+          ? '<dl class="pr-metrics">' +
+            metric(
+              "Predicted delivery",
+              finite(r.finishAt) ? "In " + duration(r.finishAt - r.asOf) : "—",
+            ) +
+            metric(
+              "Deadline margin",
+              finite(r.slack)
+                ? duration(r.slack) + (r.slack >= 0 ? " early" : " late")
+                : "—",
+            ) +
+            metric(
+              "Delivery window",
+              finite(r.deadline) ? remaining(r.deadline, r.asOf) : "—",
+            ) +
+            metric("Projected payment", money(r.revenue)) +
+            metric(
+              "Projected goods cost",
+              finite(r.cost) ? money(r.cost) : "Unavailable",
+            ) +
+            metric("Goods margin", money(r.margin)) +
+            "</dl>" +
+            (r.blocker
+              ? '<p class="pr-cause">' + esc(r.blocker) + "</p>"
+              : "") +
+            (r.initialMissing?.length
+              ? note(
+                  "Uncovered at start · " +
+                    r.initialMissing
+                      .map((x) => x.qty + " " + name(x.item))
+                      .join(" · "),
+                )
+              : "") +
+            note(
+              "At " +
+                duration(r.asOf) +
+                " elapsed. Goods margin deducts the delivered cargo’s input and production costs.",
+            )
+          : note(
+              w
+                ? "Calculating the order against this farm’s current jobs, stock and vehicles…"
+                : "Forecast unavailable.",
+            )) +
+        '<div class="pr-actions">' +
+        button(
+          "data-board-compare",
+          canCompare ? "Compare priority" : "Compare sourcing",
+        ) +
+        button("data-board-refresh", "Refresh forecast") +
+        (policy !== b.procurement
+          ? button(
+              "data-board-apply-source",
+              "Set district to " + sources[policy],
+            )
+          : "") +
+        "</div>" +
+        comparison(b, order, w) +
+        (r ? stages(r) : "") +
+        "</div></section>"
+      );
+    }
+
+    function choiceList(b) {
+      const cards = (entries, kind) =>
+        entries
+          .map((o) => {
+            const offered = kind === "offer",
+              id = offered ? o.offerId : o.id;
+            const is = selection?.type === kind && selection.id === id;
+            return (
+              '<button type="button" class="pr-choice" data-board-' +
+              kind +
+              '="' +
+              esc(id) +
+              '" aria-pressed="' +
+              is +
+              '"><span><b>' +
+              (offered ? "" : o.priority + ". ") +
+              esc(o.name) +
+              "</b><small>" +
+              esc(o.buyer) +
+              "</small></span><span><strong>" +
+              esc(money(o.reward)) +
+              "</strong><small>" +
+              esc(
+                offered
+                  ? duration(o.due) + " window"
+                  : remaining(o.dueAt, state().elapsed),
+              ) +
+              "</small></span></button>"
+            );
+          })
+          .join("");
+      return (
+        '<section class="pr-list" data-board-buyers tabindex="-1"><header><h3>Booked orders</h3>' +
+        badge(b.active.length + " / " + b.limit) +
+        "</header>" +
+        (b.active.length
+          ? cards(b.active, "order")
+          : note(
+              "Choose a buyer below to book the district’s next delivery.",
+            )) +
+        "<header><h3>Buyer offers</h3></header>" +
+        cards(b.offers, "offer") +
+        "</section>"
+      );
+    }
+    function selectedOrder(b, o) {
+      const offered = selection.type === "offer";
+      const manifest = Object.entries(o.goods)
+        .map(([k, n]) => {
+          const done = o.delivered?.[k] || 0,
+            flight = o.outbound?.[k] || 0;
+          return (
+            '<tr><th scope="row">' +
+            esc(name(k)) +
+            "</th><td>" +
+            n +
+            "</td><td>" +
+            (region().stock[k] || 0) +
+            "</td>" +
+            (!offered ? "<td>" + flight + "</td><td>" + done + "</td>" : "") +
+            "</tr>"
+          );
+        })
+        .join("");
+      const r = work?.reports.selected;
+      const deadline = offered
+        ? duration(o.due) + " from booking"
+        : remaining(o.dueAt, state().elapsed);
+      return (
+        '<section class="pr-card" data-board-detail tabindex="-1"><header><div><small>' +
+        esc(o.buyer) +
+        "</small><h3>" +
+        esc(o.name) +
+        "</h3></div>" +
+        badge(money(o.reward)) +
+        "</header>" +
+        '<div class="pr-deadline"><span>Delivery deadline</span><strong>' +
+        esc(deadline) +
+        "</strong></div>" +
+        (r
+          ? '<div class="pr-deadline"><span>Forecast</span><strong>' +
+            esc(resultLine(r)) +
+            "</strong></div>"
+          : "") +
+        '<div class="pr-actions">' +
+        button('data-board-jump="forecast"', "See forecast") +
+        button('data-board-jump="buyers"', "Choose buyer") +
+        "</div>" +
+        '<table class="pr-table"><thead><tr><th>Goods</th><th>Order</th><th>Stock</th>' +
+        (!offered ? "<th>Outbound</th><th>Delivered</th>" : "") +
+        "</tr></thead><tbody>" +
+        manifest +
+        "</tbody></table>" +
+        (!offered
+          ? note(
+              "Outbound includes reserved freight. Delivered quantities count toward payment when the entire order arrives.",
+            )
+          : "") +
+        '<div class="pr-actions">' +
+        (offered
+          ? button("data-board-book", "Book " + o.name, {
+              primary: true,
+              disabled: !o.available || b.active.length >= b.limit,
+            })
+          : button('data-board-promote="' + esc(o.id) + '"', "Move to first", {
+              primary: true,
+              disabled: o.priority === 1,
+            }) +
+            button(
+              'data-board-dispatch="' + esc(o.id) + '"',
+              "Dispatch stock",
+              {
+                disabled: !Object.entries(o.goods).some(
+                  ([k, n]) =>
+                    n > (o.delivered[k] || 0) + (o.outbound[k] || 0) &&
+                    region().stock[k] > 0,
+                ),
+              },
+            )) +
+        "</div>" +
+        (offered && source && source !== b.procurement
+          ? note(
+              "Booking uses " +
+                sources[b.procurement] +
+                " until the district sourcing policy changes.",
+            )
+          : "") +
+        (offered && (!o.available || b.active.length >= b.limit)
+          ? note(o.reason || "All booking slots are occupied.")
+          : "") +
+        "</section>"
+      );
+    }
+    function orders() {
+      const b = board(),
+        o = resolve(b);
+      const projection = o ? forecast(b, o) : "";
+      return choiceList(b) + (o ? selectedOrder(b, o) + projection : "");
+    }
+
+    function lineQueue(k) {
+      const b = board(),
+        line = b.lines[k],
+        p = region().plants[k];
+      if (!line || !p?.level) return "";
+      const choices = Object.entries(I.recipes)
+        .filter(([, r]) => r.plant === k)
+        .map(([key, r]) => [key, r.name]);
+      const recipe = recipes[k] || p.recipe || choices[0]?.[0];
+      const next = line.queue[0];
+      const ingredients = next
+        ? Object.entries(I.recipes[next.recipe].input)
+            .map(
+              ([item, qty]) =>
+                name(item) +
+                " " +
+                region().stock[item] +
+                " in stock / " +
+                qty +
+                " per run",
+            )
+            .join(" · ")
+        : "";
+      return (
+        '<section class="pr-card pr-queue"><header><h3>Batch queue</h3>' +
+        badge(line.queue.length + " / " + line.limit) +
+        "</header>" +
+        (p.job
+          ? '<p class="pr-now">Running · ' +
+            esc(I.recipes[p.job.recipe].name) +
+            " · " +
+            Math.round(p.job.progress * 100) +
+            "%</p>"
+          : note(
+              p.service > 0
+                ? "Line is being serviced."
+                : next
+                  ? "Waiting to start the first queued batch."
+                  : "Line is available.",
+            )) +
+        (next ? note("Next batch · " + ingredients) : "") +
+        (line.queue.length
+          ? "<ol>" +
+            line.queue
+              .map(
+                (q, idx) =>
+                  "<li><div><b>" +
+                  esc(I.recipes[q.recipe].name) +
+                  "</b><small>" +
+                  esc(
+                    q.runs +
+                      " run" +
+                      (q.runs === 1 ? "" : "s") +
+                      " · " +
+                      (q.source === "planner"
+                        ? "Production office"
+                        : "Manual") +
+                      (q.bookingId != null ? " · order #" + q.bookingId : ""),
+                  ) +
+                  '</small></div><div class="pr-actions">' +
+                  button(
+                    'data-board-batch-move="' +
+                      q.id +
+                      '" data-line="' +
+                      k +
+                      '" data-direction="up" aria-label="Move batch ' +
+                      q.id +
+                      ' up"',
+                    "↑",
+                    { disabled: idx === 0 },
+                  ) +
+                  button(
+                    'data-board-batch-move="' +
+                      q.id +
+                      '" data-line="' +
+                      k +
+                      '" data-direction="down" aria-label="Move batch ' +
+                      q.id +
+                      ' down"',
+                    "↓",
+                    { disabled: idx === line.queue.length - 1 },
+                  ) +
+                  button(
+                    'data-board-batch-cancel="' +
+                      q.id +
+                      '" data-line="' +
+                      k +
+                      '" aria-label="Cancel batch ' +
+                      q.id +
+                      '"',
+                    "Cancel",
+                  ) +
+                  "</div></li>",
+              )
+              .join("") +
+            "</ol>"
+          : note("No batches waiting.")) +
+        select(
+          'data-board-batch-recipe="' + k + '"',
+          "Recipe to queue",
+          recipe,
+          choices,
+        ) +
+        button('data-board-batch-add="' + k + '"', "Queue one batch", {
+          disabled: line.queue.length >= line.limit,
+        }) +
+        "</section>"
+      );
+    }
+    function batches() {
+      const keys = I.lines.filter((k) => region().plants[k].level);
+      if (!keys.length)
+        return note(
+          "Commission a production plant before queuing its first batch.",
+        );
+      if (!keys.includes(plantKey)) plantKey = keys[0];
+      return (
+        select(
+          "data-board-line",
+          "Production line",
+          plantKey,
+          keys.map((k) => [k, I.facilities[k].name]),
+        ) + lineQueue(plantKey)
+      );
+    }
+    function yardControls(v = yard()) {
+      return (
+        '<section class="pr-card"><header><h3>Loading capacity</h3></header><dl class="pr-metrics">' +
+        metric("Staged to depart", v.stagedUnits + " units") +
+        metric("Inbound space held", v.reservedInbound + " units") +
+        metric("Completed bay jobs", v.moves) +
+        metric("Cumulative wait", duration(v.waitSeconds)) +
+        '</dl><div class="pr-actions">' +
+        v.upgrades
+          .map((u) =>
+            action(
+              "yardUpgrade",
+              u.cost == null
+                ? esc(u.name) + " · maximum"
+                : "Add " +
+                    (u.key === "bay" ? "bay" : "forklift") +
+                    " · " +
+                    fmt(u.cost),
+              u.key,
+              "",
+              "secondary compact",
+              u.cost == null || state().cash < u.cost,
+            ),
+          )
+          .join("") +
+        "</div></section>"
+      );
+    }
+    function yardPanel() {
+      const v = yard();
+      const bays = v.baySlots
+        .map((slot) => {
+          const load = v.loads.find((l) => l.id === slot.loadId);
+          return button(
+            'data-board-bay="' +
+              slot.id +
+              '" aria-pressed="' +
+              (bayId === slot.id) +
+              '"',
+            "Bay " +
+              slot.id +
+              " · " +
+              (load ? phases[load.phase] || load.phase : "Available"),
+          );
+        })
+        .join("");
+      const loads = v.loads
+        .map((l) => {
+          const selected = truckId === l.id;
+          return (
+            '<button type="button" class="pr-choice" data-board-truck="' +
+            esc(l.id) +
+            '" aria-pressed="' +
+            selected +
+            '"><span><b>' +
+            esc(name(l.item)) +
+            " × " +
+            l.qty +
+            "</b><small>" +
+            esc(l.id) +
+            (l.bay ? " · Bay " + l.bay : "") +
+            "</small></span><span>" +
+            esc(phases[l.phase] || l.phase) +
+            "</span></button>"
+          );
+        })
+        .join("");
+      const chosen = v.loads.find((l) => l.id === truckId);
+      const berth = v.baySlots.find((slot) => slot.id === bayId);
+      const teams = v.forkSlots
+        .map((slot) =>
+          slot.loadId
+            ? "Forklift " +
+              slot.id +
+              " · bay " +
+              slot.bay +
+              " · " +
+              Math.round(slot.progress * 100) +
+              "%"
+            : "Forklift " + slot.id + " available",
+        )
+        .join(" · ");
+      const detail = chosen
+        ? '<dl class="pr-metrics">' +
+          metric("Selected movement", chosen.id) +
+          metric("Current phase", phases[chosen.phase] || chosen.phase) +
+          metric("Origin", I.regions[chosen.origin]?.name || "Local depot") +
+          metric("Time waiting", duration(chosen.wait || 0)) +
+          (chosen.blockedBy
+            ? metric(
+                "Held for",
+                chosen.blockedBy + " · queue " + chosen.queuePosition,
+              )
+            : "") +
+          (chosen.bookingId != null
+            ? metric("Customer booking", "#" + chosen.bookingId)
+            : "") +
+          (["loading", "unloading"].includes(chosen.phase)
+            ? metric(
+                "Handled",
+                Math.floor(chosen.handledUnits || 0) +
+                  " / " +
+                  chosen.qty +
+                  " units",
+              )
+            : "") +
+          "</dl>"
+        : berth
+          ? note(
+              "Bay " +
+                berth.id +
+                " · " +
+                (berth.loadId
+                  ? "Handling movement " + berth.loadId
+                  : "Ready for a truck."),
+            )
+          : "";
+      return (
+        '<section class="pr-card"><header><h3>Loading yard</h3>' +
+        badge(
+          v.bays +
+            (v.bays === 1 ? " bay" : " bays") +
+            " · " +
+            v.forklifts +
+            (v.forklifts === 1 ? " forklift" : " forklifts"),
+        ) +
+        "</header>" +
+        '<div class="pr-actions">' +
+        bays +
+        "</div>" +
+        note(teams) +
+        detail +
+        (loads
+          ? '<div class="pr-loads">' + loads + "</div>"
+          : note("The yard has no scheduled movements.")) +
+        "</section>" +
+        yardControls(v)
+      );
+    }
+    function history() {
+      const rows = board().receipts;
+      return (
+        '<section class="pr-card" data-board-history><header><h3>Settled orders</h3></header>' +
+        (rows.length
+          ? rows
+              .map(
+                (r) =>
+                  '<article class="pr-receipt" data-settlement-id="' +
+                  esc(r.id) +
+                  '"><header><b>' +
+                  esc(r.name) +
+                  "</b><strong>" +
+                  esc(money(r.paid)) +
+                  "</strong></header>" +
+                  note(r.buyer + " · delivered at " + duration(r.settledAt)) +
+                  '<dl class="pr-metrics">' +
+                  metric("Goods cost", money(r.basis)) +
+                  metric(
+                    "Realized margin",
+                    finite(r.basis) ? money(r.paid - r.basis) : "—",
+                  ) +
+                  "</dl></article>",
+              )
+              .join("")
+          : note(
+              "Payment and realized goods margin appear when an order is fully delivered.",
+            )) +
+        "</section>"
+      );
+    }
+    function render() {
+      if (lastRegion !== district()) reset();
+      return (
+        '<div class="pr-board" data-production-board><header class="pr-mast"><div><small>' +
+        esc(I.regions[district()].name) +
+        "</small><h2>Dispatch board</h2></div></header>" +
+        '<nav class="pr-tabs" aria-label="Dispatch board sections">' +
+        Object.entries(sections)
+          .map(([id, title]) =>
+            button(
+              'data-board-section="' +
+                id +
+                '" aria-pressed="' +
+                (section === id) +
+                '"',
+              title,
+            ),
+          )
+          .join("") +
+        "</nav>" +
+        { orders, lines: batches, yard: yardPanel, history }[section]() +
+        "</div>"
+      );
+    }
+    function perform(verb, key, value) {
+      clearForecast();
+      after(I.action(state(), district(), verb, key, value));
+    }
+    function chooseYard(kind, id) {
+      truckId = kind === "truck" ? id : null;
+      bayId = kind === "bay" ? Number(id) : null;
+    }
+    function click(el) {
+      const d = el.dataset;
+      if (d.boardJump) {
+        jump(d.boardJump);
+        return true;
+      }
+      if (d.boardSection) {
+        section = d.boardSection;
+        if (section !== "orders") clearForecast();
+      } else if (d.boardOffer || d.boardOrder) {
+        selection = d.boardOffer
+          ? { type: "offer", id: d.boardOffer }
+          : { type: "order", id: Number(d.boardOrder) };
+        source = null;
+        compare = false;
+        clearForecast();
+      } else if (d.boardCompare !== undefined) {
+        compare = true;
+        clearForecast();
+      } else if (d.boardRefresh !== undefined) clearForecast();
+      else if (d.boardBook !== undefined) {
+        const b = board(),
+          selected = resolve(b);
+        if (selection?.type !== "offer" || !selected?.available) return true;
+        const response =
+          selected.offerId === "county"
+            ? I.action(state(), district(), "book")
+            : I.action(state(), district(), "acceptOffer", selected.offerId);
+        const accepted = board().active.find(
+          (x) => x.offerId === selected.offerId,
+        );
+        if (accepted) {
+          selection = { type: "order", id: accepted.id };
+          compare = false;
+        }
+        clearForecast();
+        after(response);
+        return true;
+      } else if (d.boardPromote) {
+        compare = false;
+        perform("orderPriority", d.boardPromote, "first");
+        return true;
+      } else if (d.boardDispatch) {
+        perform("dispatchOrder", d.boardDispatch);
+        return true;
+      } else if (d.boardApplySource !== undefined) {
+        if (source) perform("procurement", "", source);
+        return true;
+      } else if (d.boardBatchAdd) {
+        const k = d.boardBatchAdd;
+        perform("batchAdd", k, recipes[k] || region().plants[k].recipe);
+        return true;
+      } else if (d.boardBatchMove) {
+        perform("batchMove", d.line, {
+          id: Number(d.boardBatchMove),
+          direction: d.direction,
+        });
+        return true;
+      } else if (d.boardBatchCancel) {
+        perform("batchCancel", d.line, Number(d.boardBatchCancel));
+        return true;
+      } else if (d.boardTruck || d.boardBay) {
+        chooseYard(d.boardTruck ? "truck" : "bay", d.boardTruck || d.boardBay);
+      } else return false;
+      repaint();
+      if (d.boardOffer || d.boardOrder) jump("detail");
+      return true;
+    }
+    function change(el) {
+      const d = el.dataset;
+      if (d.boardSource !== undefined) {
+        source = el.value;
+        compare = false;
+        clearForecast();
+      } else if (d.boardLine !== undefined) plantKey = el.value;
+      else if (d.boardBatchRecipe) recipes[d.boardBatchRecipe] = el.value;
+      else return false;
+      const focused = document.activeElement === el;
+      const selector =
+        d.boardSource !== undefined
+          ? "[data-board-source]"
+          : d.boardLine !== undefined
+            ? "[data-board-line]"
+            : '[data-board-batch-recipe="' + d.boardBatchRecipe + '"]';
+      el.blur();
+      repaint();
+      if (focused)
+        document
+          .querySelector("#industry-page " + selector)
+          ?.focus({ preventScroll: true });
+      return true;
+    }
+    return {
+      render,
+      click,
+      change,
+      reset,
+      lineQueue,
+      yardPanel,
+      yardControls,
+      chooseYard,
+      clearForecast,
+      section: () => section,
+      truck: () => truckId,
+      bay: () => bayId,
+    };
+  }
+  root.FarmProductionUI = { create };
+})(window);
 
 /* The industrial map, company offices, freight book and production reports. */
 (function (root) {
@@ -17072,6 +21087,16 @@ if (window.self !== window.top) {
       ">" +
       text +
       "</button>";
+    const production = root.FarmProductionUI.create({
+      state,
+      district: () => district,
+      fmt,
+      esc,
+      action,
+      after: ctx.after,
+      repaint: render,
+      put,
+    });
     const plantButton = (k, label, style = "secondary") =>
       '<button class="' +
       style +
@@ -17195,6 +21220,7 @@ if (window.self !== window.top) {
     function localNav() {
       const tabs = [
         ["map", "map", "District map"],
+        ["schedule", "contract", "Dispatch board"],
         ["freight", "haul", "Freight desk"],
         ["office", "ledger", "Head office"],
         ["flow", "activity", "Flow report"],
@@ -17329,6 +21355,7 @@ if (window.self !== window.top) {
                 )
               : "")
           : "") +
+        tab("schedule", "Compare buyer offers", "secondary compact") +
         (!d.booked
           ? action("book", "Book freight order", "", "", "contract-action")
           : detailed
@@ -17422,12 +21449,24 @@ if (window.self !== window.top) {
           )
         : tab("flow", "Inspect production flow", "secondary compact");
     }
-    function mapFrame() {
+    function yardVisible() {
       return (
-        '<section class="map-card works-map-frame"><div class="map-scene works-scene"><canvas id="factory-world" aria-label="Industrial district. Select a plant on the map or in the facility list."></canvas>' +
+        view === "freight" ||
+        (view === "schedule" && production.section() === "yard")
+      );
+    }
+    function mapFrame() {
+      const label = yardVisible()
+        ? "Loading yard. Select a truck or bay on the map or in the Vehicles list."
+        : "Industrial district. Select a plant on the map or in the facility list.";
+      return (
+        '<section class="map-card works-map-frame"><div class="map-scene works-scene"><canvas id="factory-world" aria-label="' +
+        label +
+        '"></canvas>' +
         '<div class="map-top"><span class="map-badge">' +
         icon("map") +
-        "District map</span>" +
+        (yardVisible() ? "Loading yard" : "District map") +
+        "</span>" +
         action("routes", icon("route") + " Routes", "", "", "map-control") +
         '</div><div class="map-bottom"><div class="zoom-controls">' +
         action("zoomout", "−", "", "", "zoom-btn") +
@@ -17595,6 +21634,10 @@ if (window.self !== window.top) {
           ) +
           "</div>";
       }
+      if (d.owned && p.level && k === "depot")
+        detail += production.yardControls();
+      if (d.owned && p.level && I.lines.includes(k))
+        detail += production.lineQueue(k);
       const benefit =
         k === "power"
           ? "Adds three power units."
@@ -17973,28 +22016,6 @@ if (window.self !== window.top) {
         qty = I.loadSize(d),
         source = s.stock[k] || 0,
         available = I.space(s, district);
-      const list = d.freight
-        .map(
-          (t) =>
-            '<div class="load-row"><div class="between"><b>' +
-            I.names[t.item] +
-            " × " +
-            t.qty +
-            '</b><span class="badge">' +
-            (t.active ? "In transit" : "Queued") +
-            "</span></div><small>" +
-            {
-              farm: "Farm pickup",
-              supplier: "Grower shipment",
-              transfer: "To " + (I.regions[t.to]?.name || ""),
-              contract: "Freight contract",
-              sale: "Spot sale",
-            }[t.kind] +
-            "</small>" +
-            gauge(t.time / t.duration, "Freight trip") +
-            "</div>",
-        )
-        .join("");
       const owned = I.regions
         .map((r, i) => [i, r.name])
         .filter(([i]) => i !== district && ind().regions[i].owned);
@@ -18119,12 +22140,7 @@ if (window.self !== window.top) {
             .join("") +
           "</div></section>",
         order: () => tender(true) + trace(),
-        board: () =>
-          '<section class="sheet"><div class="sheet-head"><h2>Freight board</h2><span>' +
-          d.freight.length +
-          " loads</span></div>" +
-          (list || line("Vehicles are waiting at the depot.")) +
-          "</section>",
+        board: () => production.yardPanel(),
       };
       return (
         sections(freightSections, freightSection) + parts[freightSection]()
@@ -18258,11 +22274,15 @@ if (window.self !== window.top) {
     }
     function go(region = 0, destination = "map", plantKey = null) {
       const index = Number(region);
+      if (index !== district || destination !== view)
+        production.clearForecast();
       district =
         Number.isInteger(index) && index >= 0 && index < I.regions.length
           ? index
           : 0;
-      view = ["map", "freight", "office", "flow"].includes(destination)
+      view = ["map", "schedule", "freight", "office", "flow"].includes(
+        destination,
+      )
         ? destination
         : "map";
       selectedPlant = Object.hasOwn(I.facilities, plantKey) ? plantKey : null;
@@ -18272,16 +22292,25 @@ if (window.self !== window.top) {
         ? '<section class="sheet works-focus"><button type="button" class="secondary compact" data-work="closePlant">Back to district</button>' +
           plant(selectedPlant) +
           "</section>"
-        : view === "map"
-          ? map()
-          : view === "office"
-            ? office()
-            : view === "freight"
-              ? freight()
-              : flow();
+        : view === "schedule"
+          ? local().owned
+            ? production.render()
+            : lease()
+          : view === "map"
+            ? map()
+            : view === "office"
+              ? office()
+              : view === "freight"
+                ? freight()
+                : flow();
       put(
         document.getElementById("industry-page"),
-        regionNav() + localNav() + mapFrame() + content,
+        regionNav() +
+          localNav() +
+          (view !== "schedule" || production.section() === "yard"
+            ? mapFrame()
+            : "") +
+          content,
       );
     }
     function draw(time) {
@@ -18300,7 +22329,8 @@ if (window.self !== window.top) {
       const machines = d.plants;
       const plantFor = (k) =>
         I.recipes[k]?.plant ||
-        Object.values(I.recipes).find((r) => Object.hasOwn(r.input, k))?.plant ||
+        Object.values(I.recipes).find((r) => Object.hasOwn(r.input, k))
+          ?.plant ||
         "depot";
       const shipments = active.map((t) => ({
         from: t.to === district ? "depot" : plantFor(t.item),
@@ -18319,6 +22349,10 @@ if (window.self !== window.top) {
         ),
         running: jobs,
         plantState: machines,
+        yard: I.yard.view(state().industry.regions, district),
+        yardFocus: yardVisible(),
+        focusTruck: production.truck(),
+        focusBay: production.bay(),
         shipments,
         zoom,
         routes,
@@ -18326,6 +22360,7 @@ if (window.self !== window.top) {
       });
     }
     function click(b) {
+      if (production.click(b)) return true;
       if (b.dataset.workSection) {
         const key = b.dataset.workSection;
         if (view === "flow" && Object.hasOwn(flowSections, key))
@@ -18386,15 +22421,18 @@ if (window.self !== window.top) {
             Math.min(1.45, zoom + (verb === "zoomin" ? 0.15 : -0.15)),
           );
           ctx.after("");
-        } else
+        } else {
+          production.clearForecast();
           ctx.after(
             I.action(state(), district, verb, b.dataset.k, b.dataset.v),
           );
+        }
         return true;
       }
       return false;
     }
     function change(b) {
+      if (production.change(b)) return true;
       if (!b.dataset.workSelect) return false;
       const verb = b.dataset.workSelect;
       b.blur();
@@ -18404,6 +22442,7 @@ if (window.self !== window.top) {
       else if (verb === "good") freightGood = b.value;
       else if (verb === "destination") destination = Number(b.value);
       else {
+        production.clearForecast();
         ctx.after(I.action(state(), district, verb, b.dataset.k, b.value));
         return true;
       }
@@ -18411,6 +22450,14 @@ if (window.self !== window.top) {
       return true;
     }
     function hit(canvas, x, y) {
+      const hit = root.FactoryWorld?.yardHit?.(canvas, x, y);
+      if (hit) {
+        production.chooseYard(hit.kind, hit.id);
+        freightSection = "board";
+        ctx.goRoute("industry/" + district + "/freight");
+        ctx.after("");
+        return;
+      }
       const k = root.FactoryWorld?.hit(canvas, x, y);
       if (k) ctx.open("plant", k);
     }
@@ -18425,6 +22472,7 @@ if (window.self !== window.top) {
       plant,
       reset() {
         go();
+        production.reset();
         freightSection = "cargo";
         flowSection = "lines";
         freightGood = "wheat";
@@ -30508,6 +34556,7 @@ if (window.self !== window.top) {
       [
         ["company", "Company", "book"],
         ["industry", "Industrial districts", "factory"],
+        ["industry/schedule", "Production schedule", "contract"],
         ["market", "Market", "store"],
         ["ledger", "Finance", "ledger"],
         ["flow", "Flow report", "activity"],
@@ -30555,7 +34604,8 @@ if (window.self !== window.top) {
       const current = String(route() || "farm").replace(/^#/, "");
       if (managed() && ["estate/land", "roads"].includes(current))
         return "estate/land";
-      const [key] = current.replace(/^#/, "").split("/");
+      if (/^industry\/[0-2]\/schedule(?:\/|$)/.test(current)) return "industry/schedule";
+      const [key] = current.split("/");
       if (tools.has(key)) return key;
       return (
         {
@@ -31445,7 +35495,9 @@ if (window.self !== window.top) {
         : "market";
     if (name === "industry" && params.length) {
       const [district, view, section, plant] = params;
-      const knownView = ["map", "office", "freight", "flow"].includes(view);
+      if (params.length === 1 && district === "schedule")
+        return industryRoute(works.location().district, "schedule");
+      const knownView = ["map", "office", "freight", "flow", "schedule"].includes(view);
       const validPlant =
         params.length === 4 &&
         section === "plant" &&
@@ -31505,7 +35557,9 @@ if (window.self !== window.top) {
     $("dock-title").textContent =
       key === "facility"
         ? S.facilities[parameters[0]].name
-        : toolsByRoute[key][0];
+        : key === "industry" && parameters[1] === "schedule"
+          ? "Production schedule"
+          : toolsByRoute[key][0];
     $("dock-back").disabled = !dockTrail.length;
     $("dock-home").disabled =
       isFounding() || key === "inspect" || (key === "farm" && !narrow.matches);
@@ -32561,6 +36615,10 @@ if (window.self !== window.top) {
         "After twelve units of standing sales or the bakery delivery, commission Clover Railhead in Industry. Its roller mill, depot and powerhouse come with eight wheat. Start two flour batches and dispatch the first freight order. Open Factory facilities to change recipes, build lines and add capacity.",
       ],
       [
+        "Promise a factory delivery",
+        "Open Production schedule and select a buyer. Compare the projected last delivery, deadline and margin before booking. The forecast follows the current farm, production lines and freight yard. Moving a booking earlier changes which work takes priority. Goods already on vehicles keep their destination.",
+      ],
+      [
         "Run an automated company",
         "Hire staff in Head office. Purchasing buys inputs, production schedules batches and dispatch arranges farm pickups. Promote Production to plan intermediate goods and Dispatch to fulfill and book orders. Expand headquarters for more desks. Power shortfalls, freight queues, equipment wear, cash and cold storage all affect flow.",
       ],
@@ -33433,6 +37491,7 @@ if (window.self !== window.top) {
     requestAnimationFrame(frame);
   }
   const works = window.FactoryUI.create({
+    goRoute: pageTo,
     state: () => state,
     profile: () => profile,
     put,
