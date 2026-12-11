@@ -30,6 +30,8 @@ Stock cattle, sheep or dairy goats in the pasture and hens or ducks in the poult
 
 Sending twelve units through your field sales agreements unlocks a lease at **Clover Railhead**. Completing the first bakery contract also qualifies. Here, a biscuit order can keep half the farm busy. The mill needs wheat, the creamery needs milk, and the bakery needs their flour and butter along with eggs. Watch the loads move, find out what’s holding up the ovens, and decide where your next dollar goes.
 
+Before promising a delivery, open **Production schedule**. Compare the projected completion and margin using farm inputs or purchased supplies. Book competing buyers, change their priority and watch which batches move first. Vehicles queue for finite loading bays and forklifts, so the last crate can still be waiting after the mill finishes.
+
 Expand into **Milltown Works** and **Harbor Exchange**, where faster processing and better export prices open up new choices. Staff nine departments to buy ingredients, plan batches, service equipment and dispatch freight. Inspect why Purchasing is waiting for a milk delivery, adjust its cash reserve, then check how much your last biscuit order earned after ingredient and processing costs.
 
 **Choose your start**
@@ -72,7 +74,7 @@ If an explanation field appears, use “Generative AI was used to create the gam
 2. For an optional offline download, upload `uploads/Fieldwork-offline.html` as a separate downloadable file. Name it **Fieldwork — Offline Edition**. For the download instructions, use “Open the HTML file in your desktop browser. The game, graphics, and fonts are included.”
 3. Under **Cover image**, choose `media/00-cover-630x500.png`.
 4. Under **Screenshots**, add the five numbered JPGs in order, showing the farm, seed catalog, livestock yards, industrial district and local buyers.
-5. For a view of the opening, substitute `media/08-farmhouse.jpg` for one of the five screenshots. The kit also includes a short crew animation and a recording of the live management workspace.
+5. For the opening farmhouse or factory planner, substitute `media/08-farmhouse.jpg` or `media/09-production-schedule.jpg` for one of the five screenshots. The kit also includes a short crew animation and a recording of the live management workspace.
 
 ## Browser embed
 

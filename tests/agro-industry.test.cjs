@@ -109,7 +109,10 @@ test("a pasture contract pays only upon arrival, tracks both cargo bases, then a
   const before = s.cash;
   I.action(s, 0, "supplier", "wool", 6);
   I.action(s, 0, "supplier", "goatMilk", 6);
-  run(s, 16, true);
+  // Ingredients enter production stock after both trucks clear receiving.
+  for (let t = 0; t < 40 && (d.stock.wool < 6 || d.stock.goatMilk < 6); t++)
+    run(s, 1, true);
+  assert.deepEqual([d.stock.wool, d.stock.goatMilk], [6, 6]);
   I.action(s, 0, "recipe", "packing", "yarn");
   I.action(s, 0, "recipe", "creamery", "chevre");
   for (let n = 0; n < 3; n++) {

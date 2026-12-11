@@ -27,6 +27,7 @@
       [
         ["company", "Company", "book"],
         ["industry", "Industrial districts", "factory"],
+        ["industry/schedule", "Production schedule", "contract"],
         ["market", "Market", "store"],
         ["ledger", "Finance", "ledger"],
         ["flow", "Flow report", "activity"],
@@ -74,7 +75,8 @@
       const current = String(route() || "farm").replace(/^#/, "");
       if (managed() && ["estate/land", "roads"].includes(current))
         return "estate/land";
-      const [key] = current.replace(/^#/, "").split("/");
+      if (/^industry\/[0-2]\/schedule(?:\/|$)/.test(current)) return "industry/schedule";
+      const [key] = current.split("/");
       if (tools.has(key)) return key;
       return (
         {

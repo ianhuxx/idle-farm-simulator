@@ -37,7 +37,7 @@ test("a biscuit order nets reserved output and running butter before asking for 
   d.stock.flour = 4;
   d.stock.eggs = 4;
   d.freight.push(
-    load("contract", "biscuits", 1, -1, true),
+    { ...load("contract", "biscuits", 1, -1, true), bookingId: d.production.primaryId },
     load("supplier", "milk", 2, 0, true),
   );
   d.plants.creamery.job = { recipe: "butter", runs: 1, progress: 0.5 };
@@ -81,7 +81,7 @@ test("coverage allocates each delivered, outbound, stored, processing and inboun
   d.delivered.bread = 1;
   d.stock.bread = 1;
   d.plants.bakery.job = { recipe: "bread", runs: 1, progress: 0.5 };
-  d.freight = [load("contract", "bread", 1, -1, true)];
+  d.freight = [{ ...load("contract", "bread", 1, -1, true), bookingId: d.production.primaryId }];
   s.industry.regions[1].freight.push(load("transfer", "bread", 1, 0, true));
   const row = I.coverage(s, 0).bread;
   assert.equal(row.ordered, 6);

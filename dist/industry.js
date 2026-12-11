@@ -2,7 +2,9 @@
 (function (root) {
   "use strict";
   const S = root.FarmSim,
-    K = root.FarmCosting || require("./costing.js");
+    K = root.FarmCosting || require("./costing.js"),
+    P = root.FarmProductionOrders || require("./production-orders.js"),
+    Y = root.FarmFreightYard || require("./freight-yard.js");
   const regions = [
     {
       name: "Clover Railhead",
@@ -509,7 +511,8 @@
   const hydrated = new WeakSet();
   function init(s) {
     const ind = (s.industry ??= fresh());
-    for (const d of ind.regions) {
+    Y.init(ind.regions);
+    for (const [i, d] of ind.regions.entries()) {
       if (!hydrated.has(d)) {
         for (const k of goods) if (!Object.hasOwn(d.stock, k)) d.stock[k] = 0;
         hydrated.add(d);
@@ -519,6 +522,7 @@
       d.outletFills ??= outletLedger();
       d.cashFloor ??= 0;
       d.decisions ??= [];
+      P.init(s, i);
     }
     return ind;
   }
@@ -579,12 +583,15 @@
     return "Grower rates locked through day " + (day + 2) + ".";
   }
   function info(s, i, outlet) {
-    const d = s.industry.regions[i];
-    outlet ??= d.booked ? d.bookedOutlet : d.outlet;
+    return buyerTerms(s.industry.regions[i], i, outlet);
+  }
+  function buyerTerms(d, i, outlet) {
+    outlet ??= (d.booked ? d.bookedOutlet : d.outlet) || "standard";
+    const fills = d.outletFills || outletLedger();
     const n =
       outlet === "standard"
-        ? d.orders - sum(d.outletFills)
-        : d.outletFills[outlet];
+        ? d.orders - sum(fills) - (d.production?.sideFills || 0)
+        : fills[outlet];
     const sequence =
       outlet === "standard"
         ? n < 6
@@ -616,17 +623,9 @@
       due: 240 + factor * 90,
     };
   }
-  function need(s, i, k) {
-    const d = s.industry.regions[i],
-      book = info(s, i);
-    return Math.max(
-      0,
-      (book.goods[k] || 0) -
-        (d.delivered[k] || 0) -
-        d.freight
-          .filter((t) => t.kind === "contract" && t.item === k)
-          .reduce((a, t) => a + t.qty, 0),
-    );
+  function need(s, i, k, bookingId) {
+    const primary = s.industry.regions[i].production?.primaryId;
+    return P.need(s, i, bookingId ?? primary, k);
   }
   function capacity(d) {
     return 48 + 32 * d.plants.depot.level;
@@ -682,7 +681,7 @@
     return d.plants.depot.level;
   }
   const freeFreight = (d) => d.freight.length < Math.max(3, fleet(d) * 3);
-  function send(s, i, kind, item, amount, to = -1) {
+  function send(s, i, kind, item, amount, to = -1, bookingId = null) {
     const d = s.industry.regions[i];
     if (!d.owned || !Object.hasOwn(names, item) || !freeFreight(d)) return 0;
     let qty = Math.floor(Math.min(amount, loadSize(d)));
@@ -698,7 +697,11 @@
         costBasis = K.take(s, "farm", item, qty);
         s.stock[item] -= qty;
       } else {
-        if (!raw.includes(item)) return 0;
+        if (
+          !raw.includes(item) &&
+          !(item === "flour" && d.production.procurement === "buy")
+        )
+          return 0;
         unit = supplier(s, i, item);
         qty = Math.min(qty, Math.floor(s.cash / unit));
         if (qty <= 0) return 0;
@@ -708,8 +711,8 @@
     } else {
       qty = Math.min(qty, d.stock[item]);
       if (kind === "contract") {
-        if (!d.booked) return 0;
-        qty = Math.min(qty, need(s, i, item));
+        bookingId ??= d.production.primaryId;
+        qty = Math.min(qty, need(s, i, item, bookingId));
       } else if (kind === "transfer") {
         if (to === i || !s.industry.regions[to]?.owned) return 0;
         qty = Math.min(qty, space(s, to));
@@ -728,7 +731,8 @@
             ? 22
             : 18) /
       (1 + 0.17 * (d.plants.depot.level - 1));
-    d.freight.push({
+    Y.book(s.industry.regions, i, {
+      ...(kind === "contract" ? { bookingId } : {}),
       kind,
       item,
       qty,
@@ -743,44 +747,74 @@
   }
   function book(s, i) {
     const d = s.industry.regions[i];
-    if (!d.owned || d.booked) return;
+    if (!d.owned || d.booked || P.active(s, i).length >= P.limit) return false;
     d.bookedOutlet = d.outlet;
     d.booked = true;
     d.delivered = {};
     d.started = s.elapsed;
+    P.init(s, i);
     event(s, d, "Booked " + info(s, i).name + ".");
+    return true;
   }
-  function dispatch(s, i) {
+  function dispatch(s, i, bookingId) {
     let count = 0;
-    for (const [k] of Object.entries(info(s, i).goods))
-      count += send(s, i, "contract", k, need(s, i, k));
+    const buyers = P.active(s, i);
+    const allocations = buyers.length > 1 ? allocatedCoverage(s, i) : null;
+    for (const b of buyers) {
+      if (bookingId !== undefined && bookingId !== b.id) continue;
+      for (const k of Object.keys(b.goods)) {
+        let allowed = allocations
+          ? allocations.find((r) => r.id === b.id)?.rows[k]?.stock || 0
+          : Infinity;
+        let qty;
+        do {
+          qty = send(
+            s,
+            i,
+            "contract",
+            k,
+            Math.min(allowed, P.need(s, i, b.id, k)),
+            -1,
+            b.id,
+          );
+          count += qty;
+          allowed -= qty;
+        } while (qty && allowed > 0 && buyers.length > 1);
+      }
+    }
     return count;
   }
-  function completeTender(s, i) {
-    const d = s.industry.regions[i],
-      b = info(s, i);
-    if (!Object.entries(b.goods).every(([k, v]) => (d.delivered[k] || 0) >= v))
+  function completeTender(s, i, b, at) {
+    const d = s.industry.regions[i];
+    if (!Object.entries(b.goods).every(([k, v]) => (b.delivered[k] || 0) >= v))
       return;
     const reward =
       b.reward +
-      (s.elapsed - d.started <= b.due ? Math.round(b.reward * 0.12) : 0) +
+      (at <= b.dueAt ? Math.round(b.reward * 0.12) : 0) +
       (s.industry.offices.quality ? Math.round(b.reward * 0.06) : 0);
-    K.settle(
+    const receipt = K.settle(
       s,
       i,
       reward,
       Object.fromEntries(Object.keys(b.goods).map((k) => [k, gross(s, i, k)])),
+      b.id,
+      at,
     );
+    if (!receipt) return;
+    b.basis = receipt.cogs;
     account(s, reward, b.name + " · " + regions[i].name, "sales");
-    if (d.bookedOutlet !== "standard") d.outletFills[d.bookedOutlet]++;
+    P.finish(s, i, b, reward, at);
+    if (b.primary) {
+      if (d.bookedOutlet !== "standard") d.outletFills[d.bookedOutlet]++;
+      d.booked = false;
+      d.delivered = {};
+    }
     d.orders++;
-    d.booked = false;
-    d.delivered = {};
     s.industry.freightOrders++;
     event(s, d, b.name + " delivered · $" + reward + ".");
     event(s, null, regions[i].name + " completed " + b.name + ".");
   }
-  function arrive(s, i, t) {
+  function arrive(s, i, t, at = s.elapsed) {
     const d = s.industry.regions[i];
     if (t.to >= 0) {
       K.put(s, t.to, t.item, t.qty, t.costBasis || 0);
@@ -825,9 +859,13 @@
         "Sold " + t.qty + " " + names[t.item] + " for $" + t.qty * t.unit + ".",
       );
     } else {
-      K.deliver(s, i, t.item, t.qty, t.costBasis || 0);
-      d.delivered[t.item] = (d.delivered[t.item] || 0) + t.qty;
-      completeTender(s, i);
+      const b = P.active(s, i).find((b) => b.id === t.bookingId);
+      if (!b) throw new Error("Unresolved freight booking " + t.bookingId);
+      K.deliver(s, i, t.item, t.qty, t.costBasis || 0, b.id);
+      b.delivered[t.item] = (b.delivered[t.item] || 0) + t.qty;
+      b.basis += t.costBasis || 0;
+      if (b.primary) d.production.primaryBasis = b.basis;
+      completeTender(s, i, b, at);
     }
   }
   function quote(d, k) {
@@ -863,7 +901,7 @@
       meta.name + " is open. Start the mill with your first wheat delivery."
     );
   }
-  function start(s, i, k, requestedRuns = Infinity) {
+  function start(s, i, k, requestedRuns = Infinity, bookingId = null) {
     const d = s.industry.regions[i],
       p = d.plants[k];
     if (!p || !lines.includes(k) || !p.level)
@@ -871,18 +909,27 @@
     if (p.job) return "A batch is already in progress.";
     if (p.service > 0) return "Service is in progress.";
     const r = recipes[p.recipe];
+    const protectedInputs = {};
+    if (bookingId !== null && d.production.priority[0] !== bookingId) {
+      for (const earlier of allocatedCoverage(s, i)) {
+        if (earlier.id === bookingId) break;
+        for (const key of Object.keys(r.input))
+          protectedInputs[key] =
+            (protectedInputs[key] || 0) + (earlier.rows[key]?.stock || 0);
+      }
+    }
+    const usable = (key) =>
+      Math.max(0, d.stock[key] - (protectedInputs[key] || 0));
     let runs = Math.min(
       p.level,
       requestedRuns,
-      ...Object.entries(r.input).map(([key, n]) =>
-        Math.floor(d.stock[key] / n),
-      ),
+      ...Object.entries(r.input).map(([key, n]) => Math.floor(usable(key) / n)),
     );
     if (!runs)
       return (
         "Waiting for " +
         Object.entries(r.input)
-          .filter(([key, n]) => d.stock[key] < n)
+          .filter(([key, n]) => usable(key) < n)
           .map(([key, n]) => n + " " + names[key])
           .join(", ") +
         "."
@@ -1067,24 +1114,9 @@
       event(s, d, lost + " units spoiled above cold-room capacity.");
     }
   }
-  // Forecast booked freight from the active fleet and FIFO queue. Additional
-  // bookings never jump ahead of those already waiting.
-  function scheduledFreight(d) {
-    const slots = Array.from({ length: fleet(d) }, () => 0),
-      loads = [];
-    if (!slots.length) return loads;
-    const active = d.freight.filter((t) => t.active);
-    for (const [index, t] of active.entries()) {
-      const eta = Math.max(0, t.duration - t.time);
-      slots[index % slots.length] = Math.max(eta, slots[index % slots.length]);
-      loads.push({ t, eta });
-    }
-    for (const t of d.freight.filter((t) => !t.active)) {
-      const slot = slots.indexOf(Math.min(...slots));
-      slots[slot] += Math.max(0, t.duration - t.time);
-      loads.push({ t, eta: slots[slot] });
-    }
-    return loads;
+  function scheduledFreight(s, d) {
+    const i = s.industry.regions.indexOf(d);
+    return Y.schedule(s.industry.regions).filter((entry) => entry.i === i);
   }
   function batchRate(s, i, k) {
     const ind = s.industry,
@@ -1109,7 +1141,7 @@
   function nextMaterial(s, i, item) {
     const events = [];
     for (const d of s.industry.regions)
-      for (const { t, eta } of scheduledFreight(d)) {
+      for (const { t, eta } of scheduledFreight(s, d)) {
         if (t.item === item && t.to === i)
           events.push({ label: names[item] + " arrival", seconds: eta });
       }
@@ -1154,7 +1186,7 @@
     (byOutput[r.out] ??= []).push(key);
   // Allocate interchangeable recipes against distinct ingredients first. Shared
   // butter may still be in production while duck eggs are already in the depot.
-  function batchPlan(s, i, item, qty, required) {
+  function batchPlan(item, qty, required, stocks, incoming) {
     const choices = byOutput[item] || [];
     const batches = {};
     if (!qty || !choices.length) return batches;
@@ -1164,8 +1196,7 @@
       qty -= runs * recipes[key].qty;
     };
     if (choices.length > 1) {
-      const d = s.industry.regions[i],
-        reserved = {};
+      const reserved = {};
       for (const onHand of [true, false]) {
         for (const key of choices) {
           if (qty <= 0) break;
@@ -1181,8 +1212,7 @@
             onHand || !unique.length ? Object.entries(r.input) : unique;
           const possible = Math.min(
             ...factors.map(([part, n]) => {
-              const available =
-                d.stock[part] + (onHand ? 0 : stockInMotion(s, i, part));
+              const available = stocks[part] + (onHand ? 0 : incoming[part]);
               return Math.floor(
                 Math.max(
                   0,
@@ -1201,66 +1231,138 @@
     if (qty > 0) take(choices[0], Math.ceil(qty / recipes[choices[0]].qty));
     return batches;
   }
-  function coverage(s, i) {
+  // Allocate every physical stock lot, inbound shipment, and running batch once,
+  // honoring buyer priority even when separate recipes share an intermediate.
+  function allocatedCoverage(s, i) {
     const d = s.industry.regions[i],
-      order = info(s, i),
-      rows = {};
-    const required = d.booked ? { ...order.goods } : {},
-      parents = {};
-    for (const item of planningOrder) {
-      const total = required[item] || 0;
-      if (!total) continue;
-      const delivered = Math.min(total, d.delivered[item] || 0);
-      const outbound = Math.min(
-        total - delivered,
-        d.freight.reduce(
-          (n, t) => n + (t.kind === "contract" && t.item === item ? t.qty : 0),
+      stock = { ...d.stock },
+      wip = blank(),
+      inbound = blank(),
+      surplus = blank(),
+      result = [];
+    for (const k of lines) {
+      const p = d.plants[k];
+      if (p.job) wip[recipes[p.job.recipe].out] += batchQty(p);
+    }
+    for (const other of s.industry.regions)
+      for (const t of other.freight) if (t.to === i) inbound[t.item] += t.qty;
+    function take(pool, item, n) {
+      const qty = Math.min(n, pool[item] || 0);
+      pool[item] -= qty;
+      return qty;
+    }
+    for (const order of P.active(s, i)) {
+      const required = { ...order.goods },
+        parents = {},
+        rows = {};
+      for (const item of planningOrder) {
+        if (rows[item]) continue;
+        const total = required[item] || 0;
+        if (!total) continue;
+        const delivered = Math.min(total, order.delivered[item] || 0);
+        const outbound = Math.min(
+          total - delivered,
+          d.freight.reduce(
+            (n, t) =>
+              n +
+              (t.kind === "contract" &&
+              t.bookingId === order.id &&
+              t.item === item
+                ? t.qty
+                : 0),
+            0,
+          ),
+        );
+        let remaining = total - delivered - outbound;
+        const available = take(stock, item, remaining);
+        remaining -= available;
+        const running = take(wip, item, remaining);
+        remaining -= running;
+        const arriving = take(inbound, item, remaining);
+        remaining -= arriving;
+        const purchased =
+          item === "flour" && d.production.procurement === "buy";
+        const planned = take(surplus, item, remaining);
+        const batches = purchased
+          ? {}
+          : batchPlan(item, remaining - planned, required, stock, inbound);
+        const future = Object.entries(batches).reduce(
+          (qty, [recipe, runs]) => qty + recipes[recipe].qty * runs,
           0,
-        ),
-      );
-      let remaining = total - delivered - outbound;
-      const stock = Math.min(remaining, d.stock[item]);
-      remaining -= stock;
-      const wip = Math.min(
-        remaining,
-        lines.reduce((n, k) => {
-          const p = d.plants[k];
-          return (
-            n + (p.job && recipes[p.job.recipe].out === item ? batchQty(p) : 0)
-          );
-        }, 0),
-      );
-      remaining -= wip;
-      const inbound = Math.min(remaining, stockInMotion(s, i, item));
-      remaining -= inbound;
-      const batches = batchPlan(s, i, item, remaining, required);
-      const recipe = Object.keys(batches)[0] || byOutput[item]?.[0];
-      const row = (rows[item] = {
-        item,
-        total,
-        ordered: order.goods[item] || 0,
-        delivered,
-        outbound,
-        stock,
-        wip,
-        inbound,
-        shortage: remaining,
-        recipe: recipe || null,
-        batches,
-        parents: parents[item] || {},
-        inputs: {},
-      });
-      for (const [key, runs] of Object.entries(batches)) {
-        for (const [part, qty] of Object.entries(recipes[key].input)) {
-          const amount = qty * runs;
-          required[part] = (required[part] || 0) + amount;
-          const usedBy = (parents[part] ??= {});
-          usedBy[item] = (usedBy[item] || 0) + amount;
-          row.inputs[part] = (row.inputs[part] || 0) + amount;
+        );
+        surplus[item] += Math.max(0, future - (remaining - planned));
+        const recipe = purchased
+          ? null
+          : Object.keys(batches)[0] || byOutput[item]?.[0];
+        const row = (rows[item] = {
+          item,
+          total,
+          ordered: order.goods[item] || 0,
+          delivered,
+          outbound,
+          planned,
+          stock: available,
+          wip: running,
+          inbound: arriving,
+          shortage: remaining,
+          recipe: recipe || null,
+          batches,
+          parents: parents[item] || {},
+          inputs: {},
+        });
+        for (const [key, runs] of Object.entries(batches)) {
+          for (const [part, qty] of Object.entries(recipes[key].input)) {
+            const amount = qty * runs;
+            required[part] = (required[part] || 0) + amount;
+            const usedBy = (parents[part] ??= {});
+            usedBy[item] = (usedBy[item] || 0) + amount;
+            row.inputs[part] = (row.inputs[part] || 0) + amount;
+          }
         }
       }
+      result.push({ id: order.id, rows });
     }
-    return rows;
+    return result;
+  }
+  function coverage(s, i, bookingId) {
+    const list = allocatedCoverage(s, i);
+    if (bookingId !== undefined)
+      return list.find((b) => b.id === Number(bookingId))?.rows || {};
+    return combineCoverage(list);
+  }
+  function combineCoverage(list) {
+    if (list.length <= 1) return list[0]?.rows || {};
+    const all = {};
+    for (const { rows } of list)
+      for (const [item, row] of Object.entries(rows)) {
+        if (!all[item]) {
+          all[item] = {
+            ...row,
+            batches: { ...row.batches },
+            parents: { ...row.parents },
+            inputs: { ...row.inputs },
+          };
+          continue;
+        }
+        const target = all[item];
+        for (const k of [
+          "total",
+          "ordered",
+          "delivered",
+          "outbound",
+          "stock",
+          "wip",
+          "inbound",
+          "shortage",
+          "planned",
+        ])
+          target[k] += row[k];
+        for (const k of ["batches", "parents", "inputs"])
+          for (const [good, n] of Object.entries(row[k]))
+            target[k][good] = (target[k][good] || 0) + n;
+        target.recipe ??= row.recipe;
+      }
+    return all;
   }
   function demands(rows) {
     return Object.fromEntries(
@@ -1302,7 +1404,9 @@
               };
           }
           if (entry.waitFor === "freight") {
-            const load = scheduledFreight(d).sort((a, b) => a.eta - b.eta)[0];
+            const load = scheduledFreight(s, d).sort(
+              (a, b) => a.eta - b.eta,
+            )[0];
             if (load) hint = { label: "Next freight slot", seconds: load.eta };
           }
           delete entry.waitFor;
@@ -1347,8 +1451,7 @@
     const active = (key) => office[key] && policy[key];
     if (active("dispatch")) {
       if (office.dispatch === 2) {
-        if (!d.booked) {
-          book(s, i);
+        if (!d.booked && book(s, i)) {
           notes(
             "dispatch",
             "acted",
@@ -1402,12 +1505,19 @@
         "No operating line below 60% condition needs service.",
         "office",
       );
-    const rows = coverage(s, i),
+    const allocations = allocatedCoverage(s, i);
+    const hasBuyers = allocations.length > 0;
+    if (hasBuyers && office.planning === 2 && active("planning"))
+      P.planQueues(s, i, allocations);
+    const rows = combineCoverage(allocations),
       needs = demands(rows);
     for (const k of lines) {
       const p = d.plants[k];
       const required = Object.values(rows).filter(
-        (row) => row.shortage && row.recipe && recipes[row.recipe].plant === k,
+        (row) =>
+          Object.keys(row.batches).length &&
+          row.recipe &&
+          recipes[row.recipe].plant === k,
       );
       if (!p.level) {
         if (active("planning") && required.length)
@@ -1437,6 +1547,53 @@
           );
         continue;
       }
+      if (d.production.queues[k].length) {
+        const head = d.production.queues[k][0],
+          alreadyWorking = !!p.job;
+        const started = P.runQueue(s, i, k, start);
+        if (active("planning")) {
+          const missing = Object.entries(recipes[head.recipe].input).find(
+            ([item, n]) => d.stock[item] < n,
+          )?.[0];
+          if (started)
+            notes(
+              "planning",
+              "acted",
+              "Started the next " + recipes[head.recipe].name + " batch.",
+              k,
+            );
+          else if (alreadyWorking || p.service)
+            notes(
+              "planning",
+              "wait",
+              facilities[k].name + " is finishing its current work.",
+              k,
+              "",
+              "line",
+            );
+          else if (missing)
+            notes(
+              "planning",
+              "wait",
+              "Queued " +
+                recipes[head.recipe].name +
+                " is waiting for " +
+                names[missing] +
+                ".",
+              "freight",
+              missing,
+              "item",
+            );
+          else
+            notes(
+              "planning",
+              "wait",
+              "Queued batch waiting for line capacity, assigned materials or cash.",
+              k,
+            );
+        }
+        continue;
+      }
       if (!active("planning")) continue;
       if (p.job || p.service) {
         if (required.length)
@@ -1463,24 +1620,9 @@
           );
         continue;
       }
-      let plannedRuns = Infinity;
-      if (office.planning === 2 && required.length) {
-        const row =
-          required.find((row) =>
-            Object.entries(recipes[row.recipe].input).every(
-              ([key, n]) => d.stock[key] >= n,
-            ),
-          ) || required[0];
-        p.recipe = row.recipe;
-        plannedRuns = row.batches[p.recipe];
-      } else if (
-        !(
-          (office.planning === 1 || !d.booked) &&
-          d.stock[recipes[p.recipe].out] < p.target
-        )
-      )
-        continue;
-      const result = start(s, i, k, plannedRuns);
+      if (office.planning === 2 && hasBuyers) continue;
+      if (d.stock[recipes[p.recipe].out] >= p.target) continue;
+      const result = start(s, i, k);
       const missing = Object.entries(recipes[p.recipe].input).find(
         ([key, n]) => d.stock[key] < n,
       );
@@ -1494,10 +1636,18 @@
       );
     }
     if (active("dispatch") || active("supply")) {
-      const wanted = raw
+      const purchaseList =
+        d.production.procurement === "buy" ? [...raw, "flour"] : raw;
+      const rank = new Map();
+      for (const [priority, buyer] of allocations.entries()) {
+        for (const row of Object.values(buyer.rows)) {
+          if (row.shortage && !rank.has(row.item)) rank.set(row.item, priority);
+        }
+      }
+      const wanted = purchaseList
         .map((k) => {
-          let goal = d.booked && office.planning === 2 ? needs[k] || 0 : 0;
-          if (office.planning < 2 || !d.booked) {
+          let goal = hasBuyers && office.planning === 2 ? needs[k] || 0 : 0;
+          if (office.planning < 2 || !hasBuyers) {
             for (const p of Object.values(d.plants)) {
               if (
                 p.level &&
@@ -1512,7 +1662,11 @@
           return [k, goal];
         })
         .filter(([, n]) => n > 0)
-        .sort((a, b) => b[1] - a[1]);
+        .sort(
+          (a, b) =>
+            (rank.get(a[0]) ?? Infinity) - (rank.get(b[0]) ?? Infinity) ||
+            b[1] - a[1],
+        );
       if (active("supply"))
         notes(
           "supply",
@@ -1522,7 +1676,10 @@
         );
       for (const [k, n] of wanted) {
         let missing = n;
-        if (active("dispatch")) {
+        if (
+          active("dispatch") &&
+          !(d.production.procurement === "buy" && k === "flour")
+        ) {
           const stock = Math.max(0, (s.stock[k] || 0) - d.reserve);
           const qty = send(s, i, "farm", k, Math.min(n, stock));
           if (qty)
@@ -1557,7 +1714,11 @@
             );
           missing -= qty;
         }
-        if (missing > 0 && active("supply")) {
+        if (
+          missing > 0 &&
+          active("supply") &&
+          d.production.procurement !== "grow"
+        ) {
           const price = supplier(s, i, k),
             available = Math.max(0, s.cash - d.cashFloor);
           const qty = send(
@@ -1604,6 +1765,22 @@
               "freight",
               k,
             );
+        }
+        if (
+          missing > 0 &&
+          active("supply") &&
+          d.production.procurement === "grow"
+        ) {
+          notes(
+            "supply",
+            "wait",
+            "Farm sourcing is waiting for " +
+              names[k] +
+              " above the farm reserve.",
+            "freight",
+            k,
+            "item",
+          );
         }
         if (!freeFreight(d)) break;
       }
@@ -1655,21 +1832,11 @@
   function tick(s, dt) {
     const ind = init(s);
     bill(s);
+    for (const { i, t, after } of Y.advance(ind.regions, dt))
+      arrive(s, i, t, s.elapsed - dt + after);
     for (const [i, d] of ind.regions.entries()) {
       if (!d.owned) continue;
       spoil(s, d, i);
-      const occupied = d.freight.filter((t) => t.active).length;
-      let free = fleet(d) - occupied;
-      for (const t of d.freight) {
-        if (!t.active && free > 0) {
-          t.active = true;
-          free--;
-        }
-        if (t.active) t.time += dt;
-      }
-      const arrived = d.freight.filter((t) => t.time >= t.duration);
-      d.freight = d.freight.filter((t) => t.time < t.duration);
-      for (const t of arrived) arrive(s, i, t);
       for (const k of lines) {
         const p = d.plants[k];
         if (p.service > 0) {
@@ -1732,6 +1899,26 @@
     if (verb === "borrow" || verb === "repay")
       return capital(s, verb === "repay");
     if (!d.owned) return "Commission the district to start operations.";
+    const managed = P.action(s, i, verb, k, value);
+    if (managed !== null) {
+      if (
+        ["acceptOffer", "procurement", "orderPriority"].includes(verb) &&
+        ind.offices.planning === 2 &&
+        d.policies.planning
+      )
+        P.planQueues(s, i, allocatedCoverage(s, i));
+      return managed;
+    }
+    if (verb === "yardUpgrade")
+      return Y.upgrade(ind.regions, i, k, s.cash, (price, label) =>
+        cost(s, price, label, "capital"),
+      );
+    if (verb === "dispatchOrder") {
+      const n = dispatch(s, i, Number(k));
+      return n
+        ? n + " units booked for this buyer."
+        : "No requested stock or available freight slots.";
+    }
     if (verb === "build") return build(s, i, k);
     if (verb === "grower") return lockRates(s, i);
     if (verb === "outlet" && Object.hasOwn(outlets, value)) {
@@ -1739,11 +1926,19 @@
       return "Next buyer market: " + outlets[value].name + ".";
     }
     if (verb === "cold") return refrigerate(s, i);
-    if (verb === "start") return start(s, i, k);
+    if (verb === "start") {
+      if (d.production.queues[k]?.length)
+        return P.runQueue(s, i, k, start)
+          ? "Started the next queued batch."
+          : "Queued batch waiting for its line, materials or cash.";
+      return start(s, i, k);
+    }
     if (verb === "service") return service(s, i, k);
     if (verb === "book") {
-      book(s, i);
-      return "Freight order booked.";
+      if (d.booked) return "The regular freight order is already booked.";
+      return book(s, i)
+        ? "Freight order booked."
+        : "Three buyers are already booked.";
     }
     if (verb === "dispatch") {
       const n = dispatch(s, i);
@@ -1903,125 +2098,131 @@
       !log(ind.log)
     )
       return false;
-    return ind.regions.every(
-      (d) =>
-        d &&
-        typeof d.owned === "boolean" &&
-        typeof d.booked === "boolean" &&
-        d.stock &&
-        typeof d.stock === "object" &&
-        !Array.isArray(d.stock) &&
-        Object.entries(d.stock).every(
-          ([k, v]) => goods.includes(k) && integer(v),
-        ) &&
-        (d.outlet === undefined || Object.hasOwn(outlets, d.outlet)) &&
-        (d.bookedOutlet === undefined ||
-          Object.hasOwn(outlets, d.bookedOutlet)) &&
-        (d.outletFills === undefined ||
-          (record(d.outletFills, specialtyOutlets, (n) => integer(n)) &&
-            sum(d.outletFills) <= d.orders)) &&
-        record(
-          d.plants,
-          Object.keys(facilities),
-          (p, k) =>
-            p &&
-            integer(p.level, 4) &&
-            (lines.includes(k)
-              ? recipes[p.recipe]?.plant === k
-              : p.recipe === null) &&
-            typeof p.auto === "boolean" &&
-            [p.condition, p.target, p.service, p.produced, p.busy].every(
-              number,
-            ) &&
-            (!p.job ||
-              (recipes[p.job.recipe]?.plant === k &&
-                integer(p.job.runs, 4) &&
-                p.job.runs > 0 &&
-                (p.job.costBasis === undefined || number(p.job.costBasis)) &&
-                number(p.job.progress))),
-        ) &&
-        (d.cashFloor === undefined ||
-          [0, 50, 100, 250, 500, 1000].includes(d.cashFloor)) &&
-        (d.decisions === undefined ||
-          (Array.isArray(d.decisions) &&
-            d.decisions.length <= 24 &&
-            d.decisions.every(
-              (e) =>
-                e &&
-                Object.hasOwn(d.policies || {}, e.policy) &&
-                Object.hasOwn(outcomePriority, e.kind) &&
-                ["freight", "office", ...Object.keys(facilities)].includes(
-                  e.target,
-                ) &&
-                (e.good === "" || goods.includes(e.good)) &&
-                typeof e.msg === "string" &&
-                e.msg.length <= 360 &&
-                (e.eta === undefined ||
-                  (e.eta &&
-                    number(e.eta.at) &&
-                    typeof e.eta.label === "string" &&
-                    e.eta.label.length < 80)) &&
-                number(e.at) &&
-                integer(e.count, 99999) &&
-                e.count > 0,
-            ))) &&
-        integer(d.cold, 4) &&
-        ["balanced", ...lines].includes(d.priority) &&
-        [
-          d.orders,
-          d.started,
-          d.shipped,
-          d.spoiled,
-          d.output,
-          d.batches,
-          d.sampleAt,
-          d.sampleOutput,
-          d.sampleShip,
-          d.clock,
-          d.reserve,
-          d.depotDay,
-        ].every(number) &&
-        d.grower &&
-        integer(d.grower.until) &&
-        d.grower.prices &&
-        Object.entries(d.grower.prices).every(
-          ([k, v]) => raw.includes(k) && integer(v, 1000),
-        ) &&
-        record(
-          d.policies,
-          ["supply", "planning", "dispatch", "engineering", "sales"],
-          (v) => typeof v === "boolean",
-        ) &&
-        d.delivered &&
-        Object.entries(d.delivered).every(
-          ([k, v]) => goods.includes(k) && integer(v),
-        ) &&
-        log(d.board) &&
-        Array.isArray(d.history) &&
-        d.history.length <= 12 &&
-        d.history.every((h) => h && number(h.out) && number(h.ship)) &&
-        Array.isArray(d.freight) &&
-        d.freight.length <= 12 &&
-        d.freight.every(
-          (t) =>
-            t &&
-            ["farm", "supplier", "sale", "contract", "transfer"].includes(
-              t.kind,
-            ) &&
-            goods.includes(t.item) &&
-            integer(t.qty, 20) &&
-            t.qty > 0 &&
-            [-1, 0, 1, 2].includes(t.to) &&
-            (t.costBasis === undefined || number(t.costBasis)) &&
-            number(t.unit) &&
-            number(t.duration) &&
-            t.duration > 0 &&
-            number(t.time) &&
-            typeof t.active === "boolean",
-        ),
+    return (
+      Y.verify(ind.regions) &&
+      ind.regions.every(
+        (d, i) =>
+          d &&
+          typeof d.owned === "boolean" &&
+          typeof d.booked === "boolean" &&
+          d.stock &&
+          typeof d.stock === "object" &&
+          !Array.isArray(d.stock) &&
+          Object.entries(d.stock).every(
+            ([k, v]) => goods.includes(k) && integer(v),
+          ) &&
+          (d.outlet === undefined || Object.hasOwn(outlets, d.outlet)) &&
+          (d.bookedOutlet === undefined ||
+            Object.hasOwn(outlets, d.bookedOutlet)) &&
+          (d.outletFills === undefined ||
+            (record(d.outletFills, specialtyOutlets, (n) => integer(n)) &&
+              sum(d.outletFills) <= d.orders)) &&
+          record(
+            d.plants,
+            Object.keys(facilities),
+            (p, k) =>
+              p &&
+              integer(p.level, 4) &&
+              (lines.includes(k)
+                ? recipes[p.recipe]?.plant === k
+                : p.recipe === null) &&
+              typeof p.auto === "boolean" &&
+              [p.condition, p.target, p.service, p.produced, p.busy].every(
+                number,
+              ) &&
+              (!p.job ||
+                (recipes[p.job.recipe]?.plant === k &&
+                  integer(p.job.runs, 4) &&
+                  p.job.runs > 0 &&
+                  (p.job.costBasis === undefined || number(p.job.costBasis)) &&
+                  number(p.job.progress))),
+          ) &&
+          (d.cashFloor === undefined ||
+            [0, 50, 100, 250, 500, 1000].includes(d.cashFloor)) &&
+          (d.decisions === undefined ||
+            (Array.isArray(d.decisions) &&
+              d.decisions.length <= 24 &&
+              d.decisions.every(
+                (e) =>
+                  e &&
+                  Object.hasOwn(d.policies || {}, e.policy) &&
+                  Object.hasOwn(outcomePriority, e.kind) &&
+                  ["freight", "office", ...Object.keys(facilities)].includes(
+                    e.target,
+                  ) &&
+                  (e.good === "" || goods.includes(e.good)) &&
+                  typeof e.msg === "string" &&
+                  e.msg.length <= 360 &&
+                  (e.eta === undefined ||
+                    (e.eta &&
+                      number(e.eta.at) &&
+                      typeof e.eta.label === "string" &&
+                      e.eta.label.length < 80)) &&
+                  number(e.at) &&
+                  integer(e.count, 99999) &&
+                  e.count > 0,
+              ))) &&
+          integer(d.cold, 4) &&
+          ["balanced", ...lines].includes(d.priority) &&
+          [
+            d.orders,
+            d.started,
+            d.shipped,
+            d.spoiled,
+            d.output,
+            d.batches,
+            d.sampleAt,
+            d.sampleOutput,
+            d.sampleShip,
+            d.clock,
+            d.reserve,
+            d.depotDay,
+          ].every(number) &&
+          d.grower &&
+          integer(d.grower.until) &&
+          d.grower.prices &&
+          Object.entries(d.grower.prices).every(
+            ([k, v]) => raw.includes(k) && integer(v, 1000),
+          ) &&
+          record(
+            d.policies,
+            ["supply", "planning", "dispatch", "engineering", "sales"],
+            (v) => typeof v === "boolean",
+          ) &&
+          d.delivered &&
+          Object.entries(d.delivered).every(
+            ([k, v]) => goods.includes(k) && integer(v),
+          ) &&
+          log(d.board) &&
+          Array.isArray(d.history) &&
+          d.history.length <= 12 &&
+          d.history.every((h) => h && number(h.out) && number(h.ship)) &&
+          Array.isArray(d.freight) &&
+          d.freight.length <= 12 &&
+          d.freight.every(
+            (t) =>
+              t &&
+              ["farm", "supplier", "sale", "contract", "transfer"].includes(
+                t.kind,
+              ) &&
+              goods.includes(t.item) &&
+              integer(t.qty, 20) &&
+              t.qty > 0 &&
+              [-1, 0, 1, 2].includes(t.to) &&
+              (t.costBasis === undefined || number(t.costBasis)) &&
+              number(t.unit) &&
+              number(t.duration) &&
+              t.duration > 0 &&
+              number(t.time) &&
+              typeof t.active === "boolean",
+          ) &&
+          P.verify(d, api, i),
+      )
     );
   }
   const api = {
+    production: P,
+    yard: Y,
     regions,
     goods,
     raw,
@@ -2038,6 +2239,7 @@
     openShift,
     verify,
     info,
+    buyerTerms,
     need,
     space,
     capacity,

@@ -53,3 +53,21 @@ The first bakery order needs **12 wheat by simulation second 180**. Its base pri
 | Upgrade hauling barn to wagon team | $290 | 8 + 4 | 158.25 s | $213 |
 
 With one cart, a second bay sits idle while the cart delivers each load and returns for the next. The wagon team provides two vehicles, a larger load and faster travel. Two trips clear the order in **8.25 seconds**, compared with **36 seconds** for the handcart. The extra $28 on this order covers only part of the $290 purchase. A player deciding whether to invest should look at the next orders, too. A farm where several crews queue with full baskets can have a different bottleneck. [Transport and contract rules](../dist/sim.js) · [Loading-bay rules](../dist/dock.js)
+
+## Putting a price on a delivery promise
+
+Throughput’s planning screen puts outstanding goods, planned production and the due date together. In Fieldwork’s **Production schedule**, choose an offer to project the last truck’s arrival. Preview a sourcing decision or move an accepted buyer to the front to see how the other buyers fare. The simulation includes outstanding fieldwork, suppliers, production lines, stock reservations, depot handling and road travel. A mixed order earns its payment when the complete manifest arrives. The projected goods margin deducts the recorded cost of that cargo. Period overhead still belongs to the company’s Ledger. [Throughput’s playable build](https://html-classic.itch.zone/html/20404159/index.html?v=1794260502) · [Fieldwork forecast](../dist/order-forecast.js)
+
+In this matched run, the cooperative kept its existing mixed order and booked two more buyers 20 seconds into play. Only their priority changed between replays. Times below are simulation seconds from the booking decision to the final delivery.
+
+| Buyer | Default sequence | Baker first |
+| --- | ---: | ---: |
+| Farmhouse selection | 128.23 s | 128.23 s |
+| Rush flour sacks | 48.47 s, on time | 88.47 s, late |
+| Morning baker’s cart | 158.47 s, late | 50.70 s, on time |
+
+The baker’s 145-second deadline and the flour customer’s 86-second deadline make the choice tangible. Promoting the baker recovered its bonus, but the flour was then 2.47 seconds late.
+
+A separate replay compared two ways of supplying the rush flour order at the start of cooperative play. Drawing on farm inputs delivered in **60.47 seconds**, with $2.53 in recorded goods costs. Buying supplies delivered in **34.73 seconds** at a cost of $57.20. Both runs earned $195 including the bonus. Spending $54.67 more saved 25.74 simulated seconds on this order. The benchmark checks predictions against paid receipts and the accounts. Results depend on the farm, season, equipment and queues when the player opens the forecast. [Reproduce both comparisons](../scripts/compare-production.cjs)
+
+A separate two-truck yard test put eight units on each truck with four-second road journeys. One bay and one forklift released the last delivery at 8.70 seconds. With two of each, both arrived at 6.35 seconds. Road travel was identical. The time saved came from handling both loads at once. [Freight-yard tests](../tests/freight-yard.test.cjs)

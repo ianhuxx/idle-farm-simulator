@@ -51,6 +51,7 @@ listing_media = {
     "fieldwork-crew.gif": "06-field-crew.gif",
     "fieldwork-workspace.webp": "07-workspace.webp",
     "fieldwork-founding.jpg": "08-farmhouse.jpg",
+    "fieldwork-schedule.jpg": "09-production-schedule.jpg",
 }
 with ZipFile(OUT / "Fieldwork-itch-listing-kit.zip", "w", compression=ZIP_DEFLATED) as archive:
     add_file(archive, ROOT / "docs" / "itch-listing.md", "itch-listing.md")

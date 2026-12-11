@@ -43,7 +43,15 @@ A hand harvest unlocks the tractor. Three completed contracts unlock advanced eq
 
 ## Industrial expansion
 
-![Clover Railhead with three production lines running and a freight order for butter and bread](media/fieldwork-industry.jpg)
+[Open the cooperative’s production schedule](https://ianhuxx.github.io/idle-farm-simulator/?scenario=cooperative#industry/0/schedule)
+
+Before booking, select a buyer in **Production schedule**. Compare the time of the last delivery with the deadline and inspect expected revenue, the carried cost of goods and contribution. Compare growing or drawing farm inputs with purchasing supplies. The estimate replays the farm in quarter-second steps and assumes the displayed sourcing and office policies continue. When those policies cannot fulfill the order, inspect the missing input or work that needs a player instruction.
+
+![A sourcing forecast beside the working district](media/fieldwork-schedule.jpg)
+
+An operating district can serve three buyers at once. Change their priority, queue recipes at individual plants and inspect the depot when finished goods wait for handling. Goods already shipped keep their buyer. The last delivery settles each booking separately, including its own product costs and any on-time bonus.
+
+![Two loading bays work on separate trucks at Clover Railhead while another shipment waits](media/fieldwork-industry.jpg)
 
 After delivering 12 units under standing sales agreements or completing the first bakery order, open **Industry** and lease Clover Railhead. Start with eight wheat, a roller mill, a powerhouse and a freight depot. Complete the first flour consignment, build a creamery and bakery, then pack finished goods for wholesale customers.
 
@@ -58,7 +66,7 @@ Hire nine departments at headquarters and add office space as they grow. The pro
 ## Release and hosting
 
 - **Offline.** Download `Fieldwork-offline.html` and open it in a modern desktop browser with JavaScript enabled. The file embeds every sprite, font, stylesheet and script. Export a save if your browser restricts storage for local files.
-- **itch.io.** Upload `Fieldwork-itch.zip` as an HTML game and select **This file will be played in the browser**. The ZIP contains `index.html` at its root. The layout follows the dimensions of the game iframe. Use a 960 × 540 or 1100 × 650 player and enable optional fullscreen. Short landscape players retain a map beside their controls. The listing kit includes ready-to-paste copy, a cover, six gameplay screenshots, two animations and both builds.
+- **itch.io.** Upload `Fieldwork-itch.zip` as an HTML game and select **This file will be played in the browser**. The ZIP contains `index.html` at its root. The layout follows the dimensions of the game iframe. Use a 960 × 540 or 1100 × 650 player and enable optional fullscreen. Short landscape players retain a map beside their controls. The listing kit includes ready-to-paste copy, a cover, seven gameplay screenshots, two animations and both builds.
 - **Static hosting.** Serve the contents of `dist/` at any path. The GitHub Pages branch contains these same files. The game runs entirely on the player's device.
 - **Local development.** Run `python3 -m http.server 3000 --directory dist` and open `http://localhost:3000`.
 
@@ -75,6 +83,8 @@ The game runs directly from the editable source in `dist/`. To regenerate the or
 | `dist/estate.js`, `dist/estate-ui.js` | Founding, owned parcels, field agreements, climate technology and operating credit |
 | `dist/estate-world.js`, `dist/estate-actors.js` | Farm projection, high-resolution environments, moving people, machinery, lighting and selection |
 | `dist/industry.js` | Industrial recipes, offices, power, credit, procurement, cold storage and freight |
+| `dist/production-orders.js`, `dist/freight-yard.js` | District buyer priorities, plant batches, mobile forklifts, loading bays and receiving queues |
+| `dist/order-forecast.js`, `dist/production-ui.js` | Read-only planning simulations, sourcing comparisons, timelines and district receipts |
 | `dist/industry-world.js`, `dist/industry-ui.js` | Three regional maps, office management, freight desk and production reports |
 | `dist/app.js` | Controls, facility panels, marketplace, ledger and portable save files |
 | `dist/style.css`, `dist/index.html` | Responsive interface and game shell |
@@ -90,3 +100,5 @@ To verify the offline download in Chromium, install Playwright for Python in you
 The GitHub Pages build includes the game and a downloads page on the same host. After committing a release, run `python3 scripts/publish_pages.py` to package it and publish the `gh-pages` branch through the configured Git origin. Every release archive contains editable browser source.
 
 Run `node scripts/compare-field-care.cjs` to compare the same wheat harvest with no dressing, an empty fertilizer store and one purchased bag. Run `node scripts/compare-estates.cjs` to replay the first two days for each of the eight crops. The report records actual seed prices, sales receipts and cash on hand. Check the named farm and funding journey with `python3 tests/estate_business_smoke.py` and actual nested iframe sizes with `python3 tests/embed_smoke.py`. Run `python3 tests/watch_worker_smoke.py` to check the close camera on desktop and phone. Run `python3 tests/tillage_smoke.py` to follow explicit supply purchases, plowing and consecutive harvests through the controls.
+
+Run `node scripts/compare-production.cjs` to compare forecast deliveries against actual paid receipts as you change buyer priority and sourcing. Run `python3 tests/production_smoke.py` after packaging to play through forecasts, buyer competition, plant queues, loading upgrades and a saved v9 shipment in Chromium. Run `python3 tests/freight_yard_map_smoke.py` to verify that each queued load and loading bay can be selected on the compact map.

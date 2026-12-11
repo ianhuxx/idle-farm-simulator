@@ -121,6 +121,14 @@ Newly purchased stock carries its acquisition cost. Paid seed, fertilizer and fe
 
 One 180-second farm day is an accounting shift. The Ledger keeps fourteen daily cash and income statements and the latest 24 settlement receipts. Equipment and buildings depreciate evenly over 28 farm days from purchase. Purchased land retains its cost. Goods and assets granted at a scenario start or carried in from an older release open at zero recorded cost. Existing cash, quantities, commitments and lifetime transaction totals carry forward.
 
+## Scheduling a district
+
+A district can book up to three buyers. A county contract can run alongside repeat local commissions. A booking retains its quantities, reward and deadline. Dispatch uses the priority list when matching free stock to buyers. Material already reserved on a truck keeps its booking, and a batch that has started finishes its recipe. Players can add, reorder or cancel waiting plant batches. Offices continue under the district’s selected policies.
+
+Each district starts with a loading bay and forklift. Handling requires both. Supplier trucks unload before goods enter stock, outbound trucks load before departure, and transfers can wait for a free receiving bay at the destination. The Loading tab shows the state of individual loads and the costs of additional equipment. A booking settles after the last unit arrives. Its receipt deducts the recorded costs of its own cargo, even when another customer ordered the same product.
+
+The production forecast advances a copy of the current farm in quarter-second simulation steps under the selected work and sourcing policies. It looks at least five simulation minutes ahead by default, allowing more time for distant deadlines up to a fifteen-minute limit. Interactive frame timing and later decisions can shift actual arrivals. The last delivery determines deadline slack and the bonus. Previewing a different source or priority leaves the live campaign untouched. The timeline distinguishes a farm or supplier input, processing, handling and final delivery when those stages are needed. An unresolved forecast shows the limiting work instead of quoting a delivery.
+
 ## Release checks
 
 The regression suite exercises both campaign endpoints, reservations, interregional transfers, cash reconciliation, loan accounting, cold storage, procurement terms and power allocation. The browser checks run the standalone release with networking disabled and exercise both saved scenarios, an imported pre-expansion farm, multiple layouts and the main management controls.

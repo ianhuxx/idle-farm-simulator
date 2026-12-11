@@ -73,11 +73,39 @@
     (s.industry?.regions || []).forEach((d, i) => tallyAll(i, d.stock));
     return count;
   }
+  // The farm has one county contract. A district can have multiple buyers
+  // receiving the same product at different historical costs.
+  const bookingKey = (site, id) => site + ":" + id;
+  function deliveryOrders(d) {
+    if (!d?.production) return [];
+    const rows = [...d.production.bookings];
+    if (d.booked && d.production.primaryId)
+      rows.push({ id: d.production.primaryId, delivered: d.delivered });
+    return rows;
+  }
+  function migrateBookingCosts(s) {
+    const a = s.costing;
+    if (
+      !a ||
+      a.bookingPending !== undefined ||
+      !s.industry?.regions.some((d) => d.production)
+    )
+      return;
+    a.bookingPending = {};
+    for (const [i, d] of s.industry.regions.entries()) {
+      const id = d.production?.primaryId;
+      if (d.booked && id && a.pending[i] && Object.keys(a.pending[i]).length) {
+        a.bookingPending[bookingKey(i, id)] = a.pending[i];
+        a.pending[i] = {};
+      }
+    }
+  }
   function open(s, restart = false) {
     if (s.costing && !restart) {
       // Older ledgers already track lifetime sales, but have no production history.
       if (s.costing.enterprise === undefined)
         s.costing.enterprise = { from: s.elapsed, rows: {} };
+      migrateBookingCosts(s);
       return s.costing;
     }
     const balances = physicalStock(s),
@@ -91,15 +119,26 @@
         add(pending[site], key, qty, 0);
     }
     openingDeliveries("farm", s.contract?.delivered);
-    (s.industry?.regions || []).forEach((d, i) =>
-      openingDeliveries(i, d.delivered),
-    );
+    const bookingPending = {};
+    (s.industry?.regions || []).forEach((d, i) => {
+      if (!d.production) return openingDeliveries(i, d.delivered);
+      for (const order of deliveryOrders(d)) {
+        const lots = {};
+        for (const [key, qty] of Object.entries(order.delivered))
+          add(lots, key, qty, 0);
+        if (Object.keys(lots).length)
+          bookingPending[bookingKey(i, order.id)] = lots;
+      }
+    });
     s.costing = {
       version: 1,
       openedAt: s.elapsed,
       openingCash: s.cash,
       stock,
       pending,
+      ...(s.industry?.regions.some((d) => d.production)
+        ? { bookingPending }
+        : {}),
       flows: emptyFlows(),
       assets: [],
       shifts: [],
@@ -210,12 +249,19 @@
     current.revenue += revenue;
     current.cogs += basis;
   }
-  function deliver(s, site, item, qty, basis) {
-    add(open(s).pending[site], item, qty, basis);
+  function deliver(s, site, item, qty, basis, bookingId) {
+    const a = open(s);
+    if (bookingId == null) return add(a.pending[site], item, qty, basis);
+    const key = bookingKey(site, bookingId);
+    a.bookingPending ??= {};
+    add((a.bookingPending[key] ??= {}), item, qty, basis);
   }
-  function settle(s, site, reward, prices) {
-    const a = open(s),
-      delivered = Object.entries(a.pending[site]);
+  function settle(s, site, reward, prices, bookingId, deliveredAt = s.elapsed) {
+    const a = open(s);
+    const key = bookingKey(site, bookingId);
+    const lots = bookingId == null ? a.pending[site] : a.bookingPending?.[key];
+    if (!lots || !Object.keys(lots).length) return;
+    const delivered = Object.entries(lots);
     // Assign bundle consideration in proportion to each product's standalone quote.
     const weights = delivered.map(([item, c]) => c.qty * (prices[item] || 1));
     const totalWeight = sum(weights, (w) => w);
@@ -233,21 +279,35 @@
     const id =
       (farm ? "F-" : "R" + (Number(site) + 1) + "-") +
       String(serial).padStart(4, "0");
+    const sideOrder =
+      !farm && bookingId != null
+        ? s.industry.regions[site].production?.bookings.find(
+            (b) => b.id === bookingId,
+          )
+        : null;
     const label =
+      sideOrder?.name ||
       (farm ? root.FarmSim?.order(s) : root.FactorySim?.info(s, site))?.name ||
       id;
     const cogs = sum(delivered, (entry) => entry[1].basis);
-    a.settlements.unshift({
+    const receipt = {
       id,
       label,
-      at: s.elapsed,
+      ...(bookingId == null ? {} : { bookingId }),
+      at: deliveredAt,
       revenue: reward,
       cogs,
       contribution: reward - cogs,
-    });
+    };
+    // A district can finish a load partway through a step in which the farm
+    // has already recorded another payment. Keep the shared ledger in time order.
+    a.settlements.unshift(receipt);
+    a.settlements.sort((left, right) => right.at - left.at);
     if (a.settlements.length > keepReceipts)
       a.settlements.length = keepReceipts;
-    a.pending[site] = {};
+    if (bookingId == null) a.pending[site] = {};
+    else delete a.bookingPending[key];
+    return receipt;
   }
   function depreciated(asset, at) {
     return asset.paid * Math.min(1, Math.max(0, (at - asset.at) / usefulLife));
@@ -347,8 +407,9 @@
       sum(s.industry?.regions || [], (d) =>
         sum(Object.values(d.plants), (p) => p.job?.costBasis || 0),
       );
-    const deliveredBasis = sum(sites, (i) =>
-      sum(Object.values(a.pending[i]), (v) => v.basis),
+    const deliveredBasis = sum(
+      [...Object.values(a.pending), ...Object.values(a.bookingPending || {})],
+      (lots) => sum(Object.values(lots), (v) => v.basis),
     );
     const contribution = revenue - cogs,
       operating = contribution + f.expense - depreciation - a.loss;
@@ -469,6 +530,32 @@
       )
     )
       return false;
+    migrateBookingCosts(s);
+    const bookingLots = a.bookingPending;
+    const expected = new Map(
+      regions.flatMap((d, i) =>
+        deliveryOrders(d).map((order) => [
+          bookingKey(i, order.id),
+          order.delivered,
+        ]),
+      ),
+    );
+    if (
+      bookingLots !== undefined &&
+      (!dict(bookingLots) ||
+        !Object.entries(bookingLots).every(
+          ([id, lots]) => expected.has(id) && pairs(lots),
+        ))
+    )
+      return false;
+    for (const [id, delivered] of expected) {
+      if (
+        !products.every(
+          (k) => (bookingLots?.[id]?.[k]?.qty || 0) === (delivered[k] || 0),
+        )
+      )
+        return false;
+    }
     if (a.enterprise !== undefined) {
       const e = a.enterprise;
       if (
@@ -599,9 +686,12 @@
         products.every(
           (k) =>
             (a.pending[i][k]?.qty || 0) ===
-            ((i === "farm" ? s.contract : s.industry?.regions[i])?.delivered?.[
-              k
-            ] || 0),
+            ((i === "farm"
+              ? s.contract
+              : regions[i]?.production
+                ? null
+                : regions[i]
+            )?.delivered?.[k] || 0),
         ),
       )
     )
